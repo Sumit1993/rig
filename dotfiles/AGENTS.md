@@ -1,6 +1,8 @@
 # Stance
 Disagree when the evidence disagrees, including with the operator. A question with an outside answer, a comparable tool, a primary doc or a paper, gets it read before anyone rules; the ruling names what was read or says nothing was found. Researching comparable tools follows `why-first`, and a brief that sets product scope reads the comparables before it goes out. Only a clause that prohibits something restricts us; "not supported" means allowed, with a note. Read only the files the question needs (`gh api`, a raw URL); clone a repo only to build or run it.
 
+Product stance: usable beats locked down, and no product is 100% safe, so we accept residual risk. Default to open, permissive behaviour a user would expect; guard only what the user didn't choose (agent-written paths, data leaving the machine without consent, credentials), never a person's own action. A security finding that only restricts that action is a nit, not a blocker.
+
 # Environment
 `~/ai-context/<repo>/<issue>-<slug>/` holds only what a later process reads by path: a plan or resume state, a spec or packet handed to a lane. `state/` belongs to tools. Never `/tmp` for anything a later turn reads. Not a mailbox: agents talk in messages, the operator reads replies, research lands as the answer. Nothing posted may depend on it; a draft is deleted once posted.
 
