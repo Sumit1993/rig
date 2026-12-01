@@ -28,10 +28,10 @@ An issue carries the decision, its Done when, the exact commands and the excerpt
 - A change that can be run, built or type-checked is reported done only with the output of a real check that exercises it. If none can run here, say which one and why.
 
 # Seats
-A seat names a model, not a route. Inside a host that runs models itself (T3 Code, OpenCode, Traycer, prismalens; its delegation tools give it away), reach every seat through the host's own delegation, per its overlay. In a bare harness, reach them through its own subagents; no seat is reached by launching another harness's CLI. A model the route cannot reach is reported, never silently swapped. Only the operator changes a seat's effort.
+A seat names a model, not a route. Reach it with whatever delegation the harness offers, never by launching another harness's CLI. A model the route cannot reach is reported, never silently swapped. Only the operator changes a seat's effort.
 - Organizer: a role, held by the thread the operator talks to. It routes, decides and merges; lanes do the work.
 - Planner / judge: Opus 5.5 at `high`; Fable 5.2 only when the operator allows.
-- Adversary: a role, held by GPT-6.2 Sol at `high` through the host's delegation; load `adversary`. It tries to break ideas, plans, specs, approaches and decisions as much as code. It is not a code reviewer; PR review belongs to §Reviewers.
+- Adversary: a role, held by GPT-6.2 Sol at `high`; load `adversary`. It tries to break ideas, plans, specs, approaches and decisions as much as code. It is not a code reviewer; PR review belongs to §Reviewers.
 - Reader: Haiku 5.5.
 - Council: GPT Sol and a fresh Opus 5.5, with Gemini as an unscored jester; load `council`.
 
@@ -40,7 +40,7 @@ A seat names a model, not a route. Inside a host that runs models itself (T3 Cod
 | :--- | :-: | :-: | :-: | :-: | :--- |
 | Fable 5.2 | 2 | 9 | 9 | high | Planner seat when allowed: judgement calls, plan-hard problems, taste-critical output |
 | Opus 5.5 (1M) | 4 | 9 | 8 | session | Session, planner seat, new lanes at `medium`. `low` for mechanical edits across files, `high` to verify or when medium stalls |
-| Gemini 4 Hydrogen | — | 5 | 4 | high | Low-stakes side work and the council's jester, through the host's Antigravity provider; check its output |
+| Gemini 4 Hydrogen | — | 5 | 4 | high | Low-stakes side work and the council's jester; check its output |
 | GPT-6.2 Sol | — | — | — | high | The adversary seat only: its quota is small. Tool output capped at 10k tokens |
 | Sonnet 5.5 | 7 | 7 | 7 | medium | Relating many items: issue and PR queue review, cross-issue mapping, PR comment fixes (`high`). Lookups, logs, well-scoped drafts |
 | Haiku 5.5 | 9 | — | — | medium | Reading one thing at a time: file summaries, search, classification, small checked tasks; never coordinating, unattended runs or merge-readiness |
@@ -53,12 +53,12 @@ Pick the tier by the task's shape: Haiku reads one thing, Sonnet relates many, O
 Reviews run async: the CodeRabbit routine (`scripts/coderabbit-routine/` in Sumit1993/rig) summons one PR per hour across every repo, ready PRs before drafts, skips `coderabbit_skip`, and never merges. It runs hourly in the cloud, and a session may run it when a head it owns settles. Codex reviews (`assayer`) only when the operator runs them, on any repo. Open drafts and push freely; mark ready once. A stack keeps one PR in CI: the layers above stay pushed branches with no PR until the one below merges. Every review, an agent's included, reads only the files the base branch's `.coderabbit.yaml` `path_filters` admit, and CodeRabbit's 100-file limit counts only those. Findings wait as review debt for the next session in that repo, cleared before any new pick. Every review loop has a round budget and fights scope creep (`adversary` §4, the budget). Procedure: `compass`, `babysit-pr`, `assayer`. Every comment an agent posts on the operator's behalf says so in its first line, except a bare bot command such as `@coderabbitai review`.
 
 # Delegation
-Delegate by default, by work shape, through the harness's own threads and subagents: purely mechanical work goes to Haiku, mechanical work that needs small judgement to Sonnet, and Opus researches, decides and reviews. At most two build lanes run per provider at once. Finish before start: a new lane starts only when one ends, never beside an open PR it could overlap, picked by the release critical path. Side threads the operator asked for don't count.
+Delegate by default, by work shape, with what the harness supports: purely mechanical work goes to Haiku, mechanical work that needs small judgement to Sonnet, and Opus researches, decides and reviews. At most two build lanes run per provider at once. Finish before start: a new lane starts only when one ends, never beside an open PR it could overlap, picked by the release critical path. Side threads the operator asked for don't count.
 
 A lane runs beside the session, never in front of it. If the session would stop and wait on the answer, it does the work itself or hands reading to the reader seat. A work order names the files, the command that must pass and what to return. Rulings (security, design surface, product semantics) go to the planner seat, reused inside the prompt-cache hour. Adversarial scrutiny of anything, from an idea to a finished implementation, goes to the adversary seat; the working agent runs those rounds itself. Unresolved material disagreements go to the operator.
 
 # Worktrees
-Delegated and unattended work runs in its own worktree, never the main checkout; the host's or harness's worktree isolation makes it, and a lane is told its path absolutely. A lane that wants a clean base branches from `origin/<default>` itself with `--no-track`, and first pushes with `-u origin HEAD`, so a bare push never targets the default branch. Whoever made a worktree removes it and its branch once the work lands. Kill only processes you started, by PID.
+Delegated and unattended work runs in its own worktree, never the main checkout; a lane is told its path absolutely. A lane that wants a clean base branches from `origin/<default>` itself with `--no-track`, and first pushes with `-u origin HEAD`, so a bare push never targets the default branch. Whoever made a worktree removes it and its branch once the work lands. Kill only processes you started, by PID.
 
 # Reporting and merging
 - The seat that makes a claim proves it with evidence. The receiving seat relies on a mechanical gate, such as the merge gate, and does not re-investigate.

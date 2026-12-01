@@ -25,4 +25,4 @@ While only CI and review remain, a seat that a PR watch can wake ends its turn a
 - **Waiting on approval:** only a human approval remains, and that is the real blocker.
 - **Blocked:** what prevents readiness, what you tried, what is needed. Ask per `full-send` §Asking.
 
-Unwatch the PR, where your overlay names a PR watch, before the handoff or a question. Report the PR link, final head SHA, verdict, proof, reviewer outcome and remaining risks, and say the PR is still open and unmerged.
+Unwatch the PR, if you watch it, before the handoff or a question. Report the PR link, final head SHA, verdict, proof, reviewer outcome and remaining risks, and say the PR is still open and unmerged.

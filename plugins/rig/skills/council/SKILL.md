@@ -11,7 +11,7 @@ The council judges whatever the operator puts to it: an idea, a plan, a decision
 
 ## Members
 
-Unless the operator names others, the council is the three below, each reached the way `AGENTS.md` §Seats says: the host's delegation inside a host app, the routes here in a bare harness.
+Unless the operator names others, the council is the three below, each reached the way `AGENTS.md` §Seats says.
 
 - **GPT Sol**, the adversary seat (`adversary` §3, running a round).
 - **Opus 5.5**, a fresh delegate with the same contract and packet.

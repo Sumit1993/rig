@@ -21,7 +21,7 @@ Batch fixes into one push: every push on a ready PR can spend a review on a comm
 
 ## Waiting
 
-Handle what is already there, then watch the PR if your overlay names a PR watch and end the turn. Otherwise wait on CI with `gh pr checks <n> --required --watch`; a review that lands later is picked up at the next session start (`compass` Step 0). Never poll with model turns, never wait on `mergeStateStatus`, and say nothing when an event needs no action.
+Handle what is already there, then watch the PR where the harness can wake you on its events, and end the turn. One thread watches a PR, at Sonnet 5.5 and `medium`. An event never wakes a thread idle past its one-hour prompt cache; that work goes to a fresh thread given the PR number. Once the gate passes, the watching thread reports one line, `PR #n ready to merge at <sha>`, and the organizer merges through the gate without re-reading it. Otherwise wait on CI with `gh pr checks <n> --required --watch`; a review that lands later is picked up at the next session start (`compass` Step 0). Never poll with model turns, never wait on `mergeStateStatus`, and say nothing when an event needs no action.
 
 ## Reviews
 

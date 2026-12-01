@@ -11,7 +11,7 @@ metadata:
 
 The adversary is a role: it tries to break a proposal before anyone acts on it. It is not the implementer, the planner or a merge authority. Invoke it to attack an idea's value or feasibility, a spec's assumptions, competing approaches, a substantial plan before implementation, an implementation before it is called done, or a disputed product or architecture decision.
 
-GPT-6.2 Sol holds it at effort `high`, reached through the host's delegation (the host overlay names how). It may use its own subagents for reading; it owns and verifies every objection they feed it. When Sol cannot be reached, a fresh Opus 5.5 delegate at `high` holds it under the same contract, and the record says who judged. The seat never passes to the author's own context; a self-review is not a substitute.
+GPT-6.2 Sol holds it at effort `high`. It may use its own subagents for reading; it owns and verifies every objection they feed it. When Sol cannot be reached, a fresh Opus 5.5 delegate at `high` holds it under the same contract, and the record says who judged. The seat never passes to the author's own context; a self-review is not a substitute.
 
 The agent doing the work runs its own adversary rounds: it starts the delegate and reads the result.
 
@@ -29,7 +29,7 @@ A proposal without a repository is self-contained: the proposal itself, its assu
 
 ## 3. Running a round
 
-The delegate's task is `review-contract.md` from this skill's directory, verbatim, followed by the packet. It runs read-only in the frozen worktree, or with no checkout for a standalone proposal. Wait for its result the way the host overlay says.
+The delegate's task is `review-contract.md` from this skill's directory, verbatim, followed by the packet. It runs read-only in the frozen worktree, or with no checkout for a standalone proposal.
 
 A result is a failure, never a clean verdict, when:
 
