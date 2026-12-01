@@ -5,9 +5,9 @@ How Claude Code does what `AGENTS.md` names.
 - Effort: on Opus 5.5, Sonnet 5.5 and Fable 5.2, `/effort` keeps the prompt cache. Raise it for one hard step and lower it after.
 - Ask the operator: AskUserQuestion.
 - Wait in the background: Bash `run_in_background`, Monitor; `no-doze` holds the rules.
-- Wake-up: `CronCreate`, only for ticks while this session stays open; nothing here outlives the session (`autopilot` §0).
+- Wake-up: `CronCreate`, for ticks while this session stays open (`autopilot` §0).
 - Worktrees: `EnterWorktree` for this session, `isolation: "worktree"` for a subagent.
 - Planner seat: Agent `planner` (Opus 5.5, `high`); `fable-planner` only when the operator allows Fable. Reuse it with SendMessage inside the prompt-cache hour.
-- Adversary seat: a fresh Agent on Opus 5.5 at `high` holds it, given `adversary`'s contract and packet; report that GPT Sol was unreachable.
+- Adversary seat: a fresh Agent on Opus 5.5 at `high` holds it, given `adversary`'s contract and packet.
 - Reader seat: Agent with `model: haiku`.
 - Gates: the rig plugin's hooks. `safe-stash` refuses a bare or unnamed `git stash` and `stash pop`, and `no-thread-resolve` refuses a GraphQL thread resolve.
