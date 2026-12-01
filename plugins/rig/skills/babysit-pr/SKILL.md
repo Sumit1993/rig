@@ -1,6 +1,6 @@
 ---
 name: babysit-pr
-description: "Load after gh pr create, when a review bot (coderabbitai, claude, assayer) has posted on a PR, or when asked to watch, babysit, clear review debt on, or merge a PR."
+description: "Load after gh pr create, when a review bot (coderabbitai, claude) has posted on a PR, or when asked to watch, babysit, clear review debt on, or merge a PR."
 metadata:
   version: "1.0.0"
 ---
@@ -15,7 +15,6 @@ Keep the PR a draft while commits are still coming, then mark it ready once. Rev
 
 - **CodeRabbit** reviews a PR when summoned: `gh pr comment <pr> --body '@coderabbitai review'`. Summon your own PR when CodeRabbit has not reviewed its head and you are done pushing; CodeRabbit gives one review per developer per hour across every repo, so a summon spends the slot the routine would use. If it answered the last summon `Action not completed`, fix that reason first. Its 100-file limit counts files after the base branch's `path_filters`. Post the trigger alone; anything else in the body is read as chat. The routine (`scripts/coderabbit-routine/` in Sumit1993/rig) summons one PR per hour, drafts after ready PRs, never a PR labelled `coderabbit_skip`.
 - **Claude** (`claude[bot]`) runs where `<skill-dir>/../../scripts/rig-meta.sh get <repo> claude_lane` says so. `@claude review` re-checks open threads or reviews incrementally, `@claude full review` starts over. Its `claude-review-liveness` comment says what the last run did and on which `sha=`; `references/claude-verdicts.md` decodes it.
-- **Codex** (`assayer`) runs only when the operator runs it.
 
 Batch fixes into one push: every push on a ready PR can spend a review on a commit you are about to amend. On a stack, work base first: get the base reviewed and merged before pushing fixes above it.
 

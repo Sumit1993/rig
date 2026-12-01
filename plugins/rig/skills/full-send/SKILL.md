@@ -17,7 +17,7 @@ The operator said "full send" because they are not watching. Updates and the fin
 
 ## Testing permission
 
-The request is the permission. A project rule that says to ask before a test method, or to leave testing to the operator, gives way for this task: computer use, `codex-desktop`, browsers, simulators, devices, running the app or a dev server, screenshots. Rules on how to test still apply: the right command, fixture or check. It covers the tests this task needs, nothing under "Asking", and never a harness approval prompt.
+The request is the permission. A project rule that says to ask before a test method, or to leave testing to the operator, gives way for this task: computer use, browsers, simulators, devices, running the app or a dev server, screenshots. Rules on how to test still apply: the right command, fixture or check. It covers the tests this task needs, nothing under "Asking", and never a harness approval prompt.
 
 ## Steps
 

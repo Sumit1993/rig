@@ -50,7 +50,3 @@ The budget: one round plus a rebuttal on the changed target. Stop when no materi
 Check the target identity and each cited source before relying on a finding. Copy the decision, commands and deciding evidence into the issue, PR or private record; a delegate's transcript is telemetry, never cited.
 
 Unreachable sources are a stated coverage gap, never an invented citation.
-
-## 6. Live evidence
-
-Use `codex-desktop` to run a scoped Windows task or experiment. Feed its test report, screenshots, build identity and missing coverage into a new packet.

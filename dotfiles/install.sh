@@ -126,13 +126,6 @@ check() {
 
   wh=$(win_home || true)
   if [ -n "$wh" ]; then
-    if ls "$wh"/AppData/Local/OpenAI/Codex/bin/*/codex.exe >/dev/null 2>&1 || [ -d "$wh/.codex" ]; then
-      echo "codex-desktop (Windows Codex app)"
-      dir=$(newest_dir "$wh"/.codex/plugins/cache/rig-local/rig/*/); [ -n "$dir" ] || dir="$wh/.rig/codex-plugin"
-      echo "  installed: $dir"; compare codex-desktop "$dir"
-      stamp codex-desktop "$wh/.rig/codex-plugin/.rig-build.json"
-      doctrine_check codex-desktop "$wh/.codex/AGENTS.md"
-    fi
     if [ -d "$wh/.claude" ]; then
       echo "claude-windows (Windows Claude Code)"
       dir=$(newest_dir "$wh"/.claude/plugins/cache/rig-local/rig/*/); [ -n "$dir" ] || dir="$wh/.rig/claude-plugin/plugins/rig"

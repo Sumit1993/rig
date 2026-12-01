@@ -15,10 +15,8 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/full-stop` | "full stop": the full-send work, stopping with the PR ready for the operator to merge |
 | `skills/prove-it` | Observed evidence before "done": reproduce first, prove it where the user touches it, never buy green, report each proof |
 | `skills/council` | "council": GPT Sol and a fresh Opus judge in parallel rounds, Gemini as an unscored jester; verdicts land in the PR body |
-| `skills/babysit-pr` | A PR after it is raised: reviews (CodeRabbit routine, Claude lane, assayer), reading and answering findings, resolving, merging |
-| `skills/assayer` | Review rounds through the assayer runner (Codex by default, OpenCode free): admission, template contract, coverage count, runner limits, round budget, findings as review debt |
+| `skills/babysit-pr` | A PR after it is raised: reviews (CodeRabbit routine, Claude lane), reading and answering findings, resolving, merging |
 | `skills/adversary` | The adversary seat challenges ideas, plans, specs, approaches, implementations and decisions; Sol through the host's delegation, a fresh Opus when Sol is unreachable; evidence-backed objections survive rebuttal rounds |
-| `skills/codex-desktop` | WSL hands scoped desktop work to the Windows Codex app in threads it starts with no click; Computer Use evidence returns to the judge |
 | `skills/why-first` | Doing something new that may have a standard: research why it exists (forces with sources), then what, reception, implications; no reference persona |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
@@ -29,13 +27,13 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `agents/planner` | The planner seat: specs and rulings on Opus 5.5 at effort high |
 The rig plugin ships only the gates that stop real harm: `no-thread-resolve` and `safe-stash`.
 
-`dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader) and actions, and each harness reaches them with what it already exposes. `dotfiles/host/t3.md` holds the few facts a host does not tell an agent itself, and `dotfiles/harness/codex-desktop.md` is the Windows Codex app's work contract.
+`dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader) and actions, and each harness reaches them with what it already exposes. `dotfiles/host/t3.md` holds the few facts a host does not tell an agent itself.
 
-Each harness's global instructions are generated from the same two pieces, the core and that harness's overlay. Claude Code reads no user-level `AGENTS.md`, so `install.sh` writes `~/.claude/CLAUDE.md` as an `@` import of `AGENTS.md` and the host overlay from this checkout; machine-local rules go below the marker line. Codex (`~/.codex/AGENTS.md`), agy (`~/.gemini/AGENTS.md`) and the Windows Codex app get a generated file of the core plus any overlay. agy also keeps `GEMINI.md`, its work-order contract. A plugin cannot carry any of this.
+Each harness's global instructions are generated from the same two pieces, the core and that harness's overlay. Claude Code reads no user-level `AGENTS.md`, so `install.sh` writes `~/.claude/CLAUDE.md` as an `@` import of `AGENTS.md` and the host overlay from this checkout; machine-local rules go below the marker line. Codex (`~/.codex/AGENTS.md`) and agy (`~/.gemini/AGENTS.md`) get a generated file of the core plus any overlay. agy also keeps `GEMINI.md`, its work-order contract. A plugin cannot carry any of this.
 
-Dotfiles, what a plugin cannot carry: `AGENTS.md`, `harness/codex-desktop.md`, `host/t3.md`, `harnesses.json`, `settings.fragment.json` (registers this repo as a marketplace and enables the plugin), `GEMINI.md`, `install.sh`, `install-windows.sh`, the `build-*-plugin.sh` builders and `dedupe.sh`.
+Dotfiles, what a plugin cannot carry: `AGENTS.md`, `host/t3.md`, `harnesses.json`, `settings.fragment.json` (registers this repo as a marketplace and enables the plugin), `GEMINI.md`, `install.sh`, `install-windows.sh`, the `build-*-plugin.sh` builders and `dedupe.sh`.
 
-One source, several harnesses. `dotfiles/harnesses.json` declares what each target gets: `claude` (Claude Code on WSL or native Windows, the whole plugin from the marketplace), `codex` (WSL CLI), `codex-desktop` (the Windows app), `claude-windows` and `agy` (lane-first). Per target it lists skills, hooks, agents, runtime files and the doctrine overlay. The builders read it, and a build fails on an artifact no target names, on a shipped skill that points at a skill the target lacks, and on a missing runtime file. `install.sh --check` reports drift per target, including Codex hooks still waiting for trust in `/hooks`. `dotfiles/tests/test-builders.sh` covers the builders.
+One source, several harnesses. `dotfiles/harnesses.json` declares what each target gets: `claude` (Claude Code on WSL or native Windows, the whole plugin from the marketplace), `codex` (WSL CLI), `claude-windows` and `agy` (lane-first). Per target it lists skills, hooks, agents, runtime files and the doctrine overlay. The builders read it, and a build fails on an artifact no target names, on a shipped skill that points at a skill the target lacks, and on a missing runtime file. `install.sh --check` reports drift per target, including Codex hooks still waiting for trust in `/hooks`. `dotfiles/tests/test-builders.sh` covers the builders.
 
 ## Guard observation
 
@@ -76,7 +74,7 @@ git clone https://github.com/Sumit1993/rig && ./rig/dotfiles/install.sh
 
 ### Native Windows
 
-Run `install.sh` from Git Bash, the shell Claude Code on Windows runs hooks in. The `claude` target then installs whole, hooks included. `install-windows.sh` installs the `codex-desktop` target into `~/.codex` only when no `codex` CLI shares it, since the app and the CLI read the same home here. Two Windows binaries need a shim in a PATH directory ahead of them, such as `~/.local/bin`:
+Run `install.sh` from Git Bash, the shell Claude Code on Windows runs hooks in. The `claude` target then installs whole, hooks included. Two Windows binaries need a shim in a PATH directory ahead of them, such as `~/.local/bin`:
 
 - `jq.exe` (`winget install jqlang.jq`) writes CRLF, and `$(jq -r …)` keeps the `\r`. `install.sh` refuses to run until `jq` writes LF. The shim is `~/.local/bin/jq`: `#!/bin/sh` then `exec "<path to jq.exe>" -b "$@"`.
 - python.org's installer ships no `python3.exe`, and the `python3` in `WindowsApps` is a Store alias stub. The shim is `~/.local/bin/python3`, the same two lines with `python.exe`, or turn the alias off under App execution aliases.
@@ -110,15 +108,4 @@ Run `plugins/rig/scripts/ai-context-sweep.sh` (`--delete`) to list or prune `~/a
 
 Any agent loads `adversary` for adversarial scrutiny of an idea, plan, spec, approach, implementation or disputed decision. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
 
-GPT-6.2 Sol holds the seat at effort `high`, reached through the host's delegation; when Sol is unreachable, a fresh Opus 5.5 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by a frozen packet: the proposal and its criteria, or for repository evidence a clean dedicated worktree at full base and head SHAs. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`adversary` §4).
-
-## Windows desktop tasks from WSL
-
-CC or Codex load `rig:codex-desktop` to hand bounded desktop work to the Windows Codex desktop app, whose Computer Use drives the real desktop. On a WSL machine, development, CC, AGY and Rig stay in WSL; either way Windows needs the signed-in app with Computer Use enabled.
-
-```text
-packet → handoff.py → codex-lane/tasks/<slug>/ → codex_thread.py new → send → Computer Use
-report + window screenshots + MD5s + build identity → CC → fresh adversarial judgment
-```
-
-`codex_thread.py` starts a thread through the app's bundled app-server, mounts it with a `codex://threads/<id>` link and queues work with `codex.exe queue`: no human Send, several threads at once. This transport is undocumented and version-pinned (verified on app 26.1002); the skill's §4 lists its limits, the per-app approval prompt and the Claude Code allow rules it needs. All threads share one trusted lane folder, so the app asks for trust once. `handoff.py --open` keeps the documented composer handoff as the fallback.
+GPT-6.2 Sol holds the seat at effort `high`; when Sol is unreachable, a fresh Opus 5.5 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by a frozen packet: the proposal and its criteria, or for repository evidence a clean dedicated worktree at full base and head SHAs. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`adversary` §4).
