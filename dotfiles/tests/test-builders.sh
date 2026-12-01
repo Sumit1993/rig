@@ -33,8 +33,8 @@ check "every codex hooks.json command has its script" \
   '[ -z "$(jq -r ".hooks[][].hooks[].command" "$T/codex/hooks/hooks.json" | sed -E "s#.*hooks/([^\"]+)\".*#\1#" | while read -r h; do [ -f "$T/codex/hooks/$h" ] || echo "$h"; done)" ]'
 check "no agents cross to codex, codex-desktop or agy" '[ ! -e "$T/codex/agents" ] && [ ! -e "$T/desk/agents" ] && [ ! -e "$T/agy/agents" ]'
 check "codex-desktop and agy get no hooks" '[ ! -e "$T/desk/hooks" ] && [ ! -e "$T/agy/hooks" ]'
-check "claude-windows drops farm-out, lane and agy-runner" \
-  '[ ! -e "$T/cw/plugins/rig/skills/farm-out" ] && [ ! -e "$T/cw/plugins/rig/skills/lane" ] && [ ! -e "$T/cw/plugins/rig/agents/agy-runner.md" ]'
+check "claude-windows drops lane" \
+  '[ ! -e "$T/cw/plugins/rig/skills/lane" ]'
 check "no SKILL.md keeps a metadata.harnesses tag" '! grep -lE "^[[:space:]]+harnesses:" "$ROOT"/plugins/rig/skills/*/SKILL.md'
 
 # --- the checks that fail a build (a manifest copy with one change each)

@@ -37,11 +37,12 @@ check() { # name hook want_rc cmd
 }
 
 # Every hook must accept the Codex field set and stay a no-op on an unrelated command.
-for h in no-broad-agy-kill.sh; do
+for h in safe-stash.sh no-thread-resolve.sh; do
   check "$h passes a plain ls under the Codex payload shape" "$h" 0 'ls -la'
 done
 
-check "no-broad-agy-kill.sh blocks a name-wide agy kill" no-broad-agy-kill.sh 2 'pkill -f agy'
+check "safe-stash.sh blocks bare git stash" safe-stash.sh 2 'git stash'
+check "no-thread-resolve.sh blocks resolveReviewThread" no-thread-resolve.sh 2 'gh api graphql -f query="mutation{resolveReviewThread(input:{threadId:\"x\"}){thread{id}}}"'
 
 
 [ "$fails" -eq 0 ] && echo && echo "all codex-payload hook tests passed"
