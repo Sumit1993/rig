@@ -17,7 +17,7 @@ Extend the skill that owns the surface before starting a new one. Related change
 
 - A rule every turn needs: one line in `dotfiles/AGENTS.md`.
 - Procedure for one kind of work: a section of the skill that owns it.
-- The tool a harness or host uses for an action: `dotfiles/harness/<name>.md` or `dotfiles/host/<name>.md`. Skills name the action, never the tool.
+- A fact a host does not tell an agent itself: `dotfiles/host/<name>.md`. What a harness already exposes (its tools, worktrees, waits, subagents) is never restated. Skills name the action, never the tool.
 - Behaviour that must hold whatever the prose says: a hook or a test. A rule against a workaround invites the next workaround; say what good looks like and gate the harm.
 
 ## 3. Shape
@@ -30,4 +30,4 @@ Extend the skill that owns the surface before starting a new one. Related change
 
 ## 4. Wiring
 
-A new skill gets a row in `README.md` and an entry in each `dotfiles/harnesses.json` target that should carry it; the build fails on an unlisted skill or on a pointer to a skill a target lacks. A deleted skill leaves no pointer behind: grep its name. `bash scripts/check.sh` passes before the push.
+Every rig agent names its own `effort:`; one without it runs at the harness's settings default, not the parent's level. A new skill gets a row in `README.md` and an entry in each `dotfiles/harnesses.json` target that should carry it; the build fails on an unlisted skill or on a pointer to a skill a target lacks. A deleted skill leaves no pointer behind: grep its name. `bash scripts/check.sh` passes before the push.
