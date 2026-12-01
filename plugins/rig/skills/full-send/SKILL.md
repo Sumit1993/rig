@@ -21,7 +21,7 @@ The request is the permission. A project rule that says to ask before a test met
 
 ## Steps
 
-1. **Finish the change** in its own worktree (`AGENTS.md` §Worktrees), branched from `origin/<default>`. The smallest change that works; fix the case that happened.
+1. **Finish the change** in its own worktree (`AGENTS.md` §Worktrees), branched from `origin/<default>`. Build the highest fix that fits the class (`AGENTS.md` §Code), simply.
 2. **Prove it.** See Proof.
 3. **Challenge it.** One `adversary` round on the frozen diff, with its rebuttal budget (`adversary` §4, the budget). `council` instead when the operator asked for one.
 4. **File the PR** ready for review, rebased on the latest default branch. One line in the body says how you proved the change.

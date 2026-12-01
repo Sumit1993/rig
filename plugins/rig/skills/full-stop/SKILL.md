@@ -20,6 +20,8 @@ Before work begins, and again before each push, check the PR for auto-merge or a
 `full-send`'s merge gate is the readiness check. Proof and review cover the final diff; recheck behaviour changes and real conflict fixes before the handoff. Then fetch the base and read the live PR: head, base, checks, reviews, mergeability. It is open, not a draft, and not set to merge without the operator. If someone else merged it, report that instead.
 
 - **Ready to merge:** the gate passes. Leave it open and unmerged.
+
+While only CI and review remain, a seat that a PR watch can wake ends its turn and checks the gate when woken.
 - **Waiting on approval:** only a human approval remains, and that is the real blocker.
 - **Blocked:** what prevents readiness, what you tried, what is needed. Ask per `full-send` §Asking.
 

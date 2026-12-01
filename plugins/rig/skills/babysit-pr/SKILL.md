@@ -36,7 +36,7 @@ gh api --paginate repos/{owner}/{repo}/pulls/<n>/reviews --jq '.[] | "\(.user.lo
 
 CodeRabbit keeps one summary comment at the top of the PR. It edits that comment in place as each review runs, so re-read it every pass: its creation time says nothing. A thread you replied to is not done. Read every reply after yours; CodeRabbit may ask or add something instead of resolving, and that reply needs an answer too.
 
-Verify every finding against the source before changing code. Fix real bugs in the intended case; decline the rest with a written reason (unneeded guards, speculative edge cases, scope growth) and list them as follow-ups. Prefer the fix that deletes or narrows code.
+Verify every finding against the source before changing code. Fix real bugs in the intended case; decline the rest with a written reason (unneeded guards, speculative edge cases, scope growth) and list them as follow-ups. A small finding on the PR's own surface is fixed in the PR; defer only one outside that surface, and then ask the operator. Prefer the fix that deletes or narrows code.
 
 Start every reply to CodeRabbit with `@coderabbitai`, in its thread: `gh api repos/{owner}/{repo}/pulls/<n>/comments/<root-id>/replies -f body='@coderabbitai Fixed in <sha>: <what>.'` A decline says why, so CodeRabbit can accept it or push back. A finding outside any thread gets its answer in one PR comment.
 
@@ -51,6 +51,8 @@ The reviewer that opened a thread resolves it; the session never does (`no-threa
 - A declined or deferred finding is resolved by the operator after the reason is posted in-thread.
 
 ## Merging
+
+A PR that changes only tests, fixtures or snapshots gets `coderabbit_skip` from its owner and merges on green CI plus a proof line.
 
 When the operator asks, or under `full-send`, and only when, on the current head:
 

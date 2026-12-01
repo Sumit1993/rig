@@ -8,7 +8,7 @@ die() { echo "lane-worktree: $*" >&2; exit "${2:-1}"; }
 
 cmd_add() {
   local repo="$1" wt="$2" branch="$3" base="${4:-origin/HEAD}"
-  git -C "$repo" -c core.longpaths=true worktree add -b "$branch" "$wt" "$base" || die "worktree add failed"
+  git -C "$repo" -c core.longpaths=true worktree add --no-track -b "$branch" "$wt" "$base" || die "worktree add failed"
   [ -f "$repo/.worktreeinclude" ] || { echo "added $wt (no .worktreeinclude)"; return 0; }
   local n=0 f
   # Listed in .worktreeinclude and gitignored: the same rule Claude Code applies.
