@@ -16,7 +16,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/prove-it` | Observed evidence before "done": reproduce first, prove it where the user touches it, never buy green, report each proof |
 | `skills/council` | "council": GPT Sol and a fresh Opus judge in parallel rounds, Gemini as an unscored jester; verdicts land in the PR body |
 | `skills/babysit-pr` | A PR after it is raised: reviews (CodeRabbit routine, Claude lane), reading and answering findings, resolving, merging |
-| `skills/adversary` | The adversary seat challenges ideas, plans, specs, approaches, implementations and decisions; Sol, or a fresh Opus when Sol is unreachable; evidence-backed objections survive rebuttal rounds |
+| `skills/adversary` | The adversary seat challenges ideas, plans, specs, approaches and decisions before they are built; Sol, or a fresh Opus when Sol is unreachable; evidence-backed objections survive rebuttal rounds |
 | `skills/why-first` | Doing something new that may have a standard: research why it exists (forces with sources), then what, reception, implications; no reference persona |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
@@ -106,6 +106,6 @@ Run `plugins/rig/scripts/ai-context-sweep.sh` (`--delete`) to list or prune `~/a
 
 ## The adversary seat
 
-Any agent loads `adversary` for adversarial scrutiny of an idea, plan, spec, approach, implementation or disputed decision. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
+Any agent loads `adversary` for adversarial scrutiny of an idea, plan, spec, approach or disputed decision before it is built. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
 
 GPT-6.2 Sol holds the seat at effort `high`; when Sol is unreachable, a fresh Opus 5.5 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by a frozen packet: the proposal and its criteria, or for repository evidence a clean dedicated worktree at full base and head SHAs. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`adversary` §4).

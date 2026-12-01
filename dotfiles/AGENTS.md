@@ -14,23 +14,24 @@ Product stance: usable beats locked down, and no product is 100% safe, so we acc
 An issue carries the decision, its Done when, the exact commands and the excerpt of evidence the decision rests on, copied in. A link into `~/ai-context` is a broken link; the issue gets one line on what changed. Lane logs and prompts are telemetry, never cited.
 - Every issue write starts with a search, open and closed: `triage`.
 - A gap the operator meets first-hand and wants fixed gets a lane at once, not an issue; its PR is the record.
-- One umbrella issue per unit of related work, one branch, one verification at the end; never one gap per issue or one PR per issue. Triage the queue by surface (the files touched), decide now versus later, and put each surface in one draft PR so it costs one CodeRabbit review.
+- One umbrella issue per unit of related work, one branch, one verification at the end; never one gap per issue or one PR per issue. Triage the queue by surface (the files touched), decide now versus later, and put each surface in one draft PR so it costs one CodeRabbit review. Rows that block the same release share one branch and one PR across surfaces while it stays under 100 review-counted files; split past that, or when one row would hold the release hostage.
 - `Closes #a, #b` links only #a. Write `closes #a, closes #b`, then confirm with `closingIssuesReferences`.
 - Where a vendored skill disagrees with this file on where a record lives, this file wins.
 
 # Code
 - Aim at the class, not the instance. For each problem name the patch, the guard, the structural fix (the class can't be written) and the systemic one (every surface of that shape); research, then build the highest that fits.
 - Simple wins in how a change is built, not in how far it reaches. Use good libraries, never handroll. TypeScript: no `any` unless unavoidable or told to.
+- A dependency bump that breaks something moves forward: lift the cap and fix what breaks; never hold the dependency at the old version.
 - Match the repo's stack. Greenfield: Next.js + Postgres. Scripts: Google Apps Script.
 - Comment budget: one non-obvious constraint in 3 lines or fewer, plus a pointer to the issue or doc holding the story. It overrides matching the surrounding density. Same rule in every spec handed to a delegate.
-- The agent that writes the code never writes or edits its tests. A tester seat writes them: it gets the evidence and the interface, never the diff, and shows each test failing first. The author runs tests and fixes the code.
+- The agent that writes the code never writes or edits its tests. A tester seat writes them: it gets the evidence and the interface, never the diff, and shows each test failing first. The author runs tests and fixes the code. A mechanical test may go to Gemini; one that needs judgement goes to a Claude tester on a different model from the author's.
 - A change that can be run, built or type-checked is reported done only with the output of a real check that exercises it. If none can run here, say which one and why.
 
 # Seats
 A seat names a model, not a route. Reach it with whatever delegation the harness offers, never by launching another harness's CLI. A model the route cannot reach is reported, never silently swapped. Only the operator changes a seat's effort.
-- Organizer: a role, held by the thread the operator talks to. It routes, decides and merges; lanes do the work.
+- Organizer: a role, held by the thread the operator talks to. It routes, decides and merges; lanes do the work. It settles each lane's thread once that lane's work is done, and leaves the operator's own design work to the operator unless they hand it over.
 - Planner / judge: Opus 5.5 at `high`; Fable 5.2 only when the operator allows.
-- Adversary: a role, held by GPT-6.2 Sol at `high`; load `adversary`. It tries to break ideas, plans, specs, approaches and decisions as much as code. It is not a code reviewer; PR review belongs to §Reviewers.
+- Adversary: a role, held by GPT-6.2 Sol at `high`; load `adversary`. It tries to break ideas, plans, specs, approaches and decisions before anything is built, never a finished diff. It is not a code reviewer; PR review belongs to §Reviewers.
 - Reader: Haiku 5.5.
 - Council: GPT Sol and a fresh Opus 5.5, with Gemini as an unscored jester; load `council`.
 
@@ -42,7 +43,7 @@ A seat names a model, not a route. Reach it with whatever delegation the harness
 | GPT-6.2 Sol | high | The adversary seat only: its quota is small. Tool output capped at 10k tokens |
 | Sonnet 5.5 | medium | Relating many items: issue and PR queue review, cross-issue mapping, PR comment fixes (`high`). Lookups, logs, well-scoped drafts |
 | Haiku 5.5 | medium | Reading one thing at a time: file summaries, search, classification, small checked tasks; never coordinating, unattended runs or merge-readiness |
-| Gemini 4 Hydrogen | high | Low-stakes side work and the council's jester; check its output |
+| Gemini 4 Hydrogen | high | Mechanical tests, low-stakes side work and the council's jester; check its output |
 
 Pick the tier by the task's shape: Haiku reads one thing, Sonnet relates many, Opus builds or rules. Sub-par output is redone on a smarter model unasked.
 - Every dispatch names its effort. Lower effort before downgrading a model (`#121 - Name an effort level on every dispatch surface, not just one Workflow line`). A coordinator that only routes work runs at `low`.
@@ -55,7 +56,7 @@ Reviews run async: the CodeRabbit routine (`scripts/coderabbit-routine/` in Sumi
 # Delegation
 Delegate by default, by work shape, with what the harness supports: purely mechanical work goes to Haiku, mechanical work that needs small judgement to Sonnet, and Opus researches, decides and reviews. At most two build lanes run per provider at once. Finish before start: a new lane starts only when one ends, never beside an open PR it could overlap, picked by the release critical path. Side threads the operator asked for don't count.
 
-A lane runs beside the session, never in front of it. If the session would stop and wait on the answer, it does the work itself or hands reading to the reader seat. A work order names the files, the command that must pass and what to return. Rulings (security, design surface, product semantics) go to the planner seat, reused inside the prompt-cache hour. Adversarial scrutiny of anything, from an idea to a finished implementation, goes to the adversary seat; the working agent runs those rounds itself. Unresolved material disagreements go to the operator.
+A lane runs beside the session, never in front of it. If the session would stop and wait on the answer, it does the work itself or hands reading to the reader seat. A work order names the files, the command that must pass and what to return. Rulings (security, design surface, product semantics) go to the planner seat, reused inside the prompt-cache hour. Adversarial scrutiny of an idea, plan, spec or approach before it is built goes to the adversary seat; the working agent runs those rounds itself. A finished diff is code review, and CodeRabbit owns it. Delegation is the organizer's: a lane does its own work and spawns only the tester seat, and the adversary for a pre-build spec round. Unresolved material disagreements go to the operator.
 
 # Worktrees
 Delegated and unattended work runs in its own worktree, never the main checkout; a lane is told its path absolutely. A lane that wants a clean base branches from `origin/<default>` itself with `--no-track`, and first pushes with `-u origin HEAD`, so a bare push never targets the default branch.
@@ -65,4 +66,4 @@ Delegated and unattended work runs in its own worktree, never the main checkout;
 - Report at the size of the decision: a finished, verified step is one line; detail goes in the issue or PR and the reply links it. A question for the operator goes in the reply when they are present, in one issue comment when they are away; work on whatever it does not block.
 - A PR is mergeable only when CI is green and every review thread is resolved by the reviewer that opened it. The session never resolves a reviewer's thread; a finding the reviewer will not concede goes to the operator.
 - A PR stacked on another is retargeted, and its base branch deleted, only once the base reads `MERGED`; a merge queue's enqueue is not a merge.
-- Push, open pull requests, create todos, run workflows and spawn subagents without asking. Merge when the operator asks or under `full-send`, through `babysit-pr`'s merge gate; `full-stop` never merges.
+- Push, open pull requests, create todos, run workflows and spawn subagents without asking. The organizer merges any PR that passes `babysit-pr`'s merge gate without asking, except a release PR, which goes to the operator; a lane merges only under `full-send`, and `full-stop` never merges.

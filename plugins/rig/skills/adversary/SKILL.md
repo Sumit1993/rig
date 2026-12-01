@@ -1,6 +1,6 @@
 ---
 name: adversary
-description: "Load before anyone tries to break a proposal: a second opinion, adversarial challenge, hole-poking or rebuttal of objections on an idea, plan, spec, approach, implementation or decision, and before calling substantial work done."
+description: "Load before anyone tries to break a proposal: a second opinion, adversarial challenge, hole-poking or rebuttal of objections on an idea, plan, spec, approach or decision, before it is built."
 metadata:
   version: "3.0.0"
 ---
@@ -9,7 +9,7 @@ metadata:
 
 ## 1. The seat
 
-The adversary is a role: it tries to break a proposal before anyone acts on it. It is not the implementer, the planner or a merge authority. Invoke it to attack an idea's value or feasibility, a spec's assumptions, competing approaches, a substantial plan before implementation, an implementation before it is called done, or a disputed product or architecture decision.
+The adversary is a role: it tries to break a proposal before anyone acts on it. It is not the implementer, the planner or a merge authority. Invoke it to attack an idea's value or feasibility, a spec's assumptions, competing approaches, or a substantial plan before implementation, or a disputed product or architecture decision. It runs before the build and never on a finished diff: review after the change is code review, and CodeRabbit owns it.
 
 GPT-6.2 Sol holds it at effort `high`. It may use its own subagents for reading; it owns and verifies every objection they feed it. When Sol cannot be reached, a fresh Opus 5.5 delegate at `high` holds it under the same contract, and the record says who judged. The seat never passes to the author's own context; a self-review is not a substitute.
 
@@ -19,7 +19,7 @@ The agent doing the work runs its own adversary rounds: it starts the delegate a
 
 The packet carries:
 
-- The mode (idea, plan, spec, approach, code or decision), the original objective and observable acceptance criteria.
+- The mode (idea, plan, spec, approach or decision), the original objective and observable acceptance criteria.
 - For repository evidence: absolute source paths, the full base and head SHAs, and a clean, dedicated worktree that is not the main checkout. Commit a snapshot first when the work is uncommitted.
 - Applicable constraints, linked issues and PRs by title, and the surrounding direction. Private product questions stay in their private record.
 - Verification commands and existing evidence, with commands actually run kept apart from proposed checks.
