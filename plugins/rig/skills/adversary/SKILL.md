@@ -9,7 +9,7 @@ metadata:
 
 ## 1. The seat
 
-The adversary is a role: it tries to break a proposal before anyone acts on it. It is not the implementer, the planner or a merge authority. Invoke it to attack an idea's value or feasibility, a spec's assumptions, competing approaches, or a substantial plan before implementation, or a disputed product or architecture decision. It runs before the build and never on a finished diff: review after the change is code review, and CodeRabbit owns it.
+The adversary is a role: it tries to break a proposal before anyone acts on it. It is not the implementer, the planner or a merge authority. Invoke it to attack an idea's value or feasibility, a spec's assumptions, competing approaches, or a substantial plan before implementation, or a disputed product or architecture decision. It runs before the build and never on a finished diff: review after the change is code review, and CodeRabbit owns it. The one exception is a UX pass on a built frontend's flow.
 
 GPT-6.2 Sol holds it at effort `high`. It may use its own subagents for reading; it owns and verifies every objection they feed it. When Sol cannot be reached, a fresh Opus 5.5 delegate at `high` holds it under the same contract, and the record says who judged. The seat never passes to the author's own context; a self-review is not a substitute.
 

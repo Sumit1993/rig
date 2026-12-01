@@ -32,19 +32,6 @@ jobs:
       # runner and exits clean; it is the local pass that has real payloads to replay.
       - run: bash plugins/rig/hooks/tests/run-all.sh
 
-  skill-scripts:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-      - run: python -m unittest discover -s scripts/coderabbit-routine/tests -v
-
   builders:
     runs-on: ubuntu-latest
     steps:

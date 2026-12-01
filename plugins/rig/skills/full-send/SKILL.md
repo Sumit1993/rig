@@ -25,7 +25,7 @@ The request is the permission. A project rule that says to ask before a test met
 2. **Finish the change** in its own worktree (`AGENTS.md` §Worktrees), branched from `origin/<default>`. Build the highest fix that fits the class (`AGENTS.md` §Code), simply.
 3. **Prove it.** See Proof.
 4. **File the PR** ready for review, rebased on the latest default branch. One line in the body says how you proved the change.
-5. **Babysit it** with `babysit-pr`. Summon CodeRabbit on it rather than waiting for the routine. Fix real findings and CI failures, each with its own proof before the push.
+5. **Babysit it** with `babysit-pr`. Summon CodeRabbit on it once the head is settled and green. Fix real findings and CI failures, each with its own proof before the push.
 6. **Merge** when the gate passes.
 7. **Report**: the PR link, the merge commit, the proof, and every decision you made for the operator.
 
@@ -37,7 +37,7 @@ Follow `prove-it`, and run what the repo's CI runs. No way to prove a change mea
 
 ## Merge gate
 
-On the latest commit: the proof covers every change in the diff, `babysit-pr` §Merging holds (required checks green, each reviewer has posted on the head, every finding fixed or declined with a reason, every thread resolved by its reviewer), no human review requests changes, and GitHub reports the branch up to date and mergeable. Merge the way `babysit-pr` says. Never `--admin`; arm auto-merge only as `babysit-pr` §Merging says.
+On the latest commit: the proof covers every change in the diff, `babysit-pr` §Merging holds (required checks green, each reviewer has posted on the head, every finding fixed or declined with a reason, every thread resolved by its reviewer), no human review requests changes, and GitHub reports the branch up to date and mergeable. Merge the way `babysit-pr` says. Never `--admin`, and never auto-merge without the operator's explicit consent (`babysit-pr` §Merging).
 
 ## Asking
 

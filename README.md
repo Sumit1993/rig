@@ -10,12 +10,12 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 |---|---|
 | `skills/triage` | Before any issue write: search open and closed, fold or file, Goal / Done when / Pointers, link and close right |
 | `skills/compass` | Where the estate stands and what is next: goals are numbered milestones, `p0` orders inside one, the pick is one command |
-| `skills/autopilot` | Hold a long unattended run: the host's hourly fresh-session tick first, session and lanes in their own worktrees, stall rule, green is not evidence, park what needs a human |
+| `skills/autopilot` | Hold a long unattended run: the wake-up first (the organizer's own PR watches, or an hourly fresh-session tick where nothing else wakes the run), session and lanes in their own worktrees, stall rule, green is not evidence, park what needs a human |
 | `skills/full-send` | "full send": prove, challenge, file, babysit and merge a PR with nobody watching |
 | `skills/full-stop` | "full stop": the full-send work, stopping with the PR ready for the operator to merge |
 | `skills/prove-it` | Observed evidence before "done": reproduce first, prove it where the user touches it, never buy green, report each proof |
 | `skills/council` | "council": GPT Sol and a fresh Opus judge in parallel rounds, Gemini as an unscored jester; verdicts land in the PR body |
-| `skills/babysit-pr` | A PR after it is raised: reviews (CodeRabbit routine, Claude lane), reading and answering findings, resolving, merging |
+| `skills/babysit-pr` | A PR after it is raised: reviews (CodeRabbit, Claude lane), reading and answering findings, resolving, merging |
 | `skills/adversary` | The adversary seat challenges ideas, plans, specs, approaches and decisions before they are built; Sol, or a fresh Opus when Sol is unreachable; evidence-backed objections survive rebuttal rounds |
 | `skills/why-first` | Doing something new that may have a standard: research why it exists (forces with sources), then what, reception, implications; no reference persona |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |

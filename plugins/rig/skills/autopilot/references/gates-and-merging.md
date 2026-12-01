@@ -15,8 +15,8 @@ A broken gate blocks every PR in the repo, including the PR that fixes it.
 Mechanics are `babysit-pr`, merging. Specific to unattended:
 
 - Merge only when CI is green and every review thread resolved by the reviewer that opened it. A thread the session or a lane resolved does not count.
-- Arm auto-merge only after the reviewer has reviewed the head. Armed earlier it fires the moment CI goes green, before the reviewer has finished, and `required_review_thread_resolution` has nothing left to block on.
-- The organizer merges through the gate without asking; a lane merges only under `full-send`. A release PR, and a PR that needs the operator's sign-off (§10, park for sign-off), are left for the operator, and the second gets the `needs-operator` label.
+- Arm auto-merge only with the operator's explicit consent, per project or per session, recorded in the responsibilities file. Armed before the reviewer has finished it fires the moment CI goes green, and `required_review_thread_resolution` has nothing left to block on.
+- Without that consent the organizer merges through the gate without asking; a lane merges only under `full-send`. A release PR, and a PR that needs the operator's sign-off (§10, park for sign-off), are left for the operator, and the second gets the `needs-operator` label.
 - With a standing grant on a classic repo: one at a time, checking the gate after each. Every merge puts the other open PRs behind the base, auto-merge never updates a branch in that state, and nothing tells you. Go and look. Rebase the PRs you are parking at the end of the drain, not the start.
 
 ## 9. Never bypass a ruleset or a gate

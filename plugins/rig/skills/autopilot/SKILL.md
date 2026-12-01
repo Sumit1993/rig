@@ -23,7 +23,7 @@ A run that ends while this session stays open may use an in-session cron instead
 
 ### Write the plan file
 
-`~/ai-context/<repo>/<issue>-<slug>/` holds two files. `responsibilities.md`: duties, merge authority, execution and standing rules. `plan.md`, the source of truth for the work: milestones, the queue, the lane table with each lane's thread id, decisions owed, verified environment facts, a running log. If the plan does not exist, building it is the rest of the first tick: read the queue without touching anything, group into waves by blockers, record frozen paths.
+`~/ai-context/<repo>/<issue>-<slug>/` holds two files. `responsibilities.md`: duties, merge authority (and where the operator consented to auto-merge), execution and standing rules. `plan.md`, the source of truth for the work: milestones, the queue, the lane table with each lane's thread id, decisions owed, verified environment facts, a running log. If the plan does not exist, building it is the rest of the first tick: read the queue without touching anything, group into waves by blockers, record frozen paths.
 
 One ID space per run: every question to the operator, from any seat, carries an ID unique in the plan file. An answer without an ID is matched by its content.
 
@@ -36,6 +36,8 @@ Near the end of the window, take work only to a state that is safe to leave: pus
 Every git write names its worktree with `git -C <absolute path>`, from the session too.
 
 Every dispatch prompt carries the absolute worktree path, the files, the verify commands the lane runs itself, a report of findings, evidence, SHAs and blockers, "abort and report rather than improvise" on any conflict or gate still red, and what it may not do (merge, close, bypass, edit a frozen path). It tells the lane to verify each fact against the code or a primary source before writing it down, the brief's own included, and to mark what it could not confirm. A lane that is blocked or needs a ruling messages the organizer thread (its id is in the prompt) and keeps working on what the question does not block; it messages no other thread. Product facts in a brief, such as the supported-agent list, come from the code or registry, never from memory or a doc summary. Read each lane's diff against its spec once, at the umbrella.
+
+A brief for a lane that changes a frontend carries the frontend gate, the organizer writing it in: before the PR leaves draft, the design skills run first, then an Opus `high` design review on screenshots (sizes, themes, empty, error and loading states) and a Sol `high` UX adversary pass on the flow, up to 3 rounds until neither holds a material objection. The verdicts go in the PR body.
 
 The organizer settles a lane's thread as soon as its work is done, from the thread ids in the lane table. Work the operator does in their own thread is not routed to a lane. When they hand their design work over, the lane continues the chosen direction, rebuilds every fact from the code and drops what it cannot verify, and takes an adversary round on the direction before building and a taste review of the result before its PRs leave draft; the organizer then merges without the operator.
 
@@ -54,7 +56,7 @@ Architecture, security, product semantics and any dilemma where two rules point 
 Read `references/gates-and-merging.md` before touching a gate or a ruleset, merging anything, or parking a PR. The short form:
 
 - A broken gate: ask whether it should exist, and prefer a setting to a workflow (§7, flip the setting).
-- Arm auto-merge only once the head is reviewed; a lane merges only under `full-send` (§8, merging).
+- Arm auto-merge only with the operator's explicit consent (`babysit-pr` §Merging); without it the organizer merges through the gate, and a lane merges only under `full-send` (§8, merging).
 - Never bypass a gate (`--admin`, `--no-verify`, skip flags). Escalate (§9, never bypass).
 - Work that changes what the operator sees or owns goes to green and stops; comment on a diverged PR instead of closing it (§10, park for sign-off).
 
