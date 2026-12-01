@@ -11,13 +11,12 @@ listed() { rig_list "$1" "$2" | sort | tr '\n' ' '; }
 
 # --- every target builds
 bash "$D/build-codex-plugin.sh" "$T/codex" codex >/dev/null 2>"$T/err"; check "codex builds $(head -c 300 "$T/err")" '[ -d "$T/codex/skills" ]'
-bash "$D/build-codex-plugin.sh" "$T/desk" codex-desktop >/dev/null 2>&1; check "codex-desktop builds" '[ -d "$T/desk/skills" ]'
 bash "$D/build-agy-plugin.sh" "$T/agy" >/dev/null 2>&1; check "agy builds" '[ -f "$T/agy/plugin.json" ]'
 bash "$D/build-claude-plugin.sh" "$T/cw" claude-windows >/dev/null 2>&1; check "claude-windows builds" '[ -f "$T/cw/.claude-plugin/marketplace.json" ]'
 check "a target of another kind is refused" '! bash "$D/build-codex-plugin.sh" "$T/x" agy >/dev/null 2>&1'
 
 # --- what crossed equals the manifest
-for pair in codex:"$T/codex" codex-desktop:"$T/desk" agy:"$T/agy" claude-windows:"$T/cw/plugins/rig"; do
+for pair in codex:"$T/codex" agy:"$T/agy" claude-windows:"$T/cw/plugins/rig"; do
   t=${pair%%:*}; dir=${pair#*:}
   check "$t skills are exactly the manifest's" '[ "$(ls "$dir/skills" | sort | tr "\n" " ")" = "$(listed "$t" skills)" ]'
   check "$t carries a build stamp" 'jq -e --arg t "$t" ".target == \$t and (.commit | length > 6)" "$dir/.rig-build.json" >/dev/null'
@@ -31,14 +30,14 @@ check "codex matchers are Bash or Agent only" \
   'jq -e "[.hooks.PreToolUse[].matcher] | all(. == \"Bash\" or . == \"Agent\")" "$T/codex/hooks/hooks.json" >/dev/null'
 check "every codex hooks.json command has its script" \
   '[ -z "$(jq -r ".hooks[][].hooks[].command" "$T/codex/hooks/hooks.json" | sed -E "s#.*hooks/([^\"]+)\".*#\1#" | while read -r h; do [ -f "$T/codex/hooks/$h" ] || echo "$h"; done)" ]'
-check "no agents cross to codex, codex-desktop or agy" '[ ! -e "$T/codex/agents" ] && [ ! -e "$T/desk/agents" ] && [ ! -e "$T/agy/agents" ]'
-check "codex-desktop and agy get no hooks" '[ ! -e "$T/desk/hooks" ] && [ ! -e "$T/agy/hooks" ]'
-check "claude-windows drops lane" \
-  '[ ! -e "$T/cw/plugins/rig/skills/lane" ]'
+check "no agents cross to codex or agy" '[ ! -e "$T/codex/agents" ] && [ ! -e "$T/agy/agents" ]'
+check "agy gets no hooks" '[ ! -e "$T/agy/hooks" ]'
+check "claude-windows drops autopilot" \
+  '[ ! -e "$T/cw/plugins/rig/skills/autopilot" ]'
 check "no SKILL.md keeps a metadata.harnesses tag" '! grep -lE "^[[:space:]]+harnesses:" "$ROOT"/plugins/rig/skills/*/SKILL.md'
 
 # --- the checks that fail a build (a manifest copy with one change each)
-variant() { jq "$1" "$D/harnesses.json" > "$T/m.json"; }
+variant() { jq "$1" "$RIG_MANIFEST" > "$T/m.json"; }
 variant '.targets |= with_entries(.value.skills -= ["tweet"])'
 check "a skill in no target and not unshipped fails" '! RIG_MANIFEST="$T/m.json" bash -c ". \"$D/build-lib.sh\"; rig_check_manifest" 2>/dev/null'
 variant '(.targets |= with_entries(.value.skills -= ["tweet"])) | .unshipped.skills.tweet = "test"'
@@ -58,7 +57,7 @@ out=$(RIG_MANIFEST="$T/m.json" bash "$D/build-codex-plugin.sh" "$T/y" codex 2>&1
 check "codex without json.sh fails closure" 'grep -q "uses hooks/lib/json.sh" <<<"$out"'
 variant '.targets["claude-windows"].allow_refs = {}'
 out=$(RIG_MANIFEST="$T/m.json" bash "$D/build-claude-plugin.sh" "$T/y" claude-windows 2>&1 >/dev/null)
-check "an allow_refs entry is what lets no-doze point at autopilot" 'grep -q "no-doze.*names skill autopilot" <<<"$out"'
+check "an allow_refs entry is what lets babysit-pr point at full-send" 'grep -q "babysit-pr.*names skill full-send" <<<"$out"'
 
 # --- shipped hooks run from the built Codex plugin, Codex payload shape
 mkdir -p "$T/home" "$T/bin" "$T/repo"
@@ -72,11 +71,11 @@ check "built safe-stash passes a named stash push" '[ "$(run_built safe-stash.sh
 
 # --- doctrine: the core, then each overlay in order
 rig_doctrine codex "$D" > "$T/doc.md"
-check "codex doctrine carries the core, then the codex and t3 overlays"   '[ "$(grep -nE "^# (Stance|Harness: Codex|Host: T3 Code)" "$T/doc.md" | cut -d: -f2- | tr "
-" "|")" = "# Stance|# Harness: Codex CLI (WSL)|# Host: T3 Code|" ]'
-check "claude imports the t3 overlay" '[ "$(rig_overlays claude | tr "
-" " ")" = "harness/claude.md host/t3.md " ]'
-check "a single-string overlay still reads" '[ "$(rig_overlays agy)" = "harness/agy.md" ]'
+check "codex doctrine carries the core, then the t3 overlay" '[ "$(grep -nE "^# (Stance|Host: T3 Code)" "$T/doc.md" | cut -d: -f2- | tr "\n" "|")" = "# Stance|# Host: T3 Code|" ]'
+check "claude imports the t3 overlay" '[ "$(rig_overlays claude)" = "host/t3.md" ]'
+check "agy yields no overlays" '[ -z "$(rig_overlays agy)" ]'
+variant '.targets.codex.doctrine.overlay = "host/t3.md"'
+check "a single-string overlay still reads" '[ "$(RIG_MANIFEST="$T/m.json" rig_overlays codex)" = "host/t3.md" ]'
 check "a missing overlay fails the doctrine" 'variant ".targets.codex.doctrine.overlay += [\"host/none.md\"]"; ! RIG_MANIFEST="$T/m.json" rig_doctrine codex "$D" >/dev/null'
 
 if command -v agy >/dev/null 2>&1; then
