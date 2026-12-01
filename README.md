@@ -10,7 +10,6 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 |---|---|
 | `skills/triage` | Before any issue write: search open and closed, fold or file, Goal / Done when / Pointers, link and close right |
 | `skills/compass` | Where the estate stands and what is next: goals are numbered milestones, `p0` orders inside one, the pick is one command |
-| `skills/no-doze` | Wait on long work without dozing: sentinel first, evidence-keyed loops, batch scripts over agent-per-step |
 | `skills/autopilot` | Hold a long unattended run: the host's hourly fresh-session tick first, session and lanes in their own worktrees, stall rule, green is not evidence, park what needs a human |
 | `skills/full-send` | "full send": prove, challenge, file, babysit and merge a PR with nobody watching |
 | `skills/full-stop` | "full stop": the full-send work, stopping with the PR ready for the operator to merge |
@@ -28,7 +27,6 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/no-comments` | Enforce the comment budget on a diff via `agents/comment-sicko`. Vendored from pstack, patched 2026-08-22 |
 | `agents/comment-sicko` | The subagent `no-comments` spawns. Deletes comments, never code |
 | `agents/planner` | The planner seat: specs and rulings on Opus 5.5 at effort high |
-| `agents/fable-planner` | The planner seat on Fable 5.2, used only when the operator allows Fable |
 The rig plugin ships only the gates that stop real harm: `no-thread-resolve` and `safe-stash`.
 
 `dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader) and capabilities, and `dotfiles/harness/{claude,codex,codex-desktop,agy}.md` say how each harness reaches them and which gates it enforces.

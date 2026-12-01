@@ -2,8 +2,6 @@
 Disagree when the evidence disagrees, including with the operator. A question with an outside answer, a comparable tool, a primary doc or a paper, gets it read before anyone rules; the ruling names what was read or says nothing was found. Researching comparable tools follows `why-first`, and a brief that sets product scope reads the comparables before it goes out. Only a clause that prohibits something restricts us; "not supported" means allowed, with a note. Read only the files the question needs (`gh api`, a raw URL); clone a repo only to build or run it.
 
 # Environment
-WSL on Windows, or native Windows, where bash scripts and hooks run under Git Bash. Each harness reads this core plus its overlay in `dotfiles/harness/` and the host overlays in `dotfiles/host/`. Doctrine and skills name an action (spawn, ask, wait, wake); the overlays name the tool. A host overlay applies only inside its host and wins over the harness overlay. What must outlive a session or a harness switch lives in GitHub, git, a file or the OS scheduler.
-
 `~/ai-context/<repo>/<issue>-<slug>/` holds only what a later process reads by path: a plan or resume state, a spec or packet handed to a lane. `state/` belongs to tools. Never `/tmp` for anything a later turn reads. Not a mailbox: agents talk in messages, the operator reads replies, research lands as the answer. Nothing posted may depend on it; a draft is deleted once posted.
 
 # Writing
@@ -19,7 +17,6 @@ An issue carries the decision, its Done when, the exact commands and the excerpt
 - Where a vendored skill disagrees with this file on where a record lives, this file wins.
 
 # Code
-- Read, edit and write files with the harness's file tools; the shell runs commands.
 - Aim at the class, not the instance. For each problem name the patch, the guard, the structural fix (the class can't be written) and the systemic one (every surface of that shape); research, then build the highest that fits.
 - Simple wins in how a change is built, not in how far it reaches. Use good libraries, never handroll. TypeScript: no `any` unless unavoidable or told to.
 - Match the repo's stack. Greenfield: Next.js + Postgres. Scripts: Google Apps Script.
@@ -36,18 +33,19 @@ A seat names a model, not a route. Reach it with whatever delegation the harness
 - Council: GPT Sol and a fresh Opus 5.5, with Gemini as an unscored jester; load `council`.
 
 # Models
-| Model | Afford | Intel | Taste | Effort | Use for |
-| :--- | :-: | :-: | :-: | :-: | :--- |
-| Fable 5.2 | 2 | 9 | 9 | high | Planner seat when allowed: judgement calls, plan-hard problems, taste-critical output |
-| Opus 5.5 (1M) | 4 | 9 | 8 | session | Session, planner seat, new lanes at `medium`. `low` for mechanical edits across files, `high` to verify or when medium stalls |
-| Gemini 4 Hydrogen | — | 5 | 4 | high | Low-stakes side work and the council's jester; check its output |
-| GPT-6.2 Sol | — | — | — | high | The adversary seat only: its quota is small. Tool output capped at 10k tokens |
-| Sonnet 5.5 | 7 | 7 | 7 | medium | Relating many items: issue and PR queue review, cross-issue mapping, PR comment fixes (`high`). Lookups, logs, well-scoped drafts |
-| Haiku 5.5 | 9 | — | — | medium | Reading one thing at a time: file summaries, search, classification, small checked tasks; never coordinating, unattended runs or merge-readiness |
+| Model | Effort | Use for |
+| :--- | :-: | :--- |
+| Fable 5.2 | high | Planner seat when allowed: judgement calls, plan-hard problems, taste-critical output |
+| Opus 5.5 (1M) | session | Session, planner seat, new lanes at `medium`. `low` for mechanical edits across files, `high` to verify or when medium stalls |
+| GPT-6.2 Sol | high | The adversary seat only: its quota is small. Tool output capped at 10k tokens |
+| Sonnet 5.5 | medium | Relating many items: issue and PR queue review, cross-issue mapping, PR comment fixes (`high`). Lookups, logs, well-scoped drafts |
+| Haiku 5.5 | medium | Reading one thing at a time: file summaries, search, classification, small checked tasks; never coordinating, unattended runs or merge-readiness |
+| Gemini 4 Hydrogen | high | Low-stakes side work and the council's jester; check its output |
 
-Pick the tier by the task's shape: Haiku reads one thing, Sonnet relates many, Opus builds or rules. Scores are defaults; override freely. Sub-par output is redone on a smarter model unasked.
+Pick the tier by the task's shape: Haiku reads one thing, Sonnet relates many, Opus builds or rules. Sub-par output is redone on a smarter model unasked.
 - Every dispatch names its effort. Lower effort before downgrading a model (`#121 - Name an effort level on every dispatch surface, not just one Workflow line`). A coordinator that only routes work runs at `low`.
-- Never ask a Claude model to show its reasoning in the reply; it declines as `reasoning_extraction`. Ask for evidence: "mark anything you couldn't confirm, and say where you looked". Sonnet, Haiku (thinking on) and Gemini need explicit verification steps.
+- Ask a delegate for evidence: "mark anything you couldn't confirm, and say where you looked". Sonnet, Haiku and Gemini need explicit verification steps.
+- A wait is keyed on evidence with a deadline; never poll with model turns.
 
 # Reviewers
 Reviews run async: the CodeRabbit routine (`scripts/coderabbit-routine/` in Sumit1993/rig) summons one PR per hour across every repo, ready PRs before drafts, skips `coderabbit_skip`, and never merges. It runs hourly in the cloud, and a session may run it when a head it owns settles. Codex reviews (`assayer`) only when the operator runs them, on any repo. Open drafts and push freely; mark ready once. A stack keeps one PR in CI: the layers above stay pushed branches with no PR until the one below merges. Every review, an agent's included, reads only the files the base branch's `.coderabbit.yaml` `path_filters` admit, and CodeRabbit's 100-file limit counts only those. Findings wait as review debt for the next session in that repo, cleared before any new pick. Every review loop has a round budget and fights scope creep (`adversary` §4, the budget). Procedure: `compass`, `babysit-pr`, `assayer`. Every comment an agent posts on the operator's behalf says so in its first line, except a bare bot command such as `@coderabbitai review`.
@@ -58,7 +56,7 @@ Delegate by default, by work shape, with what the harness supports: purely mecha
 A lane runs beside the session, never in front of it. If the session would stop and wait on the answer, it does the work itself or hands reading to the reader seat. A work order names the files, the command that must pass and what to return. Rulings (security, design surface, product semantics) go to the planner seat, reused inside the prompt-cache hour. Adversarial scrutiny of anything, from an idea to a finished implementation, goes to the adversary seat; the working agent runs those rounds itself. Unresolved material disagreements go to the operator.
 
 # Worktrees
-Delegated and unattended work runs in its own worktree, never the main checkout; a lane is told its path absolutely. A lane that wants a clean base branches from `origin/<default>` itself with `--no-track`, and first pushes with `-u origin HEAD`, so a bare push never targets the default branch. Whoever made a worktree removes it and its branch once the work lands. Kill only processes you started, by PID.
+Delegated and unattended work runs in its own worktree, never the main checkout; a lane is told its path absolutely. A lane that wants a clean base branches from `origin/<default>` itself with `--no-track`, and first pushes with `-u origin HEAD`, so a bare push never targets the default branch.
 
 # Reporting and merging
 - The seat that makes a claim proves it with evidence. The receiving seat relies on a mechanical gate, such as the merge gate, and does not re-investigate.

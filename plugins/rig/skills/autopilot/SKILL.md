@@ -7,7 +7,7 @@ metadata:
 
 # Unattended run: holding a long autonomous session
 
-One seat holds the goal across every wake-up. Every other seat is disposable. Assumed and not repeated: `no-doze` for how a wait is built, `babysit-pr` for one PR's lifecycle.
+One seat holds the goal across every wake-up. Every other seat is disposable. Assumed and not repeated: `babysit-pr` for one PR's lifecycle.
 
 ## 0. The first tick: arm the wake-up, then write the plan file
 
@@ -39,7 +39,7 @@ Every dispatch prompt carries the absolute worktree path, the files, the verify 
 
 ## 3. The stall rule: a wait has to hold the turn
 
-A lane that returns "standing by" or "waiting for" has stalled (`no-doze` §5). Where nothing can wake the seat, a wait is real only inside its own turn, keyed on durable evidence with a deadline (`no-doze` §2). Where the harness wakes an idle thread on a PR event, arming the watch and ending the turn is the wait (`babysit-pr` §Waiting). Evidence readable only through an MCP call is watched by the wake-up tick, not a monitor.
+A lane that returns "standing by" or "waiting for" has stalled: read its state and resume it. Where nothing can wake the seat, a wait is real only inside its own turn, keyed on durable evidence with a deadline. Where the harness wakes an idle thread on a PR event, arming the watch and ending the turn is the wait (`babysit-pr` §Waiting). Evidence readable only through an MCP call is watched by the wake-up tick, not a monitor.
 
 Anything armed to watch one piece of work is torn down when that work ends; record it in the plan file's lane table beside what it watches.
 

@@ -31,11 +31,8 @@ sync_one() {
 }
 
 sync_one claude-code   "$HOME/.claude/projects"                  "**/*.jsonl"
-sync_one agy-brain     "$HOME/.gemini/antigravity-cli/brain"     "**/transcript*.jsonl"
-sync_one agy-envelopes "$HOME/ai-context/agy-logs"               "*.json"
 sync_one codex         "$HOME/.codex/sessions"                   "**/*.jsonl"
 sync_one claude-code-windows "$WIN_HOME/.claude/projects"              "**/*.jsonl"
-sync_one agy-brain-windows   "$WIN_HOME/.gemini/antigravity-cli/brain" "**/transcript*.jsonl"
 sync_one codex-windows       "$WIN_HOME/.codex/sessions"               "**/*.jsonl"
 
 echo

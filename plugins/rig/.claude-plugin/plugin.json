@@ -1,7 +1,7 @@
 {
   "name": "rig",
   "version": "0.23.0",
-  "description": "Personal working-style rig: seat doctrine for host-delegated threads and subagents, no-doze waiting, post-PR watching, comment-budget enforcement, the CodeRabbit routine, and hooks that keep the stash safe and leave review threads to their reviewers.",
+  "description": "Personal working-style rig: seat doctrine, post-PR watching, comment-budget enforcement, the CodeRabbit routine, and hooks that keep the stash safe and leave review threads to their reviewers.",
   "author": {
     "name": "Sumit Patel",
     "url": "https://github.com/Sumit1993"
