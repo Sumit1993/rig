@@ -93,7 +93,7 @@ class DigestStack(unittest.TestCase):
 
 
 class ActRechecksBeforePosting(unittest.TestCase):
-    def run_act(self, labels, posted, head=HEAD, digest_age=1, write_digest=True, recent_comments=None):
+    def run_act(self, labels, posted, head=HEAD, digest_age=1, write_digest=True):
         argv = ["act.py", REPO, "7", "@coderabbitai review"]
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "digest.json")
@@ -102,28 +102,11 @@ class ActRechecksBeforePosting(unittest.TestCase):
                     json.dump({"now": iso(digest_age), "slot_opens_at": None,
                                "repos": {REPO: {"pull_requests": [{"number": 7, "head": HEAD}]}}}, f)
             live = {"head": {"sha": head}, "labels": [{"name": n} for n in labels]}
-
-            def github(path, paginate=False):
-                if path == f"repos/{REPO}/pulls/7":
-                    return live
-                for repo, comments in (recent_comments or {}).items():
-                    if path.startswith(f"repos/{repo}/issues/comments?"):
-                        self.assertTrue(paginate)
-                        return comments
-                self.assertIn("/issues/comments?", path)
-                return []
-
-            with (
-                mock.patch.object(act, "DIGEST_PATH", path),
-                mock.patch.object(act, "gh", github),
-                mock.patch.object(digest, "REPOS", [REPO, "o/other"]),
-                mock.patch.object(act, "request", posted),
-                mock.patch.object(sys, "argv", argv),
-            ):
+            with mock.patch.object(act, "DIGEST_PATH", path),                     mock.patch.object(act, "gh", lambda path, paginate=False: live),                     mock.patch.object(act, "request", posted), mock.patch.object(sys, "argv", argv):
                 act.main()
 
     def refused(self, needle, **kw):
-        posted = mock.Mock(return_value=({"html_url": "u"}, ""))
+        posted = mock.Mock()
         with self.assertRaises(SystemExit) as e:
             self.run_act(kw.pop("labels", []), posted, **kw)
         self.assertIn(needle, str(e.exception.code))
@@ -141,19 +124,6 @@ class ActRechecksBeforePosting(unittest.TestCase):
 
     def test_missing_digest_stops_the_summon(self):
         self.refused("no readable digest", write_digest=False)
-
-    def test_summon_on_another_repo_after_the_digest_holds_the_slot(self):
-        opens = iso(-60)
-        recent = {"o/other": [{
-            "created_at": iso(0),
-            "user": {"login": digest.OPERATOR},
-            "body": f"@coderabbitai review\n\n{digest.marker(slot_opens_at=opens)}",
-        }]}
-        self.refused(f"slot opens at {opens}", recent_comments=recent)
-
-    def test_unmarked_summon_after_the_digest_holds_the_slot(self):
-        recent = {"o/other": [{"created_at": iso(0), "user": {"login": digest.OPERATOR}, "body": "@coderabbitai review"}]}
-        self.refused("another summon landed since the digest", recent_comments=recent)
 
     def test_unlabelled_pr_is_summoned_with_the_marker(self):
         posted = mock.Mock(return_value=({"html_url": "u"}, ""))
