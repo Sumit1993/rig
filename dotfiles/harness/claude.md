@@ -6,7 +6,6 @@ How Claude Code does what `AGENTS.md` names.
 - Ask the operator: AskUserQuestion.
 - Wait in the background: Bash `run_in_background`, Monitor; `no-doze` holds the rules.
 - Wake-up: `CronCreate`, for ticks while this session stays open (`autopilot` §0).
-- Worktrees: `EnterWorktree` for this session, `isolation: "worktree"` for a subagent.
 - Planner seat: Agent `planner` (Opus 5.5, `high`); `fable-planner` only when the operator allows Fable. Reuse it with SendMessage inside the prompt-cache hour.
 - Adversary seat: a fresh Agent on Opus 5.5 at `high` holds it, given `adversary`'s contract and packet.
 - Reader seat: Agent with `model: haiku`.
