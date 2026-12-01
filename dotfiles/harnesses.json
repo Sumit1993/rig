@@ -30,7 +30,7 @@
       "doctrine": {"mode": "generate", "overlay": "harness/codex-desktop.md"}
     },
     "claude-windows": {
-      "$comment": "Windows Claude Code: lane stays out (it is agy's), and autopilot with it since an unattended run is held inside a host; no hooks, being bash scripts that read WSL paths.",
+      "$comment": "Windows Claude Code: lane stays out (it is agy's), and autopilot with it since nothing on this target holds an unattended run; no hooks, being bash scripts that read WSL paths.",
       "install": "claude-directory-marketplace",
       "skills": ["adversary", "codex-desktop", "assayer", "compass", "docs-drift", "no-comments", "no-doze", "babysit-pr", "prove-it", "rig-skill", "triage", "tweet", "why-first"],
       "hooks": [],
@@ -40,7 +40,7 @@
       "doctrine": {"mode": "none"}
     },
     "agy": {
-      "$comment": "Antigravity, reached as a delegated Gemini thread inside a host. GEMINI.md is the lane contract; ~/.gemini/AGENTS.md carries the neutral core plus the agy overlay, whose first line gives a lane run's work order precedence.",
+      "$comment": "Antigravity CLI, a lane worker first. GEMINI.md is the lane contract; ~/.gemini/AGENTS.md carries the neutral core plus the agy overlay, whose first line gives a lane run's work order precedence.",
       "install": "agy-plugin",
       "skills": ["lane"],
       "hooks": [],
