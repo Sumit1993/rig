@@ -1,6 +1,5 @@
 #!/bin/bash
-# Windows side of the machine, run by install.sh: the codex-desktop and claude-windows targets of
-# harnesses.json, plus the Windows Codex global AGENTS.md. Idempotent. RIG_WIN_HOME overrides the profile (tests).
+# Windows side of the machine, run by install.sh: the claude-windows target of harnesses.json. Idempotent. RIG_WIN_HOME overrides the profile (tests).
 # From Git Bash on native Windows the profile is $HOME, already holding the claude and codex targets (#199).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -26,22 +25,6 @@ winpath() {
   elif command -v wslpath >/dev/null 2>&1 && [ -z "${RIG_WIN_HOME:-}" ]; then wslpath -w "$1"
   else echo "$1"; fi
 }
-
-codex_win=$(ls -t "$WIN_HOME"/AppData/Local/OpenAI/Codex/bin/*/codex.exe 2>/dev/null | head -1 || true)
-if [ -n "$NATIVE" ] && command -v codex >/dev/null 2>&1 && [ "${CODEX_HOME:-$HOME/.codex}" = "$WIN_HOME/.codex" ]; then
-  # The app and the codex CLI share one ~/.codex here; installing codex-desktop would replace the codex target.
-  echo "→ Windows codex plugin: skipped, the codex target already holds the ~/.codex the app reads"
-elif [ -n "$codex_win" ] || [ -d "$WIN_HOME/.codex" ]; then
-  echo "→ Windows codex plugin (harnesses.json target codex-desktop)"
-  wb="$WIN_HOME/.rig/codex-plugin"
-  bash "$HERE/build-codex-plugin.sh" "$wb" codex-desktop >/dev/null
-  if [ -n "$codex_win" ]; then
-    "$codex_win" plugin marketplace add "$(winpath "$wb")" >/dev/null 2>&1 || echo "  WARN: Windows codex marketplace add failed" >&2
-    "$codex_win" plugin add rig@rig-local >/dev/null 2>&1 || echo "  WARN: Windows codex plugin add failed" >&2
-  fi
-  echo "→ Windows codex AGENTS.md (AGENTS.md + $(rig_overlay_names codex-desktop))"
-  rig_write_doctrine "$WIN_HOME/.codex/AGENTS.md" codex-desktop "$DOT"
-fi
 
 if [ -z "$NATIVE" ] && [ -d "$WIN_HOME/.claude" ]; then
   echo "→ Windows Claude Code plugin (harnesses.json target claude-windows, no hooks)"

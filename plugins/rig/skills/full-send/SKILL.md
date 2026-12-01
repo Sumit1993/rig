@@ -17,11 +17,11 @@ The operator said "full send" because they are not watching. Updates and the fin
 
 ## Testing permission
 
-The request is the permission. A project rule that says to ask before a test method, or to leave testing to the operator, gives way for this task: computer use, `codex-desktop`, browsers, simulators, devices, running the app or a dev server, screenshots. Rules on how to test still apply: the right command, fixture or check. It covers the tests this task needs, nothing under "Asking", and never a harness approval prompt.
+The request is the permission. A project rule that says to ask before a test method, or to leave testing to the operator, gives way for this task: computer use, browsers, simulators, devices, running the app or a dev server, screenshots. Rules on how to test still apply: the right command, fixture or check. It covers the tests this task needs, nothing under "Asking", and never a harness approval prompt.
 
 ## Steps
 
-1. **Finish the change** in its own worktree (`AGENTS.md` §Worktrees), branched from `origin/<default>`. The smallest change that works; fix the case that happened.
+1. **Finish the change** in its own worktree (`AGENTS.md` §Worktrees), branched from `origin/<default>`. Build the highest fix that fits the class (`AGENTS.md` §Code), simply.
 2. **Prove it.** See Proof.
 3. **Challenge it.** One `adversary` round on the frozen diff, with its rebuttal budget (`adversary` §4, the budget). `council` instead when the operator asked for one.
 4. **File the PR** ready for review, rebased on the latest default branch. One line in the body says how you proved the change.
@@ -29,7 +29,7 @@ The request is the permission. A project rule that says to ask before a test met
 6. **Merge** when the gate passes.
 7. **Report**: the PR link, the merge commit, the proof, and every decision you made for the operator.
 
-Hold the turn from step 1 to step 7: a turn that ends while checks or bots are pending ends the work, because nobody prompts again. Wait per `no-doze` §2; a wait that may outlast the session arms `wake.sh` (`autopilot` §0). Where your overlay names a PR watch, watch the PR, and unwatch it before stopping short of the merge.
+Where nothing can wake you, hold the turn from step 1 to step 7: a turn that ends while checks or bots are pending ends the work. A wait that may outlast the session arms the wake-up (`autopilot` §0). Where the harness can wake you on PR events, watch the PR, end the turn while checks run, and unwatch it before stopping short of the merge.
 
 ## Proof
 

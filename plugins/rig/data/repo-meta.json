@@ -11,7 +11,7 @@
   "Sumit1993/mage-memory": {
     "coderabbit": true,
     "coderabbit_auto_review": false,
-    "claude_lane": true,
+    "claude_lane": false,
     "fixer_lane": false,
     "merge_queue": false,
     "enforced": true,
@@ -36,7 +36,7 @@
   "prismalens/sreforge": {
     "coderabbit": true,
     "coderabbit_auto_review": false,
-    "claude_lane": true,
+    "claude_lane": false,
     "fixer_lane": false,
     "merge_queue": true,
     "enforced": true,
@@ -63,7 +63,7 @@
   "prismalens/prismalens": {
     "coderabbit": true,
     "coderabbit_auto_review": false,
-    "claude_lane": true,
+    "claude_lane": false,
     "fixer_lane": false,
     "merge_queue": true,
     "enforced": true,

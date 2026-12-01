@@ -1,6 +1,6 @@
 ---
 name: babysit-pr
-description: "Load after gh pr create, when a review bot (coderabbitai, claude, assayer) has posted on a PR, or when asked to watch, babysit, clear review debt on, or merge a PR."
+description: "Load after gh pr create, when a review bot (coderabbitai, claude) has posted on a PR, or when asked to watch, babysit, clear review debt on, or merge a PR."
 metadata:
   version: "1.0.0"
 ---
@@ -15,13 +15,12 @@ Keep the PR a draft while commits are still coming, then mark it ready once. Rev
 
 - **CodeRabbit** reviews a PR when summoned: `gh pr comment <pr> --body '@coderabbitai review'`. Summon your own PR when CodeRabbit has not reviewed its head and you are done pushing; CodeRabbit gives one review per developer per hour across every repo, so a summon spends the slot the routine would use. If it answered the last summon `Action not completed`, fix that reason first. Its 100-file limit counts files after the base branch's `path_filters`. Post the trigger alone; anything else in the body is read as chat. The routine (`scripts/coderabbit-routine/` in Sumit1993/rig) summons one PR per hour, drafts after ready PRs, never a PR labelled `coderabbit_skip`.
 - **Claude** (`claude[bot]`) runs where `<skill-dir>/../../scripts/rig-meta.sh get <repo> claude_lane` says so. `@claude review` re-checks open threads or reviews incrementally, `@claude full review` starts over. Its `claude-review-liveness` comment says what the last run did and on which `sha=`; `references/claude-verdicts.md` decodes it.
-- **Codex** (`assayer`) runs only when the operator runs it.
 
 Batch fixes into one push: every push on a ready PR can spend a review on a commit you are about to amend. On a stack, work base first: get the base reviewed and merged before pushing fixes above it.
 
 ## Waiting
 
-Handle what is already there, then watch the PR if your overlay names a PR watch and end the turn. Otherwise wait on CI with `gh pr checks <n> --required --watch`; a review that lands later is picked up at the next session start (`compass` Step 0). Never poll with model turns, never wait on `mergeStateStatus`, and say nothing when an event needs no action.
+Handle what is already there, then watch the PR where the harness can wake you on its events, and end the turn. One thread watches a PR, at Sonnet 5.5 and `medium`. An event never wakes a thread idle past its one-hour prompt cache; that work goes to a fresh thread given the PR number. Once the gate passes, the watching thread reports one line, `PR #n ready to merge at <sha>`, and the organizer merges through the gate without re-reading it. Otherwise wait on CI with `gh pr checks <n> --required --watch`; a review that lands later is picked up at the next session start (`compass` Step 0). Never poll with model turns, never wait on `mergeStateStatus`, and say nothing when an event needs no action.
 
 ## Reviews
 
@@ -36,7 +35,7 @@ gh api --paginate repos/{owner}/{repo}/pulls/<n>/reviews --jq '.[] | "\(.user.lo
 
 CodeRabbit keeps one summary comment at the top of the PR. It edits that comment in place as each review runs, so re-read it every pass: its creation time says nothing. A thread you replied to is not done. Read every reply after yours; CodeRabbit may ask or add something instead of resolving, and that reply needs an answer too.
 
-Verify every finding against the source before changing code. Fix real bugs in the intended case; decline the rest with a written reason (unneeded guards, speculative edge cases, scope growth) and list them as follow-ups. Prefer the fix that deletes or narrows code.
+Verify every finding against the source before changing code. Fix real bugs in the intended case; decline the rest with a written reason (unneeded guards, speculative edge cases, scope growth) and list them as follow-ups. A small finding on the PR's own surface is fixed in the PR; defer only one outside that surface, and then ask the operator. Prefer the fix that deletes or narrows code.
 
 Start every reply to CodeRabbit with `@coderabbitai`, in its thread: `gh api repos/{owner}/{repo}/pulls/<n>/comments/<root-id>/replies -f body='@coderabbitai Fixed in <sha>: <what>.'` A decline says why, so CodeRabbit can accept it or push back. A finding outside any thread gets its answer in one PR comment.
 
@@ -51,6 +50,8 @@ The reviewer that opened a thread resolves it; the session never does (`no-threa
 - A declined or deferred finding is resolved by the operator after the reason is posted in-thread.
 
 ## Merging
+
+A PR that changes only tests, fixtures or snapshots gets `coderabbit_skip` from its owner and merges on green CI plus a proof line.
 
 When the operator asks, or under `full-send`, and only when, on the current head:
 

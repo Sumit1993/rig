@@ -28,4 +28,4 @@ Keep the scope tight:
 
 Do not adopt the reference's persona. The bar is to be as good as or better than what the user would otherwise use, not to become it. Nothing you post names a product or links into `~/ai-context`: write "reference A, B, C". Never paste the research into a PR. A PR names the change and the force it answers.
 
-This is how `AGENTS.md`'s "a question with an outside answer gets it read" is done. It applies to the planner seat, to `farm-out` work orders and to the survey in `hill-climb`.
+This is how `AGENTS.md`'s "a question with an outside answer gets it read" is done. It applies to the planner seat, to work orders and to the survey in `hill-climb`.

@@ -8,7 +8,7 @@
     {
       "name": "rig",
       "source": "./plugins/rig",
-      "description": "Personal working-style rig: no-doze waiting doctrine, post-PR watching, agy delegation with the agy-runner wrapper agent, comment-budget enforcement, patched CodeRabbit skills, and hooks that enforce delegation routing, review debt at session start, safe agy kills and PR-babysit arming."
+      "description": "Personal working-style rig: seat doctrine, post-PR watching, comment-budget enforcement, the CodeRabbit routine, and hooks that keep the stash safe and leave review threads to their reviewers."
     }
   ]
 }

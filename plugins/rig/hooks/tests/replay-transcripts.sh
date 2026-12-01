@@ -74,7 +74,8 @@ replay() { # hook_file tool_name label
 }
 
 fails=0
-replay no-broad-agy-kill.sh Bash  "no-broad-agy-kill"  || fails=$((fails + 1))
+replay safe-stash.sh        Bash  "safe-stash"         || fails=$((fails + 1))
+replay no-thread-resolve.sh Bash  "no-thread-resolve"  || fails=$((fails + 1))
 
 echo
 echo "A crash is a bug. A block is a judgement call: re-run with REPLAY_SHOW=1 and read"

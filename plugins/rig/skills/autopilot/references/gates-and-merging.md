@@ -29,5 +29,7 @@ When a gate blocks the only fix available, escalate. A bypass cannot be undone.
 ## 10. Park anything that needs the operator to sign off
 
 - Work that changes what the operator sees or owns goes to green and stops: interface shape, exported API, architecture naming, scope. Never merge it.
+- Nothing else waits on the operator. Under a merge grant, a PR merges once its proof shows the change works; a product question goes to the organizer, not to a hold.
+- When a label gate is the only red check, the agent adds the label itself, except on release PRs and for `coderabbit_review` and `claude_review`.
 - PRs that have diverged, been superseded or gone obsolete get a comment stating the state and stay open. A PR earns the comment when its body puts it outside current scope, it carries an open question only the operator can answer, or its diff no longer applies.
 - Every parked item goes in the plan file's decision list as a specific question with options, never "needs review".

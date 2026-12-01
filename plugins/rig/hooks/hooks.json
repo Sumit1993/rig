@@ -6,17 +6,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/no-broad-agy-kill.sh\"",
-            "timeout": 5,
-            "statusMessage": "no-broad-agy-kill"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/safe-stash.sh\"",
             "timeout": 5,
             "statusMessage": "safe-stash"

@@ -4,49 +4,40 @@
     "claude": {
       "$comment": "Claude Code, on WSL or native Windows (hooks run under Git Bash there). The plugin loads from the GitHub marketplace as a whole directory, so this target lists everything; nothing is built.",
       "install": "marketplace",
-      "skills": ["adversary", "autopilot", "codex-desktop", "assayer", "compass", "council", "docs-drift", "farm-out", "full-send", "full-stop", "hill-climb", "lane", "no-comments", "no-doze", "babysit-pr", "prove-it", "rig-skill", "triage", "tweet", "why-first"],
-      "hooks": ["no-broad-agy-kill.sh", "no-thread-resolve.sh", "safe-stash.sh"],
-      "agents": ["agy-runner", "codex-runner", "comment-sicko", "fable-planner", "planner"],
-      "runtime": ["hooks/lib/gh-command.sh", "hooks/lib/json.sh", "hooks/lib/report-guard.sh", "scripts/ai-context-sweep.sh", "scripts/lint-skill-docs.sh", "scripts/rig-meta.sh", "scripts/wake.sh", "data/repo-meta.json"],
-      "doctrine": {"mode": "import", "overlay": ["harness/claude.md", "host/t3.md"]}
+      "skills": ["adversary", "autopilot", "compass", "council", "docs-drift", "full-send", "full-stop", "hill-climb", "no-comments", "babysit-pr", "prove-it", "rig-skill", "triage", "tweet", "why-first"],
+      "hooks": ["no-thread-resolve.sh", "safe-stash.sh"],
+      "agents": ["comment-sicko", "planner"],
+      "runtime": ["hooks/lib/gh-command.sh", "hooks/lib/json.sh", "hooks/lib/report-guard.sh", "scripts/ai-context-sweep.sh", "scripts/lint-skill-docs.sh", "scripts/rig-meta.sh", "data/repo-meta.json"],
+      "doctrine": {"mode": "import", "overlay": ["host/t3.md"]}
     },
     "codex": {
-      "$comment": "WSL Codex CLI as an organizer. autopilot crosses: its wake-up is the OS scheduler through scripts/wake.sh. no-comments stays out: it spawns a named Claude subagent.",
+      "$comment": "WSL Codex CLI, the adversary seat, and an organizer when the operator runs it directly. no-comments stays out: it spawns a named Claude subagent.",
       "install": "codex-plugin",
-      "skills": ["adversary", "autopilot", "codex-desktop", "assayer", "compass", "council", "docs-drift", "farm-out", "full-send", "full-stop", "hill-climb", "no-doze", "babysit-pr", "prove-it", "rig-skill", "triage", "tweet", "why-first"],
-      "hooks": ["no-broad-agy-kill.sh", "no-thread-resolve.sh", "safe-stash.sh"],
+      "skills": ["adversary", "autopilot", "compass", "council", "docs-drift", "full-send", "full-stop", "hill-climb", "babysit-pr", "prove-it", "rig-skill", "triage", "tweet", "why-first"],
+      "hooks": ["no-thread-resolve.sh", "safe-stash.sh"],
       "hook_events": {"PreToolUse": {}},
       "agents": [],
-      "runtime": ["hooks/lib/gh-command.sh", "hooks/lib/json.sh", "hooks/lib/report-guard.sh", "scripts/rig-meta.sh", "scripts/wake.sh", "data/repo-meta.json"],
-      "doctrine": {"mode": "generate", "overlay": ["harness/codex.md", "host/t3.md"]}
-    },
-    "codex-desktop": {
-      "$comment": "Windows Codex desktop app: a delegated thread that works one packet. Hooks stay out, being bash scripts that read WSL paths.",
-      "install": "codex-plugin",
-      "skills": ["codex-desktop"],
-      "hooks": [],
-      "agents": [],
-      "runtime": [],
-      "doctrine": {"mode": "generate", "overlay": "harness/codex-desktop.md"}
+      "runtime": ["hooks/lib/gh-command.sh", "hooks/lib/json.sh", "hooks/lib/report-guard.sh", "scripts/rig-meta.sh", "data/repo-meta.json"],
+      "doctrine": {"mode": "generate", "overlay": ["host/t3.md"]}
     },
     "claude-windows": {
-      "$comment": "Windows Claude Code: no agy, so farm-out, lane and agy-runner stay out, and autopilot with them since it routes lanes through farm-out; no hooks, being bash scripts that read WSL paths.",
+      "$comment": "Windows Claude Code: autopilot stays out since nothing on this target holds an unattended run; no hooks, being bash scripts that read WSL paths.",
       "install": "claude-directory-marketplace",
-      "skills": ["adversary", "codex-desktop", "assayer", "compass", "docs-drift", "no-comments", "no-doze", "babysit-pr", "prove-it", "rig-skill", "triage", "tweet", "why-first"],
+      "skills": ["adversary", "compass", "docs-drift", "no-comments", "babysit-pr", "prove-it", "rig-skill", "triage", "tweet", "why-first"],
       "hooks": [],
-      "agents": ["codex-runner", "comment-sicko", "fable-planner", "planner"],
+      "agents": ["comment-sicko", "planner"],
       "runtime": ["scripts/rig-meta.sh", "data/repo-meta.json"],
-      "allow_refs": {"babysit-pr": {"full-send": "the unattended merge grant; without it a merge waits for the operator"}, "why-first": {"farm-out": "a plug-in point for agy work orders; the research rules stand without it", "hill-climb": "a plug-in point; a climb runs where farm-out does"}, "no-doze": {"autopilot": "the scheduled-tick aside; the skill says what to do without it", "farm-out": "a pointer to a worked kill example; the rule stands without it"}},
+      "allow_refs": {"babysit-pr": {"full-send": "the unattended merge grant; without it a merge waits for the operator"}, "why-first": {"hill-climb": "a plug-in point; a climb runs inside a host"}},
       "doctrine": {"mode": "none"}
     },
     "agy": {
-      "$comment": "Antigravity CLI, a lane worker first. GEMINI.md is the lane contract; ~/.gemini/AGENTS.md carries the neutral core plus the agy overlay, whose first line gives a lane run's work order precedence.",
+      "$comment": "Antigravity CLI, a lane worker. GEMINI.md is the work-order contract; ~/.gemini/AGENTS.md carries the neutral core.",
       "install": "agy-plugin",
-      "skills": ["lane"],
+      "skills": [],
       "hooks": [],
       "agents": [],
       "runtime": [],
-      "doctrine": {"mode": "generate", "overlay": "harness/agy.md", "file": "GEMINI.md"}
+      "doctrine": {"mode": "generate", "file": "GEMINI.md"}
     }
   },
   "unshipped": {
