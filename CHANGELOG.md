@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.23.2](https://github.com/Sumit1993/rig/compare/rig-v0.23.1...rig-v0.23.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **install:** a target with no overlay gets the core alone ([#233](https://github.com/Sumit1993/rig/issues/233)) ([f5af14b](https://github.com/Sumit1993/rig/commit/f5af14b7fa00e67eb137aab2e68e16fa199d08b9))
+
+
+### Tests
+
+* **build-lib:** doctrine for a target with no overlay ([#235](https://github.com/Sumit1993/rig/issues/235)) ([ab620fa](https://github.com/Sumit1993/rig/commit/ab620fa0ccfc34588561f1f43ced3b23d17f943e))
+
 ## [0.23.1](https://github.com/Sumit1993/rig/compare/rig-v0.23.0...rig-v0.23.1) (2026-12-01)
 
 
