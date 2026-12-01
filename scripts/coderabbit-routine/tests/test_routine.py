@@ -93,8 +93,9 @@ class DigestStack(unittest.TestCase):
 
 
 class ActRechecksBeforePosting(unittest.TestCase):
-    def run_act(self, labels, posted, head=HEAD, digest_age=1, write_digest=True):
+    def run_act(self, labels, posted, head=HEAD, digest_age=1, write_digest=True, comments_by_repo=None):
         argv = ["act.py", REPO, "7", "@coderabbitai review"]
+        comments_by_repo = comments_by_repo or {}
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "digest.json")
             if write_digest:
@@ -102,14 +103,23 @@ class ActRechecksBeforePosting(unittest.TestCase):
                     json.dump({"now": iso(digest_age), "slot_opens_at": None,
                                "repos": {REPO: {"pull_requests": [{"number": 7, "head": HEAD}]}}}, f)
             live = {"head": {"sha": head}, "labels": [{"name": n} for n in labels]}
-            with mock.patch.object(act, "DIGEST_PATH", path),                     mock.patch.object(act, "gh", lambda path, paginate=False: live),                     mock.patch.object(act, "request", posted), mock.patch.object(sys, "argv", argv):
+
+            def fake_act_gh(gh_path, paginate=False):
+                for repo, comments in comments_by_repo.items():
+                    if gh_path.startswith(f"repos/{repo}/issues/comments?"):
+                        return comments
+                if "/issues/comments?" in gh_path:
+                    return []
+                return live
+
+            with mock.patch.object(act, "DIGEST_PATH", path),                     mock.patch.object(act, "gh", fake_act_gh),                     mock.patch.object(act, "request", posted), mock.patch.object(sys, "argv", argv):
                 act.main()
 
     def refused(self, needle, **kw):
-        posted = mock.Mock()
+        posted = mock.Mock(return_value=({"html_url": "u"}, ""))
         with self.assertRaises(SystemExit) as e:
             self.run_act(kw.pop("labels", []), posted, **kw)
-        self.assertIn(needle, str(e.exception.code))
+        self.assertIn(needle, str(e.exception.code).lower())
         posted.assert_not_called()
 
     def test_label_added_after_the_digest_stops_the_summon(self):
@@ -124,6 +134,38 @@ class ActRechecksBeforePosting(unittest.TestCase):
 
     def test_missing_digest_stops_the_summon(self):
         self.refused("no readable digest", write_digest=False)
+
+    def test_future_slot_marker_on_another_repo_stops_the_summon(self):
+        other_repo = digest.REPOS[0]
+        comment = {
+            "user": {"login": digest.OPERATOR},
+            "created_at": iso(1),
+            "body": f"@coderabbitai review\n\n{digest.marker(slot_opens_at=iso(-30))}",
+        }
+        self.refused("slot opens at", digest_age=5, comments_by_repo={other_repo: [comment]})
+
+    def test_unmarked_summon_after_digest_now_stops_the_summon(self):
+        other_repo = digest.REPOS[0]
+        comment = {
+            "user": {"login": digest.OPERATOR},
+            "created_at": iso(1),
+            "body": "@coderabbitai review",
+        }
+        self.refused("slot opens at", digest_age=5, comments_by_repo={other_repo: [comment]})
+
+    def test_past_slot_marker_on_another_repo_does_not_block(self):
+        other_repo = digest.REPOS[0]
+        comment = {
+            "user": {"login": digest.OPERATOR},
+            "created_at": iso(60),
+            "body": f"@coderabbitai review\n\n{digest.marker(slot_opens_at=iso(5))}",
+        }
+        posted = mock.Mock(return_value=({"html_url": "u"}, ""))
+        self.run_act(["bug"], posted, comments_by_repo={other_repo: [comment]})
+        posted.assert_called_once()
+        url, payload = posted.call_args.args
+        self.assertTrue(url.endswith(f"repos/{REPO}/issues/7/comments"))
+        self.assertIn(digest.MARKER, payload["body"])
 
     def test_unlabelled_pr_is_summoned_with_the_marker(self):
         posted = mock.Mock(return_value=({"html_url": "u"}, ""))
