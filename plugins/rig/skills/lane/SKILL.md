@@ -1,6 +1,6 @@
 ---
 name: lane
-description: "Load when working a delegated work order headless as an agy lane (agy -p)."
+description: "Load when working a delegated work order as a Gemini thread on agy."
 metadata:
   version: "0.1.0"
 ---

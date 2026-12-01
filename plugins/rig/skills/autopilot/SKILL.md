@@ -7,26 +7,19 @@ metadata:
 
 # Unattended run: holding a long autonomous session
 
-One seat holds the goal across every wake-up. Every other seat is disposable. Assumed and not repeated: `no-doze` for how a wait is built, `farm-out` for the cheap executor, `babysit-pr` for one PR's lifecycle.
+One seat holds the goal across every wake-up. Every other seat is disposable. Assumed and not repeated: `no-doze` for how a wait is built, `babysit-pr` for one PR's lifecycle.
 
 ## 0. The first tick: arm the wake-up, then write the plan file
 
 ### Arm the wake-up
 
-Nothing is dispatched until both exist. With no scheduled wake-up the run is one turn long. An in-session cron dies with the session and freezes in standby, so an overnight run arms the OS scheduler, which works for any harness:
+Nothing is dispatched until both exist. With no scheduled wake-up the run is one turn long. An overnight run arms the host's recurring scheduled task (the host overlay names it), hourly, each run a fresh session told to read the plan file and act on everything due since the last tick. A fresh tick rereads only the plan file and live state; no long-lived watcher thread holds the PRs.
 
-```bash
-wake.sh arm <name> 30 <plan-file> --harness claude|codex [--session <id>] [--cwd <repo>]
-```
+1. List the host's scheduled tasks after, to confirm.
+2. Ticks never stack, and a tick must be safe to run late or twice: it checks live state.
+3. Record the task in the plan file beside the condition that ends it.
 
-`wake.sh` is in this plugin's `scripts/` directory, two levels above this skill's directory. Each tick is one headless turn of a fresh session told to read the plan file and act on everything due since the last tick; ticks never stack. Leave `--session` off: a fresh tick rereads only the plan file and live state, and no long-lived watcher thread holds the PRs. Switching harness is `disarm`, then `arm`.
-
-1. `wake.sh status <name>` after, to confirm.
-2. Keep the machine awake on AC power; `arm` prints that OS's way.
-3. A tick must be safe to run late or twice: it checks live state.
-4. Record the name in the plan file beside the condition that ends it.
-
-30 minutes is the ceiling while work moves; while every lane is parked until a known time, re-arm longer. A run that ends while this session stays open may use `CronCreate` (`7,37 * * * *`) instead, never both.
+A run that ends while this session stays open may use an in-session cron instead, never both.
 
 ### Write the plan file
 
@@ -40,9 +33,9 @@ Near the end of the window, take work only to a state that is safe to leave: pus
 
 `AGENTS.md` §Worktrees is the rule. The main checkout belongs to the session. A lane gets an absolute worktree path and stops and reports if it is missing. The stash stack is shared by every worktree, so set work aside with a WIP commit, not `git stash`.
 
-Every git write names its worktree with `git -C <absolute path>`, from the session too (`farm-out` §Dispatch).
+Every git write names its worktree with `git -C <absolute path>`, from the session too.
 
-Every dispatch prompt carries the `farm-out` §Dispatch lines plus: the verify commands the lane runs itself, a report of findings, evidence, SHAs and blockers, "abort and report rather than improvise" on any conflict or gate still red, and what it may not do (merge, close, bypass, edit a frozen path). Read each lane's diff against its spec once, at the umbrella.
+Every dispatch prompt carries the absolute worktree path, the files, the verify commands the lane runs itself, a report of findings, evidence, SHAs and blockers, "abort and report rather than improvise" on any conflict or gate still red, and what it may not do (merge, close, bypass, edit a frozen path). Read each lane's diff against its spec once, at the umbrella.
 
 ## 3. The stall rule: a wait has to hold the turn
 
@@ -80,7 +73,7 @@ Prove each release on its shipped artifacts through the public front door, on a 
 ## Wake-up checklist (each tick)
 
 1. Read the plan file first. It holds the state, not your memory.
-2. Confirm the wake-up is armed (`wake.sh status`, or `CronList` for an in-session cron, which a restart loses) (§0, arm the wake-up).
+2. Confirm the wake-up is armed (§0, arm the wake-up).
 3. Confirm every lane is alive by listing agents; a lane saying "standing by" gets the §3 treatment.
 4. Check real state, not reports: default branch SHA, each PR's head SHA, each gate's description string.
 5. Dispatch only work whose prerequisites are final, within the lane cap (`AGENTS.md` §Delegation).

@@ -11,17 +11,15 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/triage` | Before any issue write: search open and closed, fold or file, Goal / Done when / Pointers, link and close right |
 | `skills/compass` | Where the estate stands and what is next: goals are numbered milestones, `p0` orders inside one, the pick is one command |
 | `skills/no-doze` | Wait on long work without dozing: sentinel first, evidence-keyed loops, batch scripts over agent-per-step |
-| `skills/autopilot` | Hold a long unattended run: OS wake-up first (`scripts/wake.sh`, any harness), session and lanes in their own worktrees, stall rule, green is not evidence, park what needs a human |
+| `skills/autopilot` | Hold a long unattended run: the host's hourly fresh-session tick first, session and lanes in their own worktrees, stall rule, green is not evidence, park what needs a human |
 | `skills/full-send` | "full send": prove, challenge, file, babysit and merge a PR with nobody watching |
 | `skills/full-stop` | "full stop": the full-send work, stopping with the PR ready for the operator to merge |
 | `skills/prove-it` | Observed evidence before "done": reproduce first, prove it where the user touches it, never buy green, report each proof |
-| `skills/council` | "council": GPT Sol and a fresh Opus judge in parallel rounds, agy's Gemini as an unscored jester; verdicts land in the PR body |
+| `skills/council` | "council": GPT Sol and a fresh Opus judge in parallel rounds, Gemini as an unscored jester; verdicts land in the PR body |
 | `skills/babysit-pr` | A PR after it is raised: reviews (CodeRabbit routine, Claude lane, assayer), reading and answering findings, resolving, merging |
 | `skills/assayer` | Review rounds through the assayer runner (Codex by default, OpenCode free): admission, template contract, coverage count, runner limits, round budget, findings as review debt |
-| `skills/farm-out` | Antigravity CLI delegation: preflight probe, launch line, model choice, failure table, kill by PID (`kill-agy.sh`), lane worktrees (`lane-worktree.sh`), the runner's babysit loop |
-| `skills/adversary` | The adversary seat challenges ideas, plans, specs, approaches, implementations and decisions; Sol via Codex by default, a fresh Opus when Codex is unavailable; evidence-backed objections survive rebuttal rounds |
+| `skills/adversary` | The adversary seat challenges ideas, plans, specs, approaches, implementations and decisions; Sol through the host's delegation, a fresh Opus when Sol is unreachable; evidence-backed objections survive rebuttal rounds |
 | `skills/codex-desktop` | WSL hands scoped desktop work to the Windows Codex app in threads it starts with no click; Computer Use evidence returns to the judge |
-| `agents/codex-runner` | Optional Haiku handler that runs one adversary-seat judgment so an organizer keeps the wait off its own context |
 | `skills/why-first` | Doing something new that may have a standard: research why it exists (forces with sources), then what, reception, implications; no reference persona |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
@@ -31,9 +29,9 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `agents/comment-sicko` | The subagent `no-comments` spawns. Deletes comments, never code |
 | `agents/planner` | The planner seat: specs and rulings on Opus 5.5 at effort high |
 | `agents/fable-planner` | The planner seat on Fable 5.2, used only when the operator allows Fable |
-The rig plugin ships only the gates that stop real harm: `no-thread-resolve`, `safe-stash` and `no-broad-agy-kill`.
+The rig plugin ships only the gates that stop real harm: `no-thread-resolve` and `safe-stash`.
 
-`dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader, side lane) and capabilities, and `dotfiles/harness/{claude,codex,codex-desktop,agy}.md` say how each harness reaches them and which gates it enforces.
+`dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader) and capabilities, and `dotfiles/harness/{claude,codex,codex-desktop,agy}.md` say how each harness reaches them and which gates it enforces.
 
 Each harness's global instructions are generated from the same two pieces, the core and that harness's overlay. Claude Code reads no user-level `AGENTS.md`, so `install.sh` writes `~/.claude/CLAUDE.md` as an `@` import of `AGENTS.md` and `harness/claude.md` from this checkout; machine-local rules go below the marker line. Codex (`~/.codex/AGENTS.md`), agy (`~/.gemini/AGENTS.md`) and the Windows Codex app get a generated file of core plus overlay. agy also keeps `GEMINI.md`, its lane-worker contract. A plugin cannot carry any of this.
 
@@ -49,7 +47,6 @@ Hooks that block or rewrite tool calls report their firing to `mage observe`. Th
 
 | Hook file | Guard id |
 |---|---|
-| `plugins/rig/hooks/no-broad-agy-kill.sh` | `rig/guard/no-broad-agy-kill` |
 | `plugins/rig/hooks/safe-stash.sh` | `rig/guard/safe-stash` |
 | `plugins/rig/hooks/no-thread-resolve.sh` | `rig/guard/no-thread-resolve` |
 
@@ -113,45 +110,9 @@ Run `plugins/rig/scripts/ai-context-sweep.sh` (`--delete`) to list or prune `~/a
 
 ## The adversary seat
 
-Any agent loads `adversary` for adversarial scrutiny of an idea, plan, spec, approach, implementation or disputed decision. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator; agy stays the side lane. A verdict never grants merge permission.
+Any agent loads `adversary` for adversarial scrutiny of an idea, plan, spec, approach, implementation or disputed decision. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
 
-The default holder is GPT-6.1 Sol through `codex exec`, at fixed effort `high`; only the operator overrides it, through `RIG_ADVERSARY_EFFORT` (`xhigh` or `max`). Codex may delegate reading to its own subagents. When Codex is unavailable (quota exhausted or unknown, or a failed run), `--holder claude` gives the seat to a fresh Opus 5.5 process under the same contract, packet, schema and validator, never to the author's own context. `metadata.json` and `status.json` record the holder.
-
-Requires Python 3.10+ and `jsonschema` (`python3 -c 'import jsonschema'` checks availability), plus an authenticated Codex CLI (or Claude Code for the fallback holder). The launcher uses existing CLI authentication; it does not purchase access or provision API credentials. For Codex, plugins and apps are disabled; configured MCP servers are inventoried, individually disabled and checked again before execution, and inventory failure blocks launch. The Claude holder gets only read and web tools with `--strict-mcp-config`.
-
-For standalone ideas, plans, specs and approaches, put the actual proposal, assumptions, users, alternatives, constraints and success/failure criteria into a self-contained packet. Omit worktree/base/head; the launcher hashes and copies the proposal without requiring Git. For repository evidence, include source paths and exact base/target commits; use a clean dedicated git worktree (any worktree other than the main checkout) and snapshot uncommitted work first. Run directories are new directories under `~/ai-context/`, outside that worktree. The first packet excludes the author's persuasive defense.
-
-The agent doing the work runs its own rounds (illustrative, not a live result):
-
-```text
-agent → launcher: packet.md, frozen worktree, round-1 directory
-launcher → Codex: gpt-6.1-sol, high, read-only, 2400-second deadline
-Codex → result.json: blocked; OBJ-001: retry can duplicate a side effect
-agent → checks the scenario; fixes it; commits a new snapshot
-agent → launcher: round-2 packet with prior ledger + fix evidence
-Codex → result.json: OBJ-001 fixed, or open with the remaining counterexample
-agent → records the decision and evidence; unresolved material disagreement → operator
-```
-
-The launcher lives in the skill's directory and is called by its absolute path:
-
-```bash
-python3 "$SKILL_DIR/run-review.py" --packet "$PACKET" --run-dir "$RUN_DIR"
-python3 "$SKILL_DIR/run-review.py" --packet "$PACKET" --run-dir "$RUN_DIR" \
-  --worktree "$REVIEW_WORKTREE" --base "$BASE_SHA" --head "$HEAD_SHA"
-```
-
-`status.json` reports completed, incomplete or failed. Only schema-valid, internally consistent responses for an unchanged target become `result.json`. A run with zero tool calls, a Codex error event such as a refusal, a quota error, a timeout, malformed output, a material coverage gap or a `survived` verdict without sources never counts as clean. Every `sources` entry naming a path or URL is matched against the run's tool calls; unmatched entries are listed, and they downgrade a `survived` verdict to `incomplete`. The launcher kills only its own process group on timeout or cancellation.
-
-Keep stable objection IDs and pass the prior result with `--previous-result "$PREVIOUS_RESULT"` on a fresh rebuttal run. Missing prior IDs fail validation; the working agent still verifies the substance of fixed/withdrawn claims. The budget is three rounds, five only while a security, auth, data-loss or concurrency objection stays open (`adversary` §4). Copy deciding evidence into the issue/PR or private planning record, never cite telemetry paths.
-
-Verify the launcher without model usage:
-
-```bash
-python3 -m unittest discover -s plugins/rig/skills/adversary/tests -v
-```
-
-[Codex noninteractive documentation](https://learn.chatgpt.com/docs/non-interactive-mode) covers sandboxing, saved authentication, JSON event output and schema-constrained results; [Claude Code headless documentation](https://code.claude.com/docs/en/headless) covers `--json-schema` and `structured_output`.
+GPT-6.2 Sol holds the seat at effort `high`, reached through the host's delegation; when Sol is unreachable, a fresh Opus 5.5 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by a frozen packet: the proposal and its criteria, or for repository evidence a clean dedicated worktree at full base and head SHAs. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`adversary` §4).
 
 ## Windows desktop tasks from WSL
 

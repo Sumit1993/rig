@@ -5,9 +5,9 @@ How Claude Code does what `AGENTS.md` names.
 - Effort: on Opus 5.5, Sonnet 5.5 and Fable 5.2, `/effort` keeps the prompt cache. Raise it for one hard step and lower it after.
 - Ask the operator: AskUserQuestion.
 - Wait in the background: Bash `run_in_background`, Monitor; `no-doze` holds the rules.
-- Wake-up: `wake.sh arm <name> <min> <plan> --session <id>` (rig plugin `scripts/`) for a run that must outlive the session or a standby (`autopilot` §0); `CronCreate` only for ticks while this session stays open.
-- Worktrees: `EnterWorktree` for this session, `isolation: "worktree"` for a subagent, `lane-worktree.sh add <repo> <path> <branch>` (farm-out) for an agy lane, which copies the `.worktreeinclude` files. A repo whose lanes build needs one.
+- Wake-up: a run that must outlive the session is held inside a host (`autopilot` §0); `CronCreate` only for ticks while this session stays open.
+- Worktrees: `EnterWorktree` for this session, `isolation: "worktree"` for a subagent.
 - Planner seat: Agent `planner` (Opus 5.5, `high`); `fable-planner` only when the operator allows Fable. Reuse it with SendMessage inside the prompt-cache hour.
-- Adversary seat: the launcher in the `adversary` skill, run with Bash.
+- Adversary seat: outside a host, a fresh Agent on Opus 5.5 at `high` holds it, given `adversary`'s contract and packet; report that GPT Sol was unreachable.
 - Reader seat: Agent with `model: haiku`.
-- Gates: the rig plugin's hooks. `safe-stash` refuses a bare or unnamed `git stash` and `stash pop`, `no-thread-resolve` refuses a GraphQL thread resolve, and `no-broad-agy-kill` refuses a kill that targets agy by name.
+- Gates: the rig plugin's hooks. `safe-stash` refuses a bare or unnamed `git stash` and `stash pop`, and `no-thread-resolve` refuses a GraphQL thread resolve.

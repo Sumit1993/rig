@@ -41,7 +41,7 @@ Codex reviews from `prompt/codex.md`; other engines use `prompt/template.md`.
 
 - One refused command ends a Codex round as `cancelled`, so the template forbids `;`, `&&`, `|`, `--jq`, `--template` and fetches.
 - Codex tool output is cut at 10,000 tokens per call; a truncated read covers nothing.
-- A ChatGPT usage limit arrives as agent text, then a bare `Internal error`. The runner records it as `account-limit` with `reset_at`; rerun after that time, not before. Check first with `codex-quota.py check` (`adversary` §3, running a round).
+- A ChatGPT usage limit arrives as agent text, then a bare `Internal error`. The runner records it as `account-limit` with `reset_at`; rerun after that time, not before.
 - `summary.json` in the round directory is the record of what ran: conclusion, reads, findings, permissions refused.
 
 ## 4. Budget

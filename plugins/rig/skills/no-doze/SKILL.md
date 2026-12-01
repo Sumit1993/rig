@@ -67,4 +67,4 @@ Any `pgrep -f` or `pkill -f` whose pattern appears in your own shell's command l
 - `kill -9 "$PID"` preferred. `kill -9 $(pgrep -f "$SLUG")` as fallback.
 - A shared binary's processes are machine-global; `pkill -x <name>` reaches every session on the host.
 - Prove a PID is yours (a captured `$!`, or a `readlink /proc/<pid>/cwd` you recognise) or kill nothing and say so.
-- Match a pattern that is on the target's argv. A shell expands `$(cat file)` before exec, so a prompt file's name reaches only the launching shell. `farm-out` has the worked example.
+- Match a pattern that is on the target's argv. A shell expands `$(cat file)` before exec, so a prompt file's name reaches only the launching shell.

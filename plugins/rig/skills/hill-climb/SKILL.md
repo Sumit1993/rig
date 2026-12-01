@@ -23,7 +23,7 @@ Generate the bar tables, judge prompts and lane briefs from that file; never ret
 
 **Use one simulated environment.** It is one command that builds the app, stages each condition and prints a sheet for judges. Judges, testers, Playwright and CI all use it. It lives in the product repo; if it is missing, build it first. Do the same for a runtime registry of the product's kinds and options: a feature is done only once it is declared there. Enforce rules in code (generated ids, lint rules, ratchets that only shrink), not in prose.
 
-**Climb mode.** Every fix lands on one integration branch, with no PRs, no new tests and no CI until the bar is met. Each change passes typecheck, the static checks (including a conflict-marker guard) and the existing tests in the folders it touched. Re-run that gate after every merge. Lanes go through `farm-out`, one surface per lane.
+**Climb mode.** Every fix lands on one integration branch, with no PRs, no new tests and no CI until the bar is met. Each change passes typecheck, the static checks (including a conflict-marker guard) and the existing tests in the folders it touched. Re-run that gate after every merge. Lanes are host delegates, one surface per lane.
 
 **Judge at each checkpoint.** Reseed the environment, with real agent threads beside the fakes. Then run these judges in parallel:
 
