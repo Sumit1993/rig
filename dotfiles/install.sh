@@ -219,7 +219,7 @@ if [ -d "$AGY" ]; then
   # A copy, not a symlink: Git Bash's ln copies on Windows, and --check compares contents either way.
   echo "→ agy GEMINI.md"
   rm -f "$HOME/.gemini/GEMINI.md"; cp "$DOT/$(rig_field agy doctrine.file)" "$HOME/.gemini/GEMINI.md"
-  echo "→ agy AGENTS.md (AGENTS.md + $(rig_overlay_names agy))"
+  echo "→ agy AGENTS.md"
   rig_write_doctrine "$HOME/.gemini/AGENTS.md" agy "$DOT"
   if command -v agy >/dev/null 2>&1; then
     echo "→ agy plugin (harnesses.json target agy)"
