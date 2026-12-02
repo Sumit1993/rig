@@ -71,7 +71,7 @@ done
 git_ add -A && git_ commit -qm template && BAD=$(git_ rev-parse HEAD)
 
 mkman() { # <sha> [replaces-json]
-  jq -n --arg c "$1" --argjson rep "${2:-[]}" '{skills:{fixture:{repo:"owner/repo",commit:$c,license:"MIT",
+  jq -n --arg c "$1" --argjson rep "${2:-[]}" '{skills:{fixture:{repo:"owner/repo",commit:$c,
     dests:{claude:"claude/fixture",agents:"agents/fixture"},replaces:$rep}}}' > "$M"
 }
 newenv() { E="$T/env-$1"; SH="$E/home"; DD="$E/data"; M="$E/manifest.json"; mkdir -p "$SH/.claude/skills" "$SH/.agents/skills" "$DD"; }
@@ -86,15 +86,17 @@ check "install exits 0" '[ $RC -eq 0 ]'
 check "install writes both roots" '[ -f "$SH/.claude/skills/fixture/SKILL.md" ] && [ -f "$SH/.agents/skills/fixture/SKILL.md" ] && [ -f "$SH/.agents/skills/fixture/reference/clarify.md" ]'
 S="$SH/.claude/skills/fixture/.rig-skill.json"
 check "stamp records repo, commit, path" 'jq -e --arg c "$GOOD" ".repo == \"owner/repo\" and .commit == \$c and .path == \"claude/fixture\"" "$S" >/dev/null'
-check "stamp files maps relative paths to git blob shas" 'jq -e ".files | type == \"object\" and has(\"SKILL.md\") and has(\"reference/clarify.md\")" "$S" >/dev/null && [ "$(jq -r ".files[\"SKILL.md\"]" "$S")" = "$(git -C "$REPO" rev-parse "$GOOD:claude/fixture/SKILL.md")" ]'
+check "stamp holds only repo, commit, path" 'jq -e "keys == [\"commit\",\"path\",\"repo\"]" "$S" >/dev/null'
 check "the agents stamp carries its own path" 'jq -e ".path == \"agents/fixture\"" "$SH/.agents/skills/fixture/.rig-skill.json" >/dev/null'
 inst --check; check "--check is clean after install" '[ $RC -eq 0 ] && ! grep -q "DRIFT:" <<<"$OUT"'
 before=$(snap "$E"); inst; after=$(snap "$E")
 check "re-running the same commit is idempotent (exit 0, tree unchanged)" '[ $RC -eq 0 ] && [ "$before" = "$after" ]'
 
 echo x > "$SH/.claude/skills/fixture/stray.txt"
-inst --check; check "an extra file is a NOTE, not drift" '[ $RC -eq 0 ] && grep -q "NOTE:" <<<"$OUT" && ! grep -q "DRIFT:" <<<"$OUT"'
-rm "$SH/.claude/skills/fixture/stray.txt"
+inst --check; check "an extra file is neither drift nor a NOTE" '[ $RC -eq 0 ] && ! grep -q "NOTE:" <<<"$OUT" && ! grep -q "DRIFT:" <<<"$OUT"'
+echo edit >> "$SH/.agents/skills/fixture/reference/clarify.md"
+inst --check; check "--check no longer compares file contents (an edited upstream file that still passes the guard is clean)" '[ $RC -eq 0 ] && ! grep -q "DRIFT:" <<<"$OUT"'
+rm "$SH/.claude/skills/fixture/stray.txt"; inst; inst --check
 
 mkdir -p "$SH/.agents/skills/junk"; printf -- '---\nname: junk\ndescription: x\n---\n{{oops}}\n' > "$SH/.agents/skills/junk/SKILL.md"
 mkgood "$SH/.claude/skills/fine"
@@ -109,18 +111,40 @@ driftcase() { # <label> <mutate-cmd>: mutate the clean install, check, restore f
   check "--check changed nothing ($1)" '[ "$before" = "$after" ]'
   rm -rf "$SH"; mv "$E/save" "$SH"
 }
-driftcase "an upstream file edited" 'echo edit >> "$SH/.agents/skills/fixture/reference/clarify.md"'
-driftcase "an upstream file missing" 'rm "$SH/.claude/skills/fixture/reference/clarify.md"'
 driftcase "a managed skill missing from a root" 'rm -rf "$SH/.agents/skills/fixture"'
 driftcase "the stamp commit differs from the manifest" 'jq ".commit = \"$BAD\"" "$S" > "$E/s.tmp" && mv "$E/s.tmp" "$S"'
 driftcase "the guard fails on the installed dir" 'echo "{{leak}}" > "$SH/.claude/skills/fixture/extra.md"'
+driftcase "a guard-breaking edit to an installed SKILL.md" 'echo "{{x}}" >> "$SH/.claude/skills/fixture/SKILL.md"'
 inst --check; check "state is clean again after the drift cases" '[ $RC -eq 0 ]'
+
+echo "{{x}}" >> "$SH/.claude/skills/fixture/SKILL.md"
+inst; check "install repairs a guard-broken installed copy (exit 0)" '[ $RC -eq 0 ]'
+check "the repaired copy no longer holds the placeholder" '! grep -q "{{" "$SH/.claude/skills/fixture/SKILL.md"'
+inst --check; check "--check is clean after the repair" '[ $RC -eq 0 ] && ! grep -q "DRIFT:" <<<"$OUT"'
 
 mkman "$BAD"; before=$(snap "$SH"); inst
 check "a guard failure exits 1 with ERROR on stderr" '[ $RC -eq 1 ] && grep -q "ERROR" <<<"$ERR"'
 after=$(snap "$SH"); check "a guard failure leaves the previous good install untouched" '[ "$before" = "$after" ] && ! grep -rq "{{" "$SH/.claude/skills/fixture" "$SH/.agents/skills/fixture"'
 newenv bad; mkman "$BAD"; inst
 check "a bad commit on a fresh machine installs nothing and exits 1" '[ $RC -eq 1 ] && grep -q "ERROR" <<<"$ERR" && [ ! -e "$SH/.claude/skills/fixture" ] && [ ! -e "$SH/.agents/skills/fixture" ]'
+
+# --- path shorthand and path "."
+mkgood "$REPO/shared/fixture"; git_ add -A && git_ commit -qm shared && SHARED=$(git_ rev-parse HEAD)
+newenv pth; jq -n --arg c "$SHARED" '{skills:{fixture:{repo:"owner/repo",commit:$c,path:"shared/fixture"}}}' > "$M"; inst
+check "path shorthand installs exit 0" '[ $RC -eq 0 ]'
+check "path shorthand installs the same folder to both roots" '[ -f "$SH/.claude/skills/fixture/SKILL.md" ] && [ -f "$SH/.agents/skills/fixture/SKILL.md" ] && [ -f "$SH/.claude/skills/fixture/reference/clarify.md" ] && [ -f "$SH/.agents/skills/fixture/reference/clarify.md" ]'
+check "path shorthand stamps carry the path in both roots" 'jq -e ".path == \"shared/fixture\" and .commit == \"$SHARED\"" "$SH/.claude/skills/fixture/.rig-skill.json" >/dev/null && jq -e ".path == \"shared/fixture\"" "$SH/.agents/skills/fixture/.rig-skill.json" >/dev/null'
+inst --check; check "--check is clean after a path shorthand install" '[ $RC -eq 0 ] && ! grep -q "DRIFT:" <<<"$OUT"'
+
+RREPO="$T/urlbase/owner/rootskill"; mkdir -p "$RREPO"; mkgood "$RREPO"
+git -C "$RREPO" init -q 2>/dev/null; git -C "$RREPO" config core.autocrlf false
+git -C "$RREPO" -c user.name=t -c user.email=t@t -c commit.gpgsign=false add -A
+git -C "$RREPO" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm root; RC1=$(git -C "$RREPO" rev-parse HEAD)
+newenv root; jq -n --arg c "$RC1" '{skills:{rootskill:{repo:"owner/rootskill",commit:$c,path:"."}}}' > "$M"; inst
+check "path \".\" installs exit 0" '[ $RC -eq 0 ]'
+check "path \".\" makes the repo root the skill in both roots" '[ -f "$SH/.claude/skills/rootskill/SKILL.md" ] && [ -f "$SH/.agents/skills/rootskill/SKILL.md" ] && [ -f "$SH/.claude/skills/rootskill/reference/clarify.md" ] && [ -f "$SH/.agents/skills/rootskill/scripts/run.sh" ]'
+check "path \".\" stamp records path \".\"" 'jq -e ".path == \".\" and .repo == \"owner/rootskill\"" "$SH/.claude/skills/rootskill/.rig-skill.json" >/dev/null'
+inst --check; check "--check is clean after a root-skill install" '[ $RC -eq 0 ] && ! grep -q "DRIFT:" <<<"$OUT"'
 
 newenv rep; mkman "$GOOD" '["old-dir"]'; inst
 mkdir -p "$SH/.claude/skills/old-dir" "$SH/.agents/skills/old-dir"

@@ -1,18 +1,161 @@
 {
-  "$comment": "Third-party skills installed globally by install-external-skills.sh, pinned by commit. dests maps a skill root (claude: ~/.claude/skills, agents: ~/.agents/skills) to the upstream path rendered for it. replaces names old dir names moved to backups on install.",
+  "$comment": "Third-party skills rig installs globally, pinned by commit: path is the skill folder in the repo, copied to ~/.claude/skills (Claude Code) and ~/.agents/skills (Codex, OpenCode, Gemini CLI); dests instead when upstream renders each differently. replaces: old dir names moved to backups. Plugins (mattpocock-skills) stay in settings.fragment.json.",
   "skills": {
     "impeccable": {
       "repo": "pbakaus/impeccable",
       "commit": "b5394650b94dbf5e6d03baa8765070bff6aa8d86",
-      "license": "Apache-2.0",
-      "dests": {"claude": ".claude/skills/impeccable", "agents": ".agents/skills/impeccable"},
-      "replaces": ["impeccable-design"]
+      "dests": {
+        "claude": ".claude/skills/impeccable",
+        "agents": ".agents/skills/impeccable"
+      },
+      "replaces": [
+        "impeccable-design"
+      ]
     },
     "interface-design": {
       "repo": "Dammyjay93/interface-design",
       "commit": "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
-      "license": "MIT",
-      "dests": {"claude": ".claude/skills/interface-design", "agents": ".claude/skills/interface-design"}
+      "path": ".claude/skills/interface-design"
+    },
+    "animate": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/animate"
+    },
+    "animate-expo": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/animate-expo"
+    },
+    "animation-performance": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/animation-performance"
+    },
+    "animation-vocabulary": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/animation-vocabulary"
+    },
+    "apple-design": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/apple-design"
+    },
+    "ask-emil": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/ask-emil"
+    },
+    "ask-sonner": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/ask-sonner"
+    },
+    "break-ui": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/break-ui"
+    },
+    "choreograph": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/choreograph"
+    },
+    "emil-design-eng": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/emil-design-eng"
+    },
+    "find-animation-opportunities": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/find-animation-opportunities"
+    },
+    "gestures": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/gestures"
+    },
+    "improve-animations": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/improve-animations"
+    },
+    "learn-taste": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/learn-taste"
+    },
+    "mobile-native": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/mobile-native"
+    },
+    "pick-ui-library": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/pick-ui-library"
+    },
+    "prototype": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/prototype"
+    },
+    "remove-animations": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/remove-animations"
+    },
+    "review-animations": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/review-animations"
+    },
+    "write-swift": {
+      "repo": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "path": "skills/write-swift"
+    },
+    "find-skills": {
+      "repo": "vercel-labs/skills",
+      "commit": "57217cf86ba38148a57af9e90d14a4c049558330",
+      "path": "skills/find-skills"
+    },
+    "ui-sdk": {
+      "repo": "vercel-labs/ui",
+      "commit": "ac5d54f90a289d05dc4a11fe139ba78b03f3585b",
+      "path": "packages/core/skills/ui-sdk"
+    },
+    "frontend-design": {
+      "repo": "anthropics/skills",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "path": "skills/frontend-design"
+    },
+    "gsap-core": {
+      "repo": "greensock/gsap-skills",
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "path": "skills/gsap-core"
+    },
+    "gsap-timeline": {
+      "repo": "greensock/gsap-skills",
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "path": "skills/gsap-timeline"
+    },
+    "web-design-guidelines": {
+      "repo": "vercel-labs/agent-skills",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "path": "skills/web-design-guidelines"
+    },
+    "motion-web": {
+      "repo": "feitangyuan/motion-web",
+      "commit": "536ef6551530ff0c6b091e2b7786d3ecc21f26fa",
+      "path": "."
+    },
+    "gsap-performance": {
+      "repo": "greensock/gsap-skills",
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "path": "skills/gsap-performance"
     }
   }
 }
