@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.24.0](https://github.com/Sumit1993/rig/compare/rig-v0.23.2...rig-v0.24.0) (2026-12-02)
+
+
+### Features
+
+* **install:** rig installs every external skill, pinned, with a skill guard ([#238](https://github.com/Sumit1993/rig/issues/238)) ([63d9011](https://github.com/Sumit1993/rig/commit/63d9011620643fe2992f1563e19487c52335dd7b))
+
+
+### Documentation
+
+* product stance and the pending [#228](https://github.com/Sumit1993/rig/issues/228) operator rules ([#236](https://github.com/Sumit1993/rig/issues/236)) ([e8eab18](https://github.com/Sumit1993/rig/commit/e8eab186b28c365351c1325e5175027a894644a9))
+
 ## [0.23.2](https://github.com/Sumit1993/rig/compare/rig-v0.23.1...rig-v0.23.2) (2026-12-01)
 
 
