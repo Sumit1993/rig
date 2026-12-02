@@ -35,6 +35,15 @@ else
 fi
 echo
 
+echo "=== 2.3 external skill tests (guard and pinned installer)"
+if bash dotfiles/tests/test-external-skills.sh; then
+  echo "PASS: external skill tests"
+else
+  echo "FAIL: external skill tests"
+  failed_steps+=("external skill tests")
+fi
+echo
+
 echo "=== 2.5 query tests (test-queries)"
 qt_out=$(bash scripts/queries/tests/test-queries.sh 2>&1)
 qt_rc=$?

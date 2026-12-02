@@ -1,0 +1,18 @@
+{
+  "$comment": "Third-party skills installed globally by install-external-skills.sh, pinned by commit. dests maps a skill root (claude: ~/.claude/skills, agents: ~/.agents/skills) to the upstream path rendered for it. replaces names old dir names moved to backups on install.",
+  "skills": {
+    "impeccable": {
+      "repo": "pbakaus/impeccable",
+      "commit": "b5394650b94dbf5e6d03baa8765070bff6aa8d86",
+      "license": "Apache-2.0",
+      "dests": {"claude": ".claude/skills/impeccable", "agents": ".agents/skills/impeccable"},
+      "replaces": ["impeccable-design"]
+    },
+    "interface-design": {
+      "repo": "Dammyjay93/interface-design",
+      "commit": "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
+      "license": "MIT",
+      "dests": {"claude": ".claude/skills/interface-design", "agents": ".claude/skills/interface-design"}
+    }
+  }
+}

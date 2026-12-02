@@ -1,0 +1,138 @@
+#!/bin/bash
+# rig_skill_guard and install-external-skills.sh against a local fixture git repo; no network.
+# Evidence: a hand-installed global skill shipped unrendered {{placeholders}}, lacked its reference/
+# folder, had a folder name differing from its frontmatter name, and carried a stray script.
+set -u
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+D="$ROOT/dotfiles"
+fails=0; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fails=$((fails+1)); fi; }
+. "$D/build-lib.sh"
+
+# --- rig_skill_guard
+mkgood() { # <dir>: a sound skill named after its dir
+  local d=$1 n; n=$(basename "$d"); mkdir -p "$d/reference" "$d/scripts"
+  printf -- '---\nname: %s\ndescription: fixture\n---\nSee [clarify](reference/clarify.md) and reference/clarify.md, run scripts/run.sh.\n' "$n" > "$d/SKILL.md"
+  echo "# clarify" > "$d/reference/clarify.md"; echo "echo ok" > "$d/scripts/run.sh"
+}
+guard() { type rig_skill_guard >/dev/null 2>&1 || { GRC=127; GERR="rig_skill_guard undefined"; return; }
+  rig_skill_guard "$1" 2>"$T/gerr" >/dev/null; GRC=$?; GERR=$(cat "$T/gerr"); }
+
+mkdir -p "$T/g"; mkgood "$T/g/good"
+guard "$T/g/good"; check "guard: a sound skill passes silently" '[ $GRC -eq 0 ] && [ -z "$GERR" ]'
+
+mkgood "$T/g/nofile"; rm "$T/g/nofile/SKILL.md"
+guard "$T/g/nofile"; check "guard: no SKILL.md fails" '[ $GRC -ne 0 ] && [ $GRC -ne 127 ] && grep -q "SKILL.md" <<<"$GERR"'
+check "guard: messages start with 'guard <dir>:'" 'grep -q "^guard $T/g/nofile:" <<<"$GERR"'
+
+mkgood "$T/g/folder"; sed -i 's/^name: .*/name: impeccable/' "$T/g/folder/SKILL.md"
+guard "$T/g/folder"; check "guard: frontmatter name differing from the dir fails, naming 'name'" '[ $GRC -ne 0 ] && [ $GRC -ne 127 ] && grep -q "name" <<<"$GERR" && grep -q "^guard $T/g/folder:" <<<"$GERR"'
+
+mkgood "$T/g/ph"; echo 'run {{scripts_path}}/x with {{model}}' >> "$T/g/ph/reference/clarify.md"
+guard "$T/g/ph"; check "guard: a {{placeholder}} in a nested .md fails, naming 'placeholder'" '[ $GRC -ne 0 ] && [ $GRC -ne 127 ] && grep -q "placeholder" <<<"$GERR"'
+
+mkgood "$T/g/ph2"; echo '{{model}}' >> "$T/g/ph2/SKILL.md"
+guard "$T/g/ph2"; check "guard: a {{placeholder}} in SKILL.md fails" '[ $GRC -ne 0 ] && [ $GRC -ne 127 ] && grep -q "placeholder" <<<"$GERR"'
+
+mkgood "$T/g/link"; echo 'Also [gone](reference/gone.md).' >> "$T/g/link/SKILL.md"
+guard "$T/g/link"; check "guard: a missing relative markdown link fails with 'missing' and the path" '[ $GRC -ne 0 ] && [ $GRC -ne 127 ] && grep -q "missing" <<<"$GERR" && grep -q "reference/gone.md" <<<"$GERR"'
+
+mkgood "$T/g/ref"; echo 'Read references/api.md first.' >> "$T/g/ref/SKILL.md"
+guard "$T/g/ref"; check "guard: a missing references/ path fails" '[ $GRC -ne 0 ] && [ $GRC -ne 127 ] && grep -q "missing" <<<"$GERR" && grep -q "references/api.md" <<<"$GERR"'
+
+mkgood "$T/g/scr"; echo 'Run scripts/absent.sh now.' >> "$T/g/scr/SKILL.md"
+guard "$T/g/scr"; check "guard: a missing scripts/ path fails" '[ $GRC -ne 0 ] && [ $GRC -ne 127 ] && grep -q "missing" <<<"$GERR" && grep -q "scripts/absent.sh" <<<"$GERR"'
+
+mkgood "$T/g/ast"; echo 'Use assets/logo.png here.' >> "$T/g/ast/SKILL.md"
+guard "$T/g/ast"; check "guard: a missing assets/ path fails" '[ $GRC -ne 0 ] && [ $GRC -ne 127 ] && grep -q "assets/logo.png" <<<"$GERR"'
+
+mkgood "$T/g/multi"; sed -i 's/^name: .*/name: other/' "$T/g/multi/SKILL.md"; echo '{{x}} [a](reference/nope.md)' >> "$T/g/multi/SKILL.md"
+guard "$T/g/multi"; check "guard: one stderr line per problem" '[ $GRC -ne 0 ] && [ "$(grep -c "^guard $T/g/multi:" <<<"$GERR")" -ge 3 ]'
+
+mkgood "$T/g/notpath"
+cat >> "$T/g/notpath/SKILL.md" <<'MD'
+Run .claude/skills/x/scripts/run and ~/.agents/skills/x/reference/y.md.
+Pick reference/<command>.md for the command.
+See [web](https://example.com/a.md), [web2](http://example.com/b.md), [here](#anchor), [me](mailto:a@b.c).
+MD
+guard "$T/g/notpath"; check "guard: slash-preceded paths, <angle> text, http, #anchor and mailto links are not references" '[ $GRC -eq 0 ] && [ -z "$GERR" ]'
+
+# --- installer against a local fixture repo
+if command -v cygpath >/dev/null 2>&1; then TW=$(cygpath -m "$T"); else TW=$T; fi
+BASE="file:///${TW#/}/urlbase/"
+REPO="$T/urlbase/owner/repo"; mkdir -p "$REPO"
+git_() { git -C "$REPO" -c user.name=t -c user.email=t@t -c commit.gpgsign=false "$@"; }
+git_ init -q 2>/dev/null; git_ config core.autocrlf false
+for r in claude agents; do mkgood "$REPO/$r/fixture"; done
+git_ add -A && git_ commit -qm good && GOOD=$(git_ rev-parse HEAD)
+for r in claude agents; do
+  printf -- '---\nname: fixture\ndescription: template\n---\nRun {{scripts_path}} with {{model}}. See reference/clarify.md\n' > "$REPO/$r/fixture/SKILL.md"
+done
+git_ add -A && git_ commit -qm template && BAD=$(git_ rev-parse HEAD)
+
+mkman() { # <sha> [replaces-json]
+  jq -n --arg c "$1" --argjson rep "${2:-[]}" '{skills:{fixture:{repo:"owner/repo",commit:$c,license:"MIT",
+    dests:{claude:"claude/fixture",agents:"agents/fixture"},replaces:$rep}}}' > "$M"
+}
+newenv() { E="$T/env-$1"; SH="$E/home"; DD="$E/data"; M="$E/manifest.json"; mkdir -p "$SH/.claude/skills" "$SH/.agents/skills" "$DD"; }
+inst() { # [--check]: sets OUT (stdout+stderr), ERR (stderr), RC
+  OUT=$(RIG_EXTERNAL_MANIFEST="$M" RIG_SKILL_HOME="$SH" RIG_DATA_DIR="$DD" RIG_EXTERNAL_URL_BASE="$BASE" \
+    bash "$D/install-external-skills.sh" "$@" 2>"$T/ierr"); RC=$?; ERR=$(cat "$T/ierr"); OUT="$OUT"$'\n'"$ERR"
+}
+snap() { (cd "$1" && find . | sort && find . -type f -print0 | sort -z | xargs -0 cksum) 2>/dev/null; }
+
+newenv ok; mkman "$GOOD"; inst
+check "install exits 0" '[ $RC -eq 0 ]'
+check "install writes both roots" '[ -f "$SH/.claude/skills/fixture/SKILL.md" ] && [ -f "$SH/.agents/skills/fixture/SKILL.md" ] && [ -f "$SH/.agents/skills/fixture/reference/clarify.md" ]'
+S="$SH/.claude/skills/fixture/.rig-skill.json"
+check "stamp records repo, commit, path" 'jq -e --arg c "$GOOD" ".repo == \"owner/repo\" and .commit == \$c and .path == \"claude/fixture\"" "$S" >/dev/null'
+check "stamp files maps relative paths to git blob shas" 'jq -e ".files | type == \"object\" and has(\"SKILL.md\") and has(\"reference/clarify.md\")" "$S" >/dev/null && [ "$(jq -r ".files[\"SKILL.md\"]" "$S")" = "$(git -C "$REPO" rev-parse "$GOOD:claude/fixture/SKILL.md")" ]'
+check "the agents stamp carries its own path" 'jq -e ".path == \"agents/fixture\"" "$SH/.agents/skills/fixture/.rig-skill.json" >/dev/null'
+inst --check; check "--check is clean after install" '[ $RC -eq 0 ] && ! grep -q "DRIFT:" <<<"$OUT"'
+before=$(snap "$E"); inst; after=$(snap "$E")
+check "re-running the same commit is idempotent (exit 0, tree unchanged)" '[ $RC -eq 0 ] && [ "$before" = "$after" ]'
+
+echo x > "$SH/.claude/skills/fixture/stray.txt"
+inst --check; check "an extra file is a NOTE, not drift" '[ $RC -eq 0 ] && grep -q "NOTE:" <<<"$OUT" && ! grep -q "DRIFT:" <<<"$OUT"'
+rm "$SH/.claude/skills/fixture/stray.txt"
+
+mkdir -p "$SH/.agents/skills/junk"; printf -- '---\nname: junk\ndescription: x\n---\n{{oops}}\n' > "$SH/.agents/skills/junk/SKILL.md"
+mkgood "$SH/.claude/skills/fine"
+inst --check; check "an unmanaged broken skill is a WARN and exit stays 0" '[ $RC -eq 0 ] && grep -q "WARN:" <<<"$OUT" && grep -q junk <<<"$OUT" && ! grep -q "DRIFT:" <<<"$OUT"'
+check "an unmanaged sound skill draws no WARN" '! grep "WARN:" <<<"$OUT" | grep -q fine'
+rm -rf "$SH/.agents/skills/junk" "$SH/.claude/skills/fine"
+
+driftcase() { # <label> <mutate-cmd>: mutate the clean install, check, restore from a copy
+  rm -rf "$E/save"; cp -a "$SH" "$E/save"
+  eval "$2"; before=$(snap "$E"); inst --check; after=$(snap "$E")
+  check "DRIFT: $1" '[ $RC -eq 1 ] && grep -q "DRIFT:" <<<"$OUT"'
+  check "--check changed nothing ($1)" '[ "$before" = "$after" ]'
+  rm -rf "$SH"; mv "$E/save" "$SH"
+}
+driftcase "an upstream file edited" 'echo edit >> "$SH/.agents/skills/fixture/reference/clarify.md"'
+driftcase "an upstream file missing" 'rm "$SH/.claude/skills/fixture/reference/clarify.md"'
+driftcase "a managed skill missing from a root" 'rm -rf "$SH/.agents/skills/fixture"'
+driftcase "the stamp commit differs from the manifest" 'jq ".commit = \"$BAD\"" "$S" > "$E/s.tmp" && mv "$E/s.tmp" "$S"'
+driftcase "the guard fails on the installed dir" 'echo "{{leak}}" > "$SH/.claude/skills/fixture/extra.md"'
+inst --check; check "state is clean again after the drift cases" '[ $RC -eq 0 ]'
+
+mkman "$BAD"; before=$(snap "$SH"); inst
+check "a guard failure exits 1 with ERROR on stderr" '[ $RC -eq 1 ] && grep -q "ERROR" <<<"$ERR"'
+after=$(snap "$SH"); check "a guard failure leaves the previous good install untouched" '[ "$before" = "$after" ] && ! grep -rq "{{" "$SH/.claude/skills/fixture" "$SH/.agents/skills/fixture"'
+newenv bad; mkman "$BAD"; inst
+check "a bad commit on a fresh machine installs nothing and exits 1" '[ $RC -eq 1 ] && grep -q "ERROR" <<<"$ERR" && [ ! -e "$SH/.claude/skills/fixture" ] && [ ! -e "$SH/.agents/skills/fixture" ]'
+
+newenv rep; mkman "$GOOD" '["old-dir"]'; inst
+mkdir -p "$SH/.claude/skills/old-dir" "$SH/.agents/skills/old-dir"
+echo 'old' > "$SH/.claude/skills/old-dir/delete-old-posts.js"; echo 'old2' > "$SH/.agents/skills/old-dir/keep-me.js"
+inst --check; check "--check flags a replaces dir still present" '[ $RC -eq 1 ] && grep -q "DRIFT:.*old-dir" <<<"$OUT"'
+rm -rf "$SH/.claude/skills/fixture"; mkdir -p "$SH/.claude/skills/fixture"; echo 'hand' > "$SH/.claude/skills/fixture/hand-made.js"
+inst
+check "install with replaces and an unstamped dir exits 0" '[ $RC -eq 0 ]'
+check "replaces dirs are gone from both roots" '[ ! -e "$SH/.claude/skills/old-dir" ] && [ ! -e "$SH/.agents/skills/old-dir" ]'
+check "replaced dirs are backed up under external-backups with contents" '[ -n "$(find "$DD/external-backups" -name delete-old-posts.js 2>/dev/null)" ] && [ -n "$(find "$DD/external-backups" -name keep-me.js 2>/dev/null)" ]'
+check "the unstamped pre-existing dir is backed up, not deleted" '[ -n "$(find "$DD/external-backups" -name hand-made.js 2>/dev/null)" ]'
+check "the unstamped dir is replaced by the stamped install" '[ -f "$SH/.claude/skills/fixture/.rig-skill.json" ] && [ ! -e "$SH/.claude/skills/fixture/hand-made.js" ]'
+inst --check; check "--check is clean after the replace install" '[ $RC -eq 0 ]'
+
+[ "$fails" -eq 0 ] && echo "all external-skills tests passed"; exit "$fails"

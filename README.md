@@ -31,7 +31,7 @@ The rig plugin ships only the gates that stop real harm: `no-thread-resolve` and
 
 Each harness's global instructions are generated from the same two pieces, the core and that harness's overlay. Claude Code reads no user-level `AGENTS.md`, so `install.sh` writes `~/.claude/CLAUDE.md` as an `@` import of `AGENTS.md` and the host overlay from this checkout; machine-local rules go below the marker line. Codex (`~/.codex/AGENTS.md`) and agy (`~/.gemini/AGENTS.md`) get a generated file of the core plus any overlay. agy also keeps `GEMINI.md`, its work-order contract. A plugin cannot carry any of this.
 
-Dotfiles, what a plugin cannot carry: `AGENTS.md`, `host/t3.md`, `harnesses.json`, `settings.fragment.json` (registers this repo as a marketplace and enables the plugin), `GEMINI.md`, `install.sh`, `install-windows.sh`, the `build-*-plugin.sh` builders and `dedupe.sh`.
+Dotfiles, what a plugin cannot carry: `AGENTS.md`, `host/t3.md`, `harnesses.json`, `settings.fragment.json` (registers this repo as a marketplace and enables the plugin), `GEMINI.md`, `install.sh`, `install-windows.sh`, `external-skills.json` with `install-external-skills.sh`, the `build-*-plugin.sh` builders and `dedupe.sh`.
 
 One source, several harnesses. `dotfiles/harnesses.json` declares what each target gets: `claude` (Claude Code on WSL or native Windows, the whole plugin from the marketplace), `codex` (WSL CLI), `claude-windows` and `agy` (lane-first). Per target it lists skills, hooks, agents, runtime files and the doctrine overlay. The builders read it, and a build fails on an artifact no target names, on a shipped skill that points at a skill the target lacks, and on a missing runtime file. `install.sh --check` reports drift per target, including Codex hooks still waiting for trust in `/hooks`. `dotfiles/tests/test-builders.sh` covers the builders.
 
@@ -98,6 +98,8 @@ When upstream has moved, re-apply the patch onto the new copy rather than diffin
 This repo is the source of truth. Edit here, commit, push; machines with `autoUpdate: true` pick it up. Never edit the loose `~/.claude/skills/` or `~/.agents/skills/` copies; `dedupe.sh` removes them after first plugin load.
 
 Not vendored: `mattpocock/skills`, subscribed as `mattpocock-skills@mattpocock` through `settings.fragment.json`, because a copy installed via `npx skills add` rots silently and a plugin cannot drift. mage and context-mode own their own lifecycles. Tokens and auth never live here.
+
+Third-party skills used unpatched install globally from `dotfiles/external-skills.json`: repo, commit and the upstream path rendered for each skill root (`~/.claude/skills` for Claude Code, `~/.agents/skills` for Codex, OpenCode and Gemini CLI). `install.sh` exports each at its pin, refuses a copy that fails the skill guard (frontmatter name differs from the dir, an unrendered `{{placeholder}}`, a path SKILL.md names that is missing), and moves an unmanaged or replaced dir to a backup rather than deleting it. `install.sh --check` reports a managed skill off its pin or edited, and warns on any other skill under either root that fails the guard. Bump a skill by changing its commit and re-running `install.sh`.
 
 Rule of thumb: if upstream ships a plugin, subscribe to it. Vendor a skill only when you patch it, and say so in the table. pstack is the exception: subscribing pulls 44 skills, about 20 of them one-idea `principle-*` files restating `AGENTS.md`, so one skill and one agent are vendored and patched.
 

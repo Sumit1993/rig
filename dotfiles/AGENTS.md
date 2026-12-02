@@ -25,7 +25,7 @@ An issue carries the decision, its Done when, the exact commands and the excerpt
 - Match the repo's stack. Greenfield: Next.js + Postgres. Scripts: Google Apps Script.
 - Comment budget: one non-obvious constraint in 3 lines or fewer, plus a pointer to the issue or doc holding the story. It overrides matching the surrounding density. Same rule in every spec handed to a delegate.
 - The agent that writes the code never writes or edits its tests. A tester seat writes them: it gets the evidence and the interface, never the diff, and shows each test failing first. The author runs tests and fixes the code. While Gemini's quota is small, a mechanical test may go to it and all building stays on Claude; a test that needs judgement goes to a Claude tester on a different model from the author's.
-- A lane that changes a frontend gets its design, UI and UX reviewed before its PR leaves draft (`autopilot` §1, the frontend gate).
+- A lane that changes a frontend loads the design skills and gets its design, UI and UX reviewed before its PR leaves draft (`autopilot` §1, the frontend gate).
 - A change that can be run, built or type-checked is reported done only with the output of a real check that exercises it. If none can run here, say which one and why.
 
 # Seats

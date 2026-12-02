@@ -132,6 +132,27 @@ rig_check_all() { # <target>: manifest, then the target's closure
   rig_check_manifest && rig_check_target "$1"
 }
 
+# A skill dir an agent can actually follow: SKILL.md named for its dir, no unrendered {{placeholder}}, and
+# every reference/, scripts/ or linked path SKILL.md names present. Story: external-skills.json $comment.
+rig_skill_guard() { # <dir>
+  local dir=${1%/} errs=0 name ref
+  [ -f "$dir/SKILL.md" ] || { echo "guard $dir: no SKILL.md" >&2; return 1; }
+  name=$(awk 'NR==1 && $0!="---" {exit} NR>1 && $0=="---" {exit} /^name:/ {sub(/^name:[[:space:]]*/,""); gsub(/["'"'"'\r]/,""); print; exit}' "$dir/SKILL.md")
+  [ "$name" = "$(basename "$dir")" ] || { echo "guard $dir: frontmatter name '$name' differs from the dir name" >&2; errs=$((errs + 1)); }
+  while IFS= read -r ref; do
+    echo "guard $dir: unrendered placeholder $ref" >&2; errs=$((errs + 1))
+  done < <(grep -rhoE --include='*.md' '\{\{[A-Za-z_][A-Za-z0-9_]*\}\}' "$dir" | sort -u)
+  while IFS= read -r ref; do
+    ref=${ref%%#*}
+    [ -n "$ref" ] && [ ! -e "$dir/$ref" ] && { echo "guard $dir: SKILL.md names $ref, which is missing" >&2; errs=$((errs + 1)); }
+  done < <({
+    grep -oE '\]\([^)[:space:]]+\)' "$dir/SKILL.md" | sed -E 's/^\]\(//; s/\)$//' | grep -vE '^([a-z]+:|#|/)'
+    grep -oE '(^|[^A-Za-z0-9_./<>-])(reference|references|scripts|assets)/[A-Za-z0-9._/-]*[A-Za-z0-9_]' "$dir/SKILL.md" \
+      | sed -E 's#^[^a-z]##' | grep -vE '[<>]'
+  } | sort -u)
+  return "$errs"
+}
+
 # A generated global instructions file: the neutral core plus the target's overlay (doctrine.mode generate).
 rig_doctrine() { # <target> <dotfiles-root>
   local root=$2 overlay overlays
