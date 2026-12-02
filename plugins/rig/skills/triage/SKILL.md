@@ -44,7 +44,7 @@ Files, `#N - title`, PRs. No summaries.
 ```
 
 - No history and no evidence essay in the body. Evidence and exact commands go in a comment, copied in, because a scratch path is a broken link.
-- A parked issue keeps its outcome in Goal and adds one line there: `Parked because <reason>`.
+- A parked issue keeps its outcome in Goal and adds one line there: `Parked because <reason>`. Parked because no model could do it, it keeps the prompt, the context and the failing check in a comment, re-run when a new model ships.
 - Labels and milestone come from the `compass` vocabulary where the repo has it installed. A repo without it is not drift; leave both off.
 - An umbrella's Done when carries one checkbox per folded member, with the member's `#N - title`, so a closed member stays findable. The member's surviving checks go under it, each prefixed `#N:`.
 
