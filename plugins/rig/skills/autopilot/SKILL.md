@@ -13,7 +13,7 @@ One seat holds the goal across every wake-up. Every other seat is disposable. As
 
 ### Arm the wake-up
 
-Nothing is dispatched until both exist. With no scheduled wake-up the run is one turn long. An overnight run arms a recurring scheduled task, hourly, each run a fresh session told to read the plan file and act on everything due since the last tick. A fresh tick rereads only the plan file and live state; no long-lived watcher thread holds the PRs.
+Nothing is dispatched until both exist. With nothing to wake the seat the run is one turn long. Where an interactive organizer holds the run it is its own wake-up: it keeps a live watch on every ready PR and sweeps on every wake (`babysit-pr` §Waiting), with no scheduled tick. Elsewhere an overnight run arms a recurring scheduled task, hourly, each run a fresh session told to read the plan file and act on everything due since the last tick.
 
 1. List the scheduled tasks after, to confirm.
 2. Ticks never stack, and a tick must be safe to run late or twice: it checks live state.
@@ -23,7 +23,7 @@ A run that ends while this session stays open may use an in-session cron instead
 
 ### Write the plan file
 
-`~/ai-context/<repo>/<issue>-<slug>/plan.md` is the source of truth: standing rules, the lane table, decisions owed, verified environment facts, a running log. If it does not exist, building it is the rest of the first tick: read the queue without touching anything, group into waves by blockers, record frozen paths.
+`~/ai-context/<repo>/<issue>-<slug>/` holds two files. `responsibilities.md`: duties, merge authority (and where the operator consented to auto-merge), execution and standing rules. `plan.md`, the source of truth for the work: milestones, the queue, the lane table with each lane's thread id, decisions owed, verified environment facts, a running log. If the plan does not exist, building it is the rest of the first tick: read the queue without touching anything, group into waves by blockers, record frozen paths.
 
 One ID space per run: every question to the operator, from any seat, carries an ID unique in the plan file. An answer without an ID is matched by its content.
 
@@ -35,7 +35,11 @@ Near the end of the window, take work only to a state that is safe to leave: pus
 
 Every git write names its worktree with `git -C <absolute path>`, from the session too.
 
-Every dispatch prompt carries the absolute worktree path, the files, the verify commands the lane runs itself, a report of findings, evidence, SHAs and blockers, "abort and report rather than improvise" on any conflict or gate still red, and what it may not do (merge, close, bypass, edit a frozen path). Read each lane's diff against its spec once, at the umbrella.
+Every dispatch prompt carries the absolute worktree path, the files, the verify commands the lane runs itself, a report of findings, evidence, SHAs and blockers, "abort and report rather than improvise" on any conflict or gate still red, and what it may not do (merge, close, bypass, edit a frozen path). It tells the lane to verify each fact against the code or a primary source before writing it down, the brief's own included, and to mark what it could not confirm. A lane that is blocked or needs a ruling messages the organizer thread (its id is in the prompt) and keeps working on what the question does not block; it messages no other thread. Product facts in a brief, such as the supported-agent list, come from the code or registry, never from memory or a doc summary. Read each lane's diff against its spec once, at the umbrella.
+
+A brief for a lane that changes a frontend carries the frontend gate, the organizer writing it in: before the PR leaves draft, the design skills run first, then an Opus `high` design review on screenshots (sizes, themes, empty, error and loading states) and a Sol `high` UX adversary pass on the flow, up to 3 rounds until neither holds a material objection. The verdicts go in the PR body.
+
+The organizer settles a lane's thread as soon as its work is done, from the thread ids in the lane table. Work the operator does in their own thread is not routed to a lane. When they hand their design work over, the lane continues the chosen direction, rebuilds every fact from the code and drops what it cannot verify, and takes an adversary round on the direction before building and a taste review of the result before its PRs leave draft; the organizer then merges without the operator.
 
 ## 3. The stall rule: a wait has to hold the turn
 
@@ -52,7 +56,7 @@ Architecture, security, product semantics and any dilemma where two rules point 
 Read `references/gates-and-merging.md` before touching a gate or a ruleset, merging anything, or parking a PR. The short form:
 
 - A broken gate: ask whether it should exist, and prefer a setting to a workflow (§7, flip the setting).
-- Never arm auto-merge. A session merges only when the operator asks or under `full-send`; otherwise it takes the PR to green and leaves it (§8, merging).
+- Arm auto-merge only with the operator's explicit consent (`babysit-pr` §Merging); without it the organizer merges through the gate, and a lane merges only under `full-send` (§8, merging).
 - Never bypass a gate (`--admin`, `--no-verify`, skip flags). Escalate (§9, never bypass).
 - Work that changes what the operator sees or owns goes to green and stops; comment on a diverged PR instead of closing it (§10, park for sign-off).
 
@@ -72,12 +76,13 @@ Prove each release on its shipped artifacts through the public front door, on a 
 
 ## Wake-up checklist (each tick)
 
-1. Read the plan file first. It holds the state, not your memory.
-2. Confirm the wake-up is armed (§0, arm the wake-up).
-3. Confirm every lane is alive by listing agents; a lane saying "standing by" gets the §3 treatment.
-4. Check real state, not reports: default branch SHA, each PR's head SHA, each gate's description string.
-5. Dispatch only work whose prerequisites are final, within the lane cap (`AGENTS.md` §Delegation).
-6. Check the release cadence: anything merged that §12 says must ship.
-7. Append findings and decisions to the plan file; one line to the terminal.
+1. Sweep every open PR before anything else (`babysit-pr` §Waiting): getting changes through is the work, not only launching it.
+2. Read the plan file. It holds the state, not your memory.
+3. Confirm the wake-up is armed (§0, arm the wake-up).
+4. Confirm every lane is alive by listing agents; a lane saying "standing by" gets the §3 treatment.
+5. Check real state, not reports: default branch SHA, each PR's head SHA, each gate's description string.
+6. Dispatch only work whose prerequisites are final, within the lane cap (`AGENTS.md` §Delegation).
+7. Check the release cadence: anything merged that §12 says must ship.
+8. Append findings and decisions to the plan file; one line to the terminal.
 
 Hand back on a hard blocker or when the work has shipped (§12, merged is not shipped), not on a timer. Disarm the wake-up and every other watch, and leave the plan file's decision list first: each entry a question, its options, and what it blocks.

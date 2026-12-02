@@ -7,20 +7,22 @@ metadata:
 
 # Babysit PR
 
-Review bots are helpful, not always right. A PR is done when its findings are answered, checks are green and the operator merges it.
+Review bots are helpful, not always right. A PR is done when its findings are answered, checks are green and it merges through the gate.
 
 ## Async by default
 
 Keep the PR a draft while commits are still coming, then mark it ready once. Reviews arrive on their own schedule:
 
-- **CodeRabbit** reviews a PR when summoned: `gh pr comment <pr> --body '@coderabbitai review'`. Summon your own PR when CodeRabbit has not reviewed its head and you are done pushing; CodeRabbit gives one review per developer per hour across every repo, so a summon spends the slot the routine would use. If it answered the last summon `Action not completed`, fix that reason first. Its 100-file limit counts files after the base branch's `path_filters`. Post the trigger alone; anything else in the body is read as chat. The routine (`scripts/coderabbit-routine/` in Sumit1993/rig) summons one PR per hour, drafts after ready PRs, never a PR labelled `coderabbit_skip`.
+- **CodeRabbit** reviews a PR when summoned: `gh pr comment <pr> --body '@coderabbitai review'`. The organizer summons a PR once its head is settled and CI is green, ready PRs before drafts, never one labelled `coderabbit_skip` or in a review-free repo. CodeRabbit gives one review per developer per hour across every repo, so a summon spends the slot. A re-review has to buy something new: skip it when every commit since the last review only answers its threads, fixes CI, changes only tests, fixtures or snapshots, merges the base or regenerates a lockfile, at any severity, and summon it when those commits add behaviour the review never saw. If it answered the last summon `Action not completed`, fix that reason first. `Rate limited` and `skipped` answers are not reviews: summon again after the stated wait. Its 100-file limit counts files after the base branch's `path_filters`. Post the trigger alone; anything else in the body is read as chat.
 - **Claude** (`claude[bot]`) runs where `<skill-dir>/../../scripts/rig-meta.sh get <repo> claude_lane` says so. `@claude review` re-checks open threads or reviews incrementally, `@claude full review` starts over. Its `claude-review-liveness` comment says what the last run did and on which `sha=`; `references/claude-verdicts.md` decodes it.
 
-Batch fixes into one push: every push on a ready PR can spend a review on a commit you are about to amend. On a stack, work base first: get the base reviewed and merged before pushing fixes above it.
+Once a PR is under review, its lane pushes only fixes to findings and red CI; new behaviour goes to a follow-up. Batch fixes into one push: every push on a ready PR can spend a review on a commit you are about to amend. On a stack, work base first: get the base reviewed and merged before pushing fixes above it.
 
 ## Waiting
 
-Handle what is already there, then watch the PR where the harness can wake you on its events, and end the turn. One thread watches a PR, at Sonnet 5.5 and `medium`. An event never wakes a thread idle past its one-hour prompt cache; that work goes to a fresh thread given the PR number. Once the gate passes, the watching thread reports one line, `PR #n ready to merge at <sha>`, and the organizer merges through the gate without re-reading it. Otherwise wait on CI with `gh pr checks <n> --required --watch`; a review that lands later is picked up at the next session start (`compass` Step 0). Never poll with model turns, never wait on `mergeStateStatus`, and say nothing when an event needs no action.
+Handle what is already there, then watch the PR where the harness can wake you on its events, and end the turn. The organizer watches every ready PR in every repo from the moment it is ready; exactly one thread watches a PR, so a lane that watched its draft hands the watch over. Red checks and findings go to the lane that owns the PR; once the gate passes it reports one line, `PR #n ready to merge at <sha>`, and the organizer merges through the gate without re-reading it. An event never wakes a thread idle past its one-hour prompt cache; that work goes to a fresh thread given the PR number. Otherwise wait on CI with `gh pr checks <n> --required --watch`; a review that lands later is picked up at the next session start (`compass` Step 0). Never poll with model turns, never wait on `mergeStateStatus`, and say nothing when an event needs no action.
+
+On every wake, quiet ones included, the organizer sweeps all open PRs before launching work: add any missing watch, explain or rerun each red check, request the reviews that are due, route findings, merge through the gate. Before ending a turn it checks that no ready PR is green, quiet for 15 minutes and still owed a review.
 
 ## Reviews
 
@@ -51,12 +53,12 @@ The reviewer that opened a thread resolves it; the session never does (`no-threa
 
 ## Merging
 
-A PR that changes only tests, fixtures or snapshots gets `coderabbit_skip` from its owner and merges on green CI plus a proof line.
+A PR that changes only tests, fixtures or snapshots gets `coderabbit_skip` from its owner and merges on green CI plus a proof line. So does a PR in a repo where `rig-meta.sh get <repo> review_free` is true, a docs or site repo the operator marks that way.
 
-When the operator asks, or under `full-send`, and only when, on the current head:
+The organizer merges, and a lane under `full-send`, only when, on the current head:
 
 - required checks are green (`gh pr checks <n> --required`);
-- each reviewer has posted on this head (Claude's liveness shows a `reviewed <sha>` verdict for the head; CodeRabbit reviewed it or answered `Review finished`, unless the PR is labelled `coderabbit_skip` or every commit since its last review only fixes findings or CI, merges the base, or is trivial), and every finding is fixed or declined with a reason;
+- each reviewer has posted on this head (Claude's liveness shows a `reviewed <sha>` verdict for the head; CodeRabbit reviewed it or answered `Review finished`, unless the PR is labelled `coderabbit_skip` or every commit since its last review only fixes findings or CI, merges the base, or is trivial), and every finding is fixed or declined with a reason. A rate limit is never a pass, and a PR merged to the default branch is never reviewed afterwards: it waits for the limit to clear and the review is requested again before the merge;
 - every thread is resolved by the reviewer that opened it.
 
-Merge with a merge commit whose subject is the PR title: `gh pr merge <n> --merge --subject "<title> (#<n>)"`. Where `rig-meta.sh get <repo> merge_queue` is true, enqueue with the `enqueuePullRequest` GraphQL mutation instead, and treat the PR as merged only when `gh pr view <n> --json state` reads `MERGED`. A body closing several issues repeats the keyword: `closes #a, closes #b`. Afterwards remove the worktree and branch.
+Merge with a merge commit whose subject is the PR title: `gh pr merge <n> --merge --subject "<title> (#<n>)"`. Auto-merge (`gh pr merge <n> --auto --merge --subject "<title> (#<n>)"`) needs the operator's explicit consent, given per project or per session, and the organizer records where in the responsibilities file. With it, arm it only once CodeRabbit has reviewed the head and its findings are routed; the ruleset holds the merge until checks and threads clear, and a later push that adds behaviour runs `gh pr merge <n> --disable-auto` until the new head is reviewed. Without it, merge through the gate as above. A release PR is left for the operator. Where `rig-meta.sh get <repo> merge_queue` is true, enqueue with the `enqueuePullRequest` GraphQL mutation instead, and treat the PR as merged only when `gh pr view <n> --json state` reads `MERGED`. A body closing several issues repeats the keyword: `closes #a, closes #b`. Afterwards remove the worktree and branch.

@@ -21,7 +21,7 @@ A note that only lists features is incomplete.
 Keep the scope tight:
 - Research each subject once. Reuse an existing note.
 - Sweep every subject the work touches up front. Do not wait to be pointed at each one.
-- Hand the research to a subagent: Opus at medium effort, with web search. It returns the note as text.
+- Do the research yourself, with web search, and write the note as text. An Opus subagent at medium effort may take it only when it runs beside your work and you won't wait on it.
 - Keep a note to 100 lines or fewer.
 - Mark what you could not confirm, and say where you looked.
 - Skip the research for a pure fix, or for a follow-up on a subject that already has a note.

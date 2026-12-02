@@ -35,17 +35,6 @@ else
 fi
 echo
 
-echo "=== 2.3 script tests (coderabbit-routine)"
-for suite in scripts/coderabbit-routine/tests; do
-  if python3 -m unittest discover -s "$suite" 2>&1 | tail -3; [ "${PIPESTATUS[0]}" -eq 0 ]; then
-    echo "PASS: $suite"
-  else
-    echo "FAIL: $suite"
-    failed_steps+=("$suite")
-  fi
-done
-echo
-
 echo "=== 2.5 query tests (test-queries)"
 qt_out=$(bash scripts/queries/tests/test-queries.sh 2>&1)
 qt_rc=$?

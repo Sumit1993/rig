@@ -34,7 +34,7 @@ gh api graphql --paginate -f q="repo:$repo is:pr is:open author:@me draft:false"
   --jq '.data.search.nodes[] | "#\(.number)\t\(.title)"'
 ```
 
-Collect findings that need the operator's ruling and ask them all in one question at the end. List the PRs that pass `babysit-pr`'s merge conditions, ask once for the whole list, and merge each one granted.
+Collect findings that need the operator's ruling and ask them all in one question at the end. List the PRs that pass `babysit-pr`'s merge conditions. The organizer merges them; any other session asks once for the whole list and merges each one granted.
 
 ## Step 1: read the repo and report drift
 
