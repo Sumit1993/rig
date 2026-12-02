@@ -149,6 +149,9 @@ check() {
     echo "agy: not installed, skipped"
   fi
 
+  echo "external skills (external-skills.json)"
+  bash "$HERE/install-external-skills.sh" --check || drift=1
+
   [ "$drift" -eq 0 ] && echo "no drift" || echo "drift found"
   return "$drift"
 }
@@ -241,6 +244,9 @@ if command -v codex >/dev/null 2>&1; then
 fi
 
 bash "$HERE/install-windows.sh"
+
+echo "→ external skills (external-skills.json, pinned; a skill failing the guard is not installed)"
+bash "$HERE/install-external-skills.sh" || echo "  WARN: an external skill failed to install; see above" >&2
 
 echo "→ settings.json (deep-merge: fragment overlays existing; permissions.allow unions; old rig status line dropped)"
 if [ -f "$CLAUDE/settings.json" ]; then
