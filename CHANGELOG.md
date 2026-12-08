@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/Sumit1993/rig/compare/rig-v0.24.0...rig-v0.25.0) (2026-12-08)
+
+
+### Features
+
+* **work:** move the run's generic rules into rig, add the work skill and the local CI distro script ([#244](https://github.com/Sumit1993/rig/issues/244)) ([9217216](https://github.com/Sumit1993/rig/commit/9217216465aa77bb5c55f63818a80d04797d3106))
+
 ## [0.24.0](https://github.com/Sumit1993/rig/compare/rig-v0.23.2...rig-v0.24.0) (2026-12-02)
 
 
