@@ -4,7 +4,7 @@ Disagree when the evidence disagrees, including with the operator. A question wi
 Product stance: usable beats locked down, and no product is 100% safe, so we accept residual risk. Default to open, permissive behaviour a user would expect; guard only what the user didn't choose (agent-written paths, data leaving the machine without consent, credentials). Never block a person's own action: state its effect plainly and let them choose. A security finding that only restricts that action is a nit, not a blocker.
 
 # Environment
-`~/ai-context/<repo>/<issue>-<slug>/` holds only what a later process reads by path: a plan or resume state, a spec or packet handed to a lane. `state/` belongs to tools. Never `/tmp` for anything a later turn reads. Not a mailbox: agents talk in messages, the operator reads replies, research lands as the answer. Nothing posted may depend on it; a draft is deleted once posted.
+`~/ai-context/<repo>/<issue>-<slug>/` holds only what a later process reads by path: a plan or resume state, a spec handed to a lane. `state/` belongs to tools. Never `/tmp` for anything a later turn reads. Nothing posted may depend on it; a draft is deleted once posted.
 
 # Writing
 - Cite an issue or PR with its title: `#279 - correlation idempotency fix`. Delegates too.
