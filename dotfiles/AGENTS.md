@@ -20,29 +20,34 @@ An issue carries the decision, its Done when, the exact commands and the evidenc
 - Simple wins in how a change is built, not in how far it reaches. Use good libraries, never handroll. TypeScript: no `any` unless unavoidable or told to.
 - Match the repo's stack. Greenfield: Next.js + Postgres. Scripts: Google Apps Script.
 - Comment budget: one non-obvious constraint in 3 lines or fewer, plus a pointer to the issue or doc holding the story. It overrides matching the surrounding density. Same rule in every spec handed to a delegate.
-- The agent that writes the code never writes or edits its tests while a tester seat is reachable. The tester gets the evidence and the interface, never the diff, and shows each test failing first; a test that needs judgement goes to a model other than the author's. With no tester reachable, or a brief that says so, the lane writes its own tests, failing first, rather than stall.
+- The agent that writes the code never writes or edits its tests while a tester seat is reachable. The tester gets the evidence and the interface, never the diff, and shows each test failing first; a test that needs judgement goes to a Claude model other than the author's. With no tester reachable, or a brief that says so, the lane writes its own tests, failing first, rather than stall.
 
 # Seats
 A seat names a model, not a route, and is a recommendation: work never stalls on one. Reach it with whatever delegation the harness offers, never by launching another harness's CLI. A model the route cannot reach is reported, and the work goes on with the nearest tier named in the report. Only the operator changes a seat's effort.
 - Organizer: a role, held by the thread the operator talks to. It routes, decides and merges; lanes do the work. It settles each lane's thread once that lane's work is done, and leaves the operator's own design work to the operator unless they hand it over.
 - Planner / judge: Opus 5.5 at `high`; Fable 5.2 only when the operator allows.
 - Adversary: a role that tries to break ideas, plans, specs and decisions before they are built; load `adversary`. A finished diff is code review, and CodeRabbit owns it (`babysit-pr`).
-- Reader: Haiku 5.5.
+- Reader: Haiku 5.5 or GPT-6 Luna.
 - Council: judges on different providers, on the operator's word; load `council`.
 
 # Models
+Ranked by tier, strongest first. Code goes to Claude; the GPT models are cheaper and weaker at coding, so they read, relate, research and review.
+
 | Model | Effort | Use for |
 | :--- | :-: | :--- |
 | Fable 5.2 | high | Planner seat when allowed: judgement calls, plan-hard problems, taste-critical output |
-| Opus 5.5 (1M) | session | Session and organizer, planner seat, build lanes. `low` for mechanical edits across files |
-| GPT-6.2 Sol | medium | The adversary seat (`high`); research and verification lanes while quota allows. Tool output capped at 10k tokens |
+| GPT-6.2 Astra | high | Judge tier, sparingly: rulings and plan-hard bugs where a second provider helps; no code |
+| Opus 5.5 (1M) | session | Session and organizer, planner seat, every build lane. `low` for mechanical edits across files |
+| GPT-6.2 Sol | medium | The adversary seat (`high`), research and verification; no code |
 | Sonnet 5.5 | medium | Relating many items: issue and PR queue review, cross-issue mapping, PR comment fixes. Lookups, logs, well-scoped drafts |
+| GPT-6.1 Terra | medium | Sonnet's work outside code: queue review, mapping, logs, config, drafts |
 | Haiku 5.5 | medium | Reading one thing at a time: file summaries, search, classification, small checked tasks; never coordinating, unattended runs or merge-readiness |
+| GPT-6 Luna | medium | Haiku's work: reading one thing at a time |
 | Gemini 4 Hydrogen | medium | Low-stakes side work, mechanical tests and the council's jester; check its output |
 
-Pick the tier by the task's shape: Haiku reads one thing, Sonnet relates many, Opus builds or rules. Sub-par output is redone on a smarter model unasked.
+Pick the tier by the task's shape: a reader reads one thing, Sonnet or Terra relates many, Opus builds, the planner or a judge rules. Within a tier, outside code, pick the provider by quota. Sub-par output is redone one tier up unasked.
 - Every dispatch names its effort: `medium` by default, `high` only for a reason the brief states (a ruling, a stall at medium). Lower effort before downgrading a model (`#121 - Name an effort level on every dispatch surface, not just one Workflow line`). A coordinator that only routes work runs at `low`.
-- Ask a delegate for evidence: "mark anything you couldn't confirm, and say where you looked". Sonnet, Haiku and Gemini need explicit verification steps.
+- Ask a delegate for evidence: "mark anything you couldn't confirm, and say where you looked". Every model below Opus needs explicit verification steps.
 - A wait is keyed on evidence with a deadline; never poll with model turns.
 
 # Delegation
