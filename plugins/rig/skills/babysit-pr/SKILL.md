@@ -13,7 +13,7 @@ Review bots are helpful, not always right. A PR is done when its findings are an
 
 Keep the PR a draft while commits are still coming, then mark it ready once. Reviews arrive on their own schedule:
 
-- **CodeRabbit** reviews a PR when summoned: `gh pr comment <pr> --body '@coderabbitai review'`. The organizer summons a PR once its head is settled and CI is green, ready PRs before drafts, never one labelled `coderabbit_skip` or in a review-free repo. Its allowance is a rolling window per developer across every repo, so a summon spends one review, but no timer of your own holds a summon: only its rate-limit reply (a comment and a `Review rate limited` check) closes the window, and `@coderabbitai rate limit` says when it reopens. Reviews are incremental, never per head. A commit that answers a finding is reviewed in that finding's thread, however much code the fix takes: CodeRabbit resolving the thread is its review. Summon a re-review only for behaviour no finding asked for; never for commits that answer threads, fix CI, touch only tests, fixtures or snapshots, merge the base or regenerate a lockfile. If it answered the last summon `Action not completed`, fix that reason first. `Rate limited` and `skipped` answers are not reviews: summon again after the stated wait. The organizer arms a one-shot scheduled wake for that time, so a quiet PR still gets the retry; where nothing can be scheduled, it does not end its turn idle on that PR but waits in the turn until the stated time, then summons. Its 100-file limit counts files after the base branch's `path_filters`. Post the trigger alone; anything else in the body is read as chat.
+- **CodeRabbit** reviews a PR when summoned: `gh pr comment <pr> --body '@coderabbitai review'`. The organizer summons a PR once its head is settled and CI is green, ready PRs before drafts, never one labelled `coderabbit_skip` or in a review-free repo. Its allowance is a rolling window per developer across every repo, so a summon spends one review, but no timer of your own holds a summon: only its rate-limit reply (a comment and a `Review rate limited` check) closes the window, and `@coderabbitai rate limit` says when it reopens. Reviews are incremental, never per head. A commit that answers a finding is reviewed in that finding's thread, however much code the fix takes: CodeRabbit resolving the thread is its review. Summon a re-review only for behaviour no finding asked for; never for commits that answer threads, fix CI, touch only tests, fixtures or snapshots, merge the base or regenerate a lockfile. If it answered the last summon `Action not completed`, fix that reason first. `Rate limited` and `skipped` answers are not reviews: summon again after the stated wait. The organizer arms a wake for that time, or waits in its turn where nothing can be scheduled. Its 100-file limit counts files after the base branch's `path_filters`. Post the trigger alone; anything else in the body is read as chat.
 - **Claude** (`claude[bot]`) runs where `<skill-dir>/../../scripts/rig-meta.sh get <repo> claude_lane` says so. `@claude review` re-checks open threads or reviews incrementally, `@claude full review` starts over. Its `claude-review-liveness` comment says what the last run did and on which `sha=`; `references/claude-verdicts.md` decodes it.
 
 Every review, an agent's included, reads only the files the base branch's `.coderabbit.yaml` `path_filters` admit.
@@ -30,12 +30,7 @@ On every wake, quiet ones included, the organizer sweeps all open PRs before lau
 
 Read every comment and reply since your last one, from every review: review threads, review bodies (outside-diff, nitpick and additional comments sit there, with no thread) and PR comments. A large CodeRabbit review spills into PR comments longer than one tool output: list them, then read each by id.
 
-```bash
-gh api --paginate repos/{owner}/{repo}/issues/<n>/comments --jq '.[] | "\(.id) \(.user.login) \(.body|length)"'
-gh api repos/{owner}/{repo}/issues/comments/<id> --jq .body > <file>
-gh api graphql --paginate -F owner='{owner}' -F repo='{repo}' -F n=<n> -f query='query($owner:String!,$repo:String!,$n:Int!,$endCursor:String){repository(owner:$owner,name:$repo){pullRequest(number:$n){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved path comments(first:100){nodes{databaseId author{login} body}}}}}}}' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)'
-gh api --paginate repos/{owner}/{repo}/pulls/<n>/reviews --jq '.[] | "\(.user.login) \(.commit_id[0:7])\n\(.body)"'
-```
+The `gh` commands for each are in `references/reading-reviews.md`.
 
 CodeRabbit keeps one summary comment at the top of the PR. It edits that comment in place as each review runs, so re-read it every pass: its creation time says nothing. A thread you replied to is not done. Read every reply after yours; CodeRabbit may ask or add something instead of resolving, and that reply needs an answer too.
 
@@ -57,7 +52,7 @@ The reviewer that opened a thread resolves it; the session never does (`no-threa
 
 A PR that changes only tests, fixtures or snapshots gets `coderabbit_skip` from its owner and merges on green CI plus a proof line. So does a PR in a repo where `rig-meta.sh get <repo> review_free` is true, a docs or site repo the operator marks that way, and a PR that changes no behaviour: docs, prose, metadata, dead code, inert config, a release PR, a Dependabot minor or patch group.
 
-A red default branch stops every merge but its fix. The organizer merges, and a lane under `full-send`, only when, on the current head:
+A red default branch stops every merge but its fix. The organizer merges, and a lane under a "full send" (`AGENTS.md` §Reporting and merging), only when, on the current head:
 
 - it is not a draft, has a proof line, every Done-when line is ticked or blocked by name (`work` §2), and a fix PR names its root cause and fix level;
 - required checks are green (`gh pr checks <n> --required`);

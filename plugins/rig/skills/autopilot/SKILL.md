@@ -60,7 +60,7 @@ Architecture, security, product semantics and any dilemma where two rules point 
 Read `references/gates-and-merging.md` before touching a gate or a ruleset, merging anything, or parking a PR. The short form:
 
 - A broken gate: ask whether it should exist, and prefer a setting to a workflow (§7, flip the setting).
-- Arm auto-merge only with the operator's explicit consent (`babysit-pr` §Merging); without it the organizer merges through the gate, and a lane merges only under `full-send` (§8, merging).
+- Arm auto-merge only with the operator's explicit consent (`babysit-pr` §Merging); without it the organizer merges through the gate, and a lane merges only under a "full send" (§8, merging).
 - Never bypass a gate (`--admin`, `--no-verify`, skip flags). Escalate (§9, never bypass).
 - Work that changes what the operator sees or owns goes to green and stops; comment on a diverged PR instead of closing it (§10, park for sign-off).
 
