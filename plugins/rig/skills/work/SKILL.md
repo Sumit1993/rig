@@ -11,13 +11,13 @@ Agents default to patching the instance in front of them. That is how a codebase
 
 ## 1. Which case
 
-| You are | Read |
-| --- | --- |
-| Starting a feature, a new surface, or a decision others will build on | `references/feature-start.md` |
-| Fixing an issue, a bug, a red check or a review finding | `references/issue-work.md` |
-| Choosing a library, a design or a quality bar in any case | `references/scale-and-standards.md` |
+| You are | Read | Delegation |
+| --- | --- | --- |
+| Starting a feature, a new surface, or a decision others will build on | `references/feature-start.md` | Readers and researchers may run beside you; you alone write the code |
+| Fixing an issue, a bug, a red check or a review finding | `references/issue-work.md` | Solo: no subagents and no tester seat; write your own tests, each failing first |
+| Choosing a library, a design or a quality bar in any case | `references/scale-and-standards.md` | As the case above |
 
-A lane brief names the case, and the lane reads that reference before any code.
+A lane brief names the case, and the lane reads that reference before any code. Judging seats (the adversary, the planner) are open to every case; they judge, they do not build. A fix whose re-explore check ends in adopting or replacing becomes the feature case, and the lane's report says so.
 
 ## 2. Done when
 

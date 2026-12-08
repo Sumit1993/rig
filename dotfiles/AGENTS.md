@@ -20,7 +20,7 @@ An issue carries the decision, its Done when, the exact commands and the evidenc
 - Simple wins in how a change is built, not in how far it reaches. Use good libraries, never handroll. TypeScript: no `any` unless unavoidable or told to.
 - Match the repo's stack. Greenfield: Next.js + Postgres. Scripts: Google Apps Script.
 - Comment budget: one non-obvious constraint in 3 lines or fewer, plus a pointer to the issue or doc holding the story. It overrides matching the surrounding density. Same rule in every spec handed to a delegate.
-- The agent that writes the code never writes or edits its tests while a tester seat is reachable. The tester gets the evidence and the interface, never the diff, and shows each test failing first; a test that needs judgement goes to a Claude model other than the author's. With no tester reachable, or a brief that says so, the lane writes its own tests, failing first, rather than stall.
+- The agent that writes the code never writes or edits its tests while a tester seat is reachable. The tester gets the evidence and the interface, never the diff, and shows each test failing first; a test that needs judgement goes to a Claude model other than the author's. With no tester reachable, the author writes its own tests, failing first, rather than stall; issue work always does (`work` §1).
 
 # Seats
 A seat names a model, not a route, and is a recommendation: work never stalls on one. Reach it with whatever delegation the harness offers, never by launching another harness's CLI. A model the route cannot reach is reported, and the work goes on with the nearest tier named in the report. Only the operator changes a seat's effort.
@@ -51,7 +51,7 @@ Pick the tier by the task's shape: a reader reads one thing, Sonnet or Terra rel
 - A wait is keyed on evidence with a deadline; never poll with model turns.
 
 # Delegation
-Do the work yourself. A lane runs beside the session, never in front of it: work the session would stop and wait on is done by the session, or by the reader seat when it is reading. A lane spawns only its tester seat, and the adversary for a pre-build spec round. At most two build lanes run per provider at once. Finish before start: a new lane starts only when one ends, never beside an open PR it could overlap, picked by the release critical path; side threads the operator asked for don't count. Briefs and lane handling: `autopilot` §1. Rulings (security, design surface, product semantics) go to the planner seat; unresolved material disagreements go to the operator.
+Do the work yourself. A lane runs beside the session, never in front of it: work the session would stop and wait on is done by the session, or by the reader seat when it is reading. What a lane may start beside it depends on its case (`work` §1). At most two build lanes run per provider at once. Finish before start: a new lane starts only when one ends, never beside an open PR it could overlap, picked by the release critical path; side threads the operator asked for don't count. Briefs and lane handling: `autopilot` §1. Rulings (security, design surface, product semantics) go to the planner seat; unresolved material disagreements go to the operator.
 
 # Reporting and merging
 - The seat that makes a claim proves it with evidence (`prove-it`). The receiving seat relies on a mechanical gate, such as the merge gate, and does not re-investigate.
