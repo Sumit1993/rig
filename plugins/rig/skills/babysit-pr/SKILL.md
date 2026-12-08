@@ -36,7 +36,7 @@ CodeRabbit keeps one summary comment at the top of the PR. It edits that comment
 
 Verify every finding against the source before changing code. Fix every real finding in the PR rather than filing follow-ups; decline the rest with a written reason (unneeded guards, speculative edge cases). Prefer the fix that deletes or narrows code.
 
-Start every reply to CodeRabbit with `@coderabbitai`, in its thread, and link the passing CI job when the finding is about behaviour, since it cannot run code: `gh api repos/{owner}/{repo}/pulls/<n>/comments/<root-id>/replies -f body='@coderabbitai Fixed in <sha>: <what>.'` A decline says why, so CodeRabbit can accept it or push back. A finding outside any thread gets its answer in one PR comment.
+Start every reply to CodeRabbit with `@coderabbitai`, in its thread; link the passing CI job once there is one, but never hold a reply for CI: `gh api repos/{owner}/{repo}/pulls/<n>/comments/<root-id>/replies -f body='@coderabbitai Fixed in <sha>: <what>.'` A decline says why, so CodeRabbit can accept it or push back. A finding outside any thread gets its answer in one PR comment.
 
 CodeRabbit replies are chat with their own limit of about 25 an hour across every PR. Reply highest severity first; replies past the limit wait for the next hour. A reply answered with `Rate Limit Exceeded` is unanswered: reply again after the stated wait. Never write the word "resolve" in a reply; CodeRabbit reads it as a command.
 
@@ -44,7 +44,7 @@ CodeRabbit replies are chat with their own limit of about 25 an hour across ever
 
 The reviewer that opened a thread resolves it; the session never does (`no-thread-resolve` refuses the GraphQL mutation).
 
-- CodeRabbit closes a thread once your reply satisfies it. A thread it leaves open without answering gets one nudge: `@coderabbitai please look again: close this thread if the fix holds, or say what is still needed.`
+- Reply in each thread as soon as its fix is pushed, then wait: CodeRabbit closes the thread or answers. Never post the PR-wide `@coderabbitai resolve`. A thread it leaves open without answering, when it blocks a merge, gets one in-thread nudge: `@coderabbitai please look again: close this thread if the fix holds, or say what is still needed.`
 - Claude re-judges open threads when a non-bot replies; a `fixed` verdict resolves the thread.
 - A declined or deferred finding is resolved by the operator after the reason is posted in-thread.
 

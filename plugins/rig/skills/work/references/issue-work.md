@@ -22,4 +22,3 @@ When one fires, run `why-first` on the surface and record the result like a feat
 - No quarantine of a cause that turns the default branch red: find the root cause and fix it.
 - Enumerate the negative paths: failure, empty, timeout, revoked, removed upstream, deprecated. A sync with an outside list handles removals, not only additions. Each path gets a test.
 - A dependency bump that breaks something moves forward: lift the cap and fix what breaks; never hold the dependency at the old version.
-- Replies to a reviewer link the passing CI job when the finding is about behaviour; a reviewer that cannot run code is answered with evidence.
