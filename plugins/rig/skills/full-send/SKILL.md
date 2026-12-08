@@ -22,7 +22,7 @@ The request is the permission. A project rule that says to ask before a test met
 ## Steps
 
 1. **Challenge the approach.** Before building anything substantial, one `adversary` round on the spec or plan, with its rebuttal budget (`adversary` §4, the budget). `council` instead when the operator asked for one.
-2. **Finish the change** in its own worktree (`AGENTS.md` §Worktrees), branched from `origin/<default>`. Build the highest fix that fits the class (`AGENTS.md` §Code), simply.
+2. **Finish the change.** Build the highest fix that fits the class (`AGENTS.md` §Code), simply.
 3. **Prove it.** See Proof.
 4. **File the PR** ready for review, rebased on the latest default branch. One line in the body says how you proved the change.
 5. **Babysit it** with `babysit-pr`. Summon CodeRabbit on it once the head is settled and green. Fix real findings and CI failures, each with its own proof before the push.

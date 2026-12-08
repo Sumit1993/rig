@@ -10,7 +10,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 |---|---|
 | `skills/triage` | Before any issue write: search open and closed, fold or file, Goal / Done when / Pointers, link and close right |
 | `skills/compass` | Where the estate stands and what is next: goals are numbered milestones, `p0` orders inside one, the pick is one command |
-| `skills/autopilot` | Hold a long unattended run: the wake-up first (the organizer's own PR watches, or an hourly fresh-session tick where nothing else wakes the run), session and lanes in their own worktrees, stall rule, green is not evidence, park what needs a human |
+| `skills/autopilot` | Hold a long unattended run: the wake-up first (the organizer's own PR watches, or an hourly fresh-session tick where nothing else wakes the run), lane threads and briefs, stall rule, green is not evidence, park what needs a human |
 | `skills/full-send` | "full send": prove, challenge, file, babysit and merge a PR with nobody watching |
 | `skills/full-stop` | "full stop": the full-send work, stopping with the PR ready for the operator to merge |
 | `skills/prove-it` | Observed evidence before "done": reproduce first, prove it where the user touches it, never buy green, report each proof |

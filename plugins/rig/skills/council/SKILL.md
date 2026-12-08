@@ -21,7 +21,7 @@ Start all three in parallel. A member that cannot run (quota exhausted, provider
 
 ## A round
 
-One frozen packet for every member (`adversary` §2, frozen packet): a dedicated worktree at full SHAs, read-only. Do not idle while they run: check each result against the code as it lands and decide what to fix, but edit nothing in the frozen worktree; a result on a target that moved is void.
+One frozen packet for every member (`adversary` §2, frozen packet): full SHAs, read-only. Do not idle while they run: check each result against the code as it lands and decide what to fix, but edit nothing in the frozen worktree; a result on a target that moved is void.
 
 Each scored member returns a validated verdict: `blocked`, `risks`, `survived` or `incomplete`. Record it per round; a run that failed is `failed`, never a guess. A fresh review after fixes starts a new round, carrying the previous result so objection IDs persist.
 

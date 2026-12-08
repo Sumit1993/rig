@@ -48,9 +48,6 @@ Pick the tier by the task's shape: Haiku reads one thing, Sonnet relates many, O
 # Delegation
 Do the work yourself. A lane runs beside the session, never in front of it: work the session would stop and wait on is done by the session, or by the reader seat when it is reading. A lane spawns only its tester seat, and the adversary for a pre-build spec round. At most two build lanes run per provider at once. Finish before start: a new lane starts only when one ends, never beside an open PR it could overlap, picked by the release critical path; side threads the operator asked for don't count. Briefs and lane handling: `autopilot` §1. Rulings (security, design surface, product semantics) go to the planner seat; unresolved material disagreements go to the operator.
 
-# Worktrees
-Delegated and unattended work runs in its own worktree, never the main checkout; a lane is told its path absolutely. A lane that wants a clean base branches from `origin/<default>` itself with `--no-track`, and first pushes with `-u origin HEAD`, so a bare push never targets the default branch.
-
 # Reporting and merging
 - The seat that makes a claim proves it with evidence (`prove-it`). The receiving seat relies on a mechanical gate, such as the merge gate, and does not re-investigate.
 - Report at the size of the decision: a finished, verified step is one line; detail goes in the issue or PR and the reply links it. A question for the operator goes in the reply when they are present, in one issue comment when they are away; work on whatever it does not block.

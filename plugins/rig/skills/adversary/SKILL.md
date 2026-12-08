@@ -20,7 +20,7 @@ The agent doing the work runs its own adversary rounds: it starts the delegate a
 The packet carries:
 
 - The mode (idea, plan, spec, approach or decision), the original objective and observable acceptance criteria.
-- For repository evidence: absolute source paths, the full base and head SHAs, and a clean, dedicated worktree that is not the main checkout. Commit a snapshot first when the work is uncommitted.
+- For repository evidence: the source paths and the full base and head SHAs. Commit a snapshot first when the work is uncommitted.
 - Applicable constraints, linked issues and PRs by title, and the surrounding direction. Private product questions stay in their private record.
 - Verification commands and existing evidence, with commands actually run kept apart from proposed checks.
 - A bounded question and the evidence that would falsify the recommendation. A first-round packet leaves out the author's defense and preferred verdict.
@@ -29,7 +29,7 @@ A proposal without a repository is self-contained: the proposal itself, its assu
 
 ## 3. Running a round
 
-The delegate's task is `review-contract.md` from this skill's directory, verbatim, followed by the packet. It runs read-only in the frozen worktree, or with no checkout for a standalone proposal.
+The delegate's task is `review-contract.md` from this skill's directory, verbatim, followed by the packet. It runs read-only at the frozen head SHA, or with no checkout for a standalone proposal.
 
 A result is a failure, never a clean verdict, when:
 

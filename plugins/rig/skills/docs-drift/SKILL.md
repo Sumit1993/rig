@@ -34,7 +34,7 @@ Three parallel readers, merged into one ranked queue.
 
 ## Phase 2: fix (one docs-refresh PR)
 
-One branch, one delegated coding run, one PR. `AGENTS.md` says how the worktree is made.
+One branch, one delegated coding run, one PR.
 
 - Prune, do not append. Rewrite each stale sentence to be currently true, never "but now also". Delete false claims.
 - Verify every claim against code before writing it: verb lists against the dispatcher, record fields against the serializer, defaults against the task runner. The coding agent skips with a reason rather than invents.

@@ -31,13 +31,9 @@ One ID space per run: every question to the operator, from any seat, carries an 
 
 Near the end of the window, take work only to a state that is safe to leave: pushed, commented or parked, never mid-merge or mid-rebase.
 
-## 1. The session and its lanes keep to their own worktrees
+## 1. Lanes
 
-`AGENTS.md` §Worktrees is the rule. The main checkout belongs to the session. A lane gets an absolute worktree path and stops and reports if it is missing. The stash stack is shared by every worktree, so set work aside with a WIP commit, not `git stash`.
-
-Every git write names its worktree with `git -C <absolute path>`, from the session too.
-
-Every dispatch prompt carries the absolute worktree path, the files, the verify commands the lane runs itself, a report of findings, evidence, SHAs and blockers, "abort and report rather than improvise" on any conflict or gate still red, and what it may not do (merge, close, bypass, edit a frozen path). It tells the lane to verify each fact against the code or a primary source before writing it down, the brief's own included, and to mark what it could not confirm. A lane that is blocked or needs a ruling messages the organizer thread (its id is in the prompt) and keeps working on what the question does not block; it messages no other thread. Product facts in a brief, such as the supported-agent list, come from the code or registry, never from memory or a doc summary. Read each lane's diff against its spec once, at the umbrella.
+A brief never restates what the launch already set: the thread's name, model, effort or checkout. Every dispatch prompt carries the files, the verify commands the lane runs itself, a report of findings, evidence, SHAs and blockers, "abort and report rather than improvise" on any conflict or gate still red, and what it may not do (merge, close, bypass, edit a frozen path). It tells the lane to verify each fact against the code or a primary source before writing it down, the brief's own included, and to mark what it could not confirm. A lane that is blocked or needs a ruling messages the organizer thread (its id is in the prompt) and keeps working on what the question does not block; it messages no other thread. Product facts in a brief, such as the supported-agent list, come from the code or registry, never from memory or a doc summary. Read each lane's diff against its spec once, at the umbrella.
 
 Every brief tells the lane to load `work`, names its case and carries a numbered Done-when (`work` §2, Done when); a frontend change carries the frontend gate (`work` §4).
 

@@ -27,7 +27,7 @@ A lane hands back only when every Done-when line is done with real proof (`prove
 
 CI is the final proof, never the loop.
 
-- Before any push that runs CI, run the touched unit and integration tests and the affected end-to-end shard locally: Windows natively in the worktree, Linux CI jobs under act in a dedicated WSL distro (rig's `dotfiles/local-ci/wsl-ci.sh` builds and cleans it), from a clone on the distro's own filesystem. macOS stays CI-only.
+- Before any push that runs CI, run the touched unit and integration tests and the affected end-to-end shard locally: Windows natively, Linux CI jobs under act in a dedicated WSL distro (rig's `dotfiles/local-ci/wsl-ci.sh` builds and cleans it), from a clone on the distro's own filesystem. macOS stays CI-only.
 - A red CI leg is reproduced locally first, only that spec, repeated under load, and fixed there. Never push to see whether it passes.
 - act reproduces; it does not prove. It ignores concurrency, timeouts and OIDC, so the hosted run stays the PR's proof.
 - Interim pushes carry `[skip ci]`; one full CI run at the end, waited on in the background.
