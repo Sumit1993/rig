@@ -37,7 +37,7 @@ Follow `prove-it`, and run what the repo's CI runs. No way to prove a change mea
 
 ## Merge gate
 
-On the latest commit: the proof covers every change in the diff, `babysit-pr` §Merging holds (required checks green, each reviewer has posted on the head, every finding fixed or declined with a reason, every thread resolved by its reviewer), no human review requests changes, and GitHub reports the branch up to date and mergeable. Merge the way `babysit-pr` says. Never `--admin`, and never auto-merge without the operator's explicit consent (`babysit-pr` §Merging).
+On the latest commit: the proof covers every change in the diff, `babysit-pr` §Merging holds (required checks green, each reviewer has reviewed the PR and nothing since adds unasked behaviour, every finding fixed or declined with a reason, every thread resolved by its reviewer), no human review requests changes, and GitHub reports the branch up to date and mergeable. Merge the way `babysit-pr` says. Never `--admin`, and never auto-merge without the operator's explicit consent (`babysit-pr` §Merging).
 
 ## Asking
 
