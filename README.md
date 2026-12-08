@@ -10,13 +10,12 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 |---|---|
 | `skills/triage` | Before any issue write: search open and closed, fold or file, Goal / Done when / Pointers, link and close right |
 | `skills/compass` | Where the estate stands and what is next: goals are numbered milestones, `p0` orders inside one, the pick is one command |
-| `skills/autopilot` | Hold a long unattended run: the wake-up first (the organizer's own PR watches, or an hourly fresh-session tick where nothing else wakes the run), session and lanes in their own worktrees, stall rule, green is not evidence, park what needs a human |
-| `skills/full-send` | "full send": prove, challenge, file, babysit and merge a PR with nobody watching |
-| `skills/full-stop` | "full stop": the full-send work, stopping with the PR ready for the operator to merge |
+| `skills/autopilot` | Hold a long unattended run: the wake-up first (the organizer's own PR watches, or an hourly fresh-session tick where nothing else wakes the run), lane threads and briefs, stall rule, green is not evidence, park what needs a human |
 | `skills/prove-it` | Observed evidence before "done": reproduce first, prove it where the user touches it, never buy green, report each proof |
 | `skills/council` | "council": GPT Sol and a fresh Opus judge in parallel rounds, Gemini as an unscored jester; verdicts land in the PR body |
 | `skills/babysit-pr` | A PR after it is raised: reviews (CodeRabbit, Claude lane), reading and answering findings, resolving, merging |
 | `skills/adversary` | The adversary seat challenges ideas, plans, specs, approaches and decisions before they are built; Sol, or a fresh Opus when Sol is unreachable; evidence-backed objections survive rebuttal rounds |
+| `skills/work` | Before a feature or an issue: research once and record the decision, the re-explore check before patching, the repo's scale doc, Done when, local first, the frontend gate |
 | `skills/why-first` | Doing something new that may have a standard: research why it exists (forces with sources), then what, reception, implications; no reference persona |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
@@ -81,6 +80,10 @@ Run `install.sh` from Git Bash, the shell Claude Code on Windows runs hooks in. 
 
 `.gitattributes` keeps the checkout LF regardless of `core.autocrlf`; on a clone made before it existed, run `git config core.filemode false` to drop the mode-only diffs NTFS reports.
 
+### Local CI distro
+
+`dotfiles/local-ci/wsl-ci.sh setup` builds a WSL distro that runs Linux CI jobs under act (Ubuntu 24.04, user `lane`, Node 24, pnpm through corepack, docker CLI, act pinned and checksum-verified); running it again reprovisions in place. `clean <lane>` deletes a lane's clone and prunes stopped containers; `teardown --yes` unregisters the distro. `--distro` or `RIG_CI_DISTRO` names it, `RIG_CI_LANES_DIR` the clone folder. Docker comes from Rancher Desktop: enable the distro under Preferences > WSL > Integrations. `dotfiles/tests/test-wsl-ci.sh` covers the script against a stubbed `wsl.exe`.
+
 ## Vendored skills and their updates
 
 Skills sourced from someone else live here as real copies, never symlinks. A symlink puts the file under another tool's ownership, and `coderabbit skills` and `npx skills` both replace what they manage, dropping any patch.
@@ -110,4 +113,4 @@ Run `plugins/rig/scripts/ai-context-sweep.sh` (`--delete`) to list or prune `~/a
 
 Any agent loads `adversary` for adversarial scrutiny of an idea, plan, spec, approach or disputed decision before it is built. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
 
-GPT-6.2 Sol holds the seat at effort `high`; when Sol is unreachable, a fresh Opus 5.5 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by a frozen packet: the proposal and its criteria, or for repository evidence a clean dedicated worktree at full base and head SHAs. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`adversary` §4).
+GPT-6.2 Sol holds the seat at effort `high`; when Sol is unreachable, a fresh Opus 5.5 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by the proposal. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`adversary` §3).

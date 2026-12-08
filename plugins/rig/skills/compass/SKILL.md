@@ -61,7 +61,7 @@ gh issue list --state open --milestone '<current>' --limit 500 --json number,tit
 
 The first line is the lead. `p0` sorts to the front of its own milestone and nowhere else. `blocked` is skipped; the comment on that issue names the blocker. An issue whose body says it is blocked but carries no label is a triage note: open it, and if the blocker is real, add the `blocked` label with a comment.
 
-The pick is the lead plus every other startable issue in the list that touches the same files: read the bodies and the Pointers, not the titles. One branch, one draft PR, `closes #a, closes #b`, marked ready once at the end. Each PR is one review slot and hours of queue wait, so two PRs where one would do cost twice. Work found mid-session on the same files joins the open draft; it gets its own PR only when it is its own unit.
+The pick is the lead plus every other startable issue in the list that touches the same files: read the bodies and the Pointers, not the titles. One branch, one draft PR, `closes #a, closes #b`, marked ready once at the end. Rows that block the same release share one branch and one PR across surfaces while it stays under 100 review-counted files; split past that, or when one row would hold the release hostage. Each PR is one review slot and hours of queue wait, so two PRs where one would do cost twice. Work found mid-session on the same files joins the open draft; it gets its own PR only when it is its own unit.
 
 An issue with no milestone is not startable. Count them and report the number:
 

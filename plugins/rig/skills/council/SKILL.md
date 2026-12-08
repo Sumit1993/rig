@@ -13,19 +13,19 @@ The council judges whatever the operator puts to it: an idea, a plan, a decision
 
 Unless the operator names others, the council is the three below, each reached the way `AGENTS.md` §Seats says.
 
-- **GPT Sol**, the adversary seat (`adversary` §3, running a round).
-- **Opus 5.5**, a fresh delegate with the same contract and packet.
-- **Gemini**, the jester: a read-only delegate on the same packet. It is non-blocking and unscored. Its points are checked like any finding, but it never gates a round and a late answer is plain feedback.
+- **GPT Sol**, the adversary seat (`adversary` §2, running a round).
+- **Opus 5.5**, a fresh delegate with the same contract and proposal.
+- **Gemini**, the jester: a read-only delegate on the same proposal. It is non-blocking and unscored. Its points are checked like any finding, but it never gates a round and a late answer is plain feedback.
 
 Start all three in parallel. A member that cannot run (quota exhausted, provider down) is reported as missing, never replaced: the council exists for different providers, so `adversary`'s fallback to Opus does not apply here.
 
 ## A round
 
-One frozen packet for every member (`adversary` §2, frozen packet): a dedicated worktree at full SHAs, read-only. Do not idle while they run: check each result against the code as it lands and decide what to fix, but edit nothing in the frozen worktree; a result on a target that moved is void.
+Every member gets the same proposal. Do not idle while they run: check each result against the code as it lands and decide what to fix.
 
 Each scored member returns a validated verdict: `blocked`, `risks`, `survived` or `incomplete`. Record it per round; a run that failed is `failed`, never a guess. A fresh review after fixes starts a new round, carrying the previous result so objection IDs persist.
 
-Fix what you accept, then run the next round on the changed target. The budget is `adversary` §4's: one round plus a rebuttal; stop when no material objection is open, and take one still open after the rebuttal to the operator. Fight scope growth: an objection outside the request is declined in one line and listed as a follow-up.
+Fix what you accept, then run the next round on the changed target. The budget is `adversary` §3's: one round plus a rebuttal; stop when no material objection is open, and take one still open after the rebuttal to the operator. An objection outside the request is declined in one line.
 
 ## Record
 

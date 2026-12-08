@@ -57,7 +57,7 @@ out=$(RIG_MANIFEST="$T/m.json" bash "$D/build-codex-plugin.sh" "$T/y" codex 2>&1
 check "codex without json.sh fails closure" 'grep -q "uses hooks/lib/json.sh" <<<"$out"'
 variant '.targets["claude-windows"].allow_refs = {}'
 out=$(RIG_MANIFEST="$T/m.json" bash "$D/build-claude-plugin.sh" "$T/y" claude-windows 2>&1 >/dev/null)
-check "an allow_refs entry is what lets babysit-pr point at full-send" 'grep -q "babysit-pr.*names skill full-send" <<<"$out"'
+check "an allow_refs entry is what lets why-first point at hill-climb" 'grep -q "why-first.*names skill hill-climb" <<<"$out"'
 
 # --- shipped hooks run from the built Codex plugin, Codex payload shape
 mkdir -p "$T/home" "$T/bin" "$T/repo"

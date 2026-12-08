@@ -38,3 +38,5 @@ jobs:
       - uses: actions/checkout@v7
       # Builds every dotfiles/harnesses.json target into a temp dir; agy validate is skipped without agy.
       - run: bash dotfiles/tests/test-builders.sh
+      # The local CI distro script, against a stubbed wsl.exe.
+      - run: bash dotfiles/tests/test-wsl-ci.sh

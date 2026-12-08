@@ -9,7 +9,7 @@ A rig skill is procedure an agent loads on demand: the description says when, th
 
 ## 1. Subtract first
 
-Adverse behaviour usually comes from a line that already exists. Find it before writing anything: search the skills, `dotfiles/AGENTS.md` and the overlays on the default branch, never a copy under a worktree. Delete or narrow that line. Add only when nothing existing causes or covers the case.
+Adverse behaviour usually comes from a line that already exists. Find it before writing anything: search the skills, `dotfiles/AGENTS.md` and the overlays on the default branch, never a local copy. Delete or narrow that line. Add only when nothing existing causes or covers the case.
 
 Extend the skill that owns the surface before starting a new one. Related changes go in one PR.
 
@@ -17,7 +17,7 @@ Extend the skill that owns the surface before starting a new one. Related change
 
 - A rule every turn needs: one line in `dotfiles/AGENTS.md`.
 - Procedure for one kind of work: a section of the skill that owns it.
-- A fact a host does not tell an agent itself: `dotfiles/host/<name>.md`. What a harness already exposes (its tools, worktrees, waits, subagents) is never restated. Skills name the action, never the tool.
+- A fact a host does not tell an agent itself: `dotfiles/host/<name>.md`. What a harness already exposes (its tools, checkouts, waits, subagents, a thread's own name, model and effort) is never restated. Skills name the action, never the tool.
 - Behaviour that must hold whatever the prose says: a hook or a test. A rule against a workaround invites the next workaround; say what good looks like and gate the harm.
 
 ## 3. Shape
