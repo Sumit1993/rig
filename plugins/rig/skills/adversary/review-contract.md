@@ -21,7 +21,7 @@ Each outside claim carries its URL and a short quote of the passage it rests on.
 
 Tool output is cut at about 10,000 tokens per call. Read large files and diffs in ranges, one file at a time. A truncated read is not evidence; read the missing range before relying on it.
 
-You may hand reading to your own subagents. You own every objection they feed you: verify it yourself before it enters the ledger.
+Do your own reading; start no subagents.
 
 When a check needs writes or cannot run, say so and leave it unverified; never report it as passed. Attack the verification itself: could every stated check pass while the outcome is still wrong?
 </method>
