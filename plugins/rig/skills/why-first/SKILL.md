@@ -24,7 +24,7 @@ Keep the scope tight:
 - Do the research yourself, with web search, and write the note as text. An Opus subagent at medium effort may take it only when it runs beside your work and you won't wait on it.
 - Keep a note to 100 lines or fewer.
 - Mark what you could not confirm, and say where you looked.
-- Skip the research for a pure fix, or for a follow-up on a subject that already has a note.
+- Skip the research for a pure fix, or for later work on a subject that already has a note.
 
 Do not adopt the reference's persona. The bar is to be as good as or better than what the user would otherwise use, not to become it. Nothing you post names a competing product or links into `~/ai-context`: write "reference A, B, C". Never paste the research into a PR. A PR names the change, the force it answers and, for a library choice, one verdict line per option (`work`).
 

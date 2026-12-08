@@ -25,7 +25,7 @@ Every member gets the same proposal. Do not idle while they run: check each resu
 
 Each scored member returns a validated verdict: `blocked`, `risks`, `survived` or `incomplete`. Record it per round; a run that failed is `failed`, never a guess. A fresh review after fixes starts a new round, carrying the previous result so objection IDs persist.
 
-Fix what you accept, then run the next round on the changed target. The budget is `adversary` §3's: one round plus a rebuttal; stop when no material objection is open, and take one still open after the rebuttal to the operator. Fight scope growth: an objection outside the request is declined in one line and listed as a follow-up.
+Fix what you accept, then run the next round on the changed target. The budget is `adversary` §3's: one round plus a rebuttal; stop when no material objection is open, and take one still open after the rebuttal to the operator. An objection outside the request is declined in one line.
 
 ## Record
 

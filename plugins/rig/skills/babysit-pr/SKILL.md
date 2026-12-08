@@ -18,7 +18,7 @@ Keep the PR a draft while commits are still coming, then mark it ready once. Rev
 
 Every review, an agent's included, reads only the files the base branch's `.coderabbit.yaml` `path_filters` admit.
 
-Once a PR is under review, its lane pushes only fixes to findings and red CI; new behaviour goes to a follow-up. Batch fixes into one push: every push on a ready PR can spend a review on a commit you are about to amend. A stack keeps one PR in CI: the layers above stay pushed branches with no PR until the one below merges. Work base first: get the base reviewed and merged before pushing fixes above it.
+Get the complete work into the PR, also while it is under review; only a push other than a fix earns a re-review. Batch pushes: every push on a ready PR can spend a review on a commit you are about to amend. A stack keeps one PR in CI: the layers above stay pushed branches with no PR until the one below merges. Work base first: get the base reviewed and merged before pushing fixes above it.
 
 ## Waiting
 
@@ -34,7 +34,7 @@ The `gh` commands for each are in `references/reading-reviews.md`.
 
 CodeRabbit keeps one summary comment at the top of the PR. It edits that comment in place as each review runs, so re-read it every pass: its creation time says nothing. A thread you replied to is not done. Read every reply after yours; CodeRabbit may ask or add something instead of resolving, and that reply needs an answer too.
 
-Verify every finding against the source before changing code. Fix real bugs in the intended case; decline the rest with a written reason (unneeded guards, speculative edge cases, scope growth) and list them as follow-ups. A small finding on the PR's own surface is fixed in the PR; defer only one outside that surface, and then ask the operator. Prefer the fix that deletes or narrows code.
+Verify every finding against the source before changing code. Fix every real finding in the PR rather than filing follow-ups; decline the rest with a written reason (unneeded guards, speculative edge cases). Prefer the fix that deletes or narrows code.
 
 Start every reply to CodeRabbit with `@coderabbitai`, in its thread, and link the passing CI job when the finding is about behaviour, since it cannot run code: `gh api repos/{owner}/{repo}/pulls/<n>/comments/<root-id>/replies -f body='@coderabbitai Fixed in <sha>: <what>.'` A decline says why, so CodeRabbit can accept it or push back. A finding outside any thread gets its answer in one PR comment.
 
