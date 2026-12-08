@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.25.1](https://github.com/Sumit1993/rig/compare/rig-v0.25.0...rig-v0.25.1) (2026-12-08)
+
+
+### Documentation
+
+* **work:** no quarantine, ever ([2f8af5d](https://github.com/Sumit1993/rig/commit/2f8af5d647942ddeaef3f363c63cf600933aff10))
+* **work:** no quarantine, ever ([a4cfa9a](https://github.com/Sumit1993/rig/commit/a4cfa9a9ffea140aad396d1ddb6c375ec969bc31))
+
 ## [0.25.0](https://github.com/Sumit1993/rig/compare/rig-v0.24.0...rig-v0.25.0) (2026-12-08)
 
 
