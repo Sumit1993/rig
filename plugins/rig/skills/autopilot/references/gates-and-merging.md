@@ -7,7 +7,7 @@ The `autopilot` sections a run needs when it touches a gate, a merge or a sign-o
 A broken gate blocks every PR in the repo, including the PR that fixes it.
 
 - Ask whether the gate should exist at all before asking how to fix it. Decide per subsystem, not per hole.
-- Prefer a setting to a workflow. Rulesets are editable through the API, atomically, with no PR.
+- Prefer a setting to a workflow. Rulesets are editable through the API, atomically, with no PR, but only on the operator's ask: never change a ruleset or branch protection unasked.
 - Never ship a change whose own merge depends on the thing it is changing. Flip the setting first, then land the code. Nothing joins `required_status_checks` until one live PR has passed through it, watched. Product PRs never queue behind gate PRs.
 
 ## 8. Merging: through the gate

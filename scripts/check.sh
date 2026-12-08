@@ -44,6 +44,15 @@ else
 fi
 echo
 
+echo "=== 2.4 local CI distro script tests (stubbed wsl.exe)"
+if bash dotfiles/tests/test-wsl-ci.sh; then
+  echo "PASS: wsl-ci tests"
+else
+  echo "FAIL: wsl-ci tests"
+  failed_steps+=("wsl-ci tests")
+fi
+echo
+
 echo "=== 2.5 query tests (test-queries)"
 qt_out=$(bash scripts/queries/tests/test-queries.sh 2>&1)
 qt_rc=$?

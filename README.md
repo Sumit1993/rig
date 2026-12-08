@@ -17,6 +17,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/council` | "council": GPT Sol and a fresh Opus judge in parallel rounds, Gemini as an unscored jester; verdicts land in the PR body |
 | `skills/babysit-pr` | A PR after it is raised: reviews (CodeRabbit, Claude lane), reading and answering findings, resolving, merging |
 | `skills/adversary` | The adversary seat challenges ideas, plans, specs, approaches and decisions before they are built; Sol, or a fresh Opus when Sol is unreachable; evidence-backed objections survive rebuttal rounds |
+| `skills/work` | Before a feature or an issue: research once and record the decision, the re-explore check before patching, the repo's scale doc, Done when, local first, the frontend gate |
 | `skills/why-first` | Doing something new that may have a standard: research why it exists (forces with sources), then what, reception, implications; no reference persona |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
@@ -80,6 +81,10 @@ Run `install.sh` from Git Bash, the shell Claude Code on Windows runs hooks in. 
 - python.org's installer ships no `python3.exe`, and the `python3` in `WindowsApps` is a Store alias stub. The shim is `~/.local/bin/python3`, the same two lines with `python.exe`, or turn the alias off under App execution aliases.
 
 `.gitattributes` keeps the checkout LF regardless of `core.autocrlf`; on a clone made before it existed, run `git config core.filemode false` to drop the mode-only diffs NTFS reports.
+
+### Local CI distro
+
+`dotfiles/local-ci/wsl-ci.sh setup` builds a WSL distro that runs Linux CI jobs under act (Ubuntu 24.04, user `lane`, Node 24, pnpm through corepack, docker CLI, act pinned and checksum-verified); running it again reprovisions in place. `clean <lane>` deletes a lane's clone and prunes stopped containers; `teardown --yes` unregisters the distro. `--distro` or `RIG_CI_DISTRO` names it, `RIG_CI_LANES_DIR` the clone folder. Docker comes from Rancher Desktop: enable the distro under Preferences > WSL > Integrations. `dotfiles/tests/test-wsl-ci.sh` covers the script against a stubbed `wsl.exe`.
 
 ## Vendored skills and their updates
 
