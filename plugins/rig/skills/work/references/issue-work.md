@@ -15,7 +15,7 @@ Before patching, ask whether a better way exists: a library, a tool, or a replac
 5. **Changed premise.** A recorded decision's premise no longer holds: a dropped compatibility promise, a new scale, a retired dependency. Its `Revisit when` fires (`feature-start.md`).
 6. **Patching costs more.** The patch costs more than adopting the better option.
 
-A red round is one PR head on which a required job failed, counting a failure seen before a cancel; reruns on that head are the same round, and the organizer counts them. Before the next push that runs CI, the PR records each failed job's link and its local reproduction or disposition, naming failures the base shows too and checks only hosted CI can prove.
+A red round is one PR head on which a gating job failed (the required checks, or every job its CI runs when none are required), counting a failure seen before a cancel; reruns on that head are the same round, and the organizer counts them. Before the next push that runs CI, the PR records each failed job's link and its local reproduction or disposition, naming failures the base shows too and checks only hosted CI can prove.
 
 When one fires, run `why-first` on the surface and record the result like a feature decision (`feature-start.md` §2). When none fires, fix it and move on; the check is not research on every bug.
 

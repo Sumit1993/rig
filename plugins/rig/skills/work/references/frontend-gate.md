@@ -33,13 +33,16 @@ The PR body has a "Frontend gate" section with one entry per matched row and per
 
 - the head SHA it ran on and the surface or state it covered;
 - its outcome: completed, inapplicable (with the reason) or blocked (by what);
-- one checkable artifact: a command with its output, a screenshot path, the critique snapshot or the review's record;
+- one checkable artifact showing the skill's own finished output: `audit`'s scores on every dimension, `critique`'s report, `break-ui`'s list of what broke, the review's record. A detector run alone completes no row. One report or matrix may cover several entries when it shows their full scope;
+- for a shared token, component or API, every screen it reaches;
 - every open material finding and what was done about it.
 
 A commit after that SHA that changes a reviewed surface reopens that entry. The gate fails on any of these:
 
 - a matched row with no entry;
-- a completed entry with no artifact;
+- a completed entry whose artifact isn't the skill's finished output;
+- a shared change missing a screen it reaches;
+- a blocked review pass, which keeps the PR in draft and goes to the operator;
 - a verdict on an older UI.
 
 The organizer checks the section when the PR leaves draft and again before merge.
