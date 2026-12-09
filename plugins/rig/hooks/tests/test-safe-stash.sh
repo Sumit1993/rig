@@ -13,12 +13,13 @@ for d in /usr/local/bin /usr/bin /bin; do
   for f in "$d"/*; do
     n=${f##*/}
     case $n in mage|mage.*|jq|jq.*|*.dll) continue ;; esac
-    shim "$f" "$test_bin"
+    shim_dir "$test_bin" "$f"
     case $n in perl|perl.*|perl5*) continue ;; esac
-    shim "$f" "$noperl_bin"
+    shim_dir "$noperl_bin" "$f"
   done
 done
-shim "$(command -v jq)" "$test_bin"; shim "$(command -v jq)" "$noperl_bin"
+shim_dir "$test_bin" "$(command -v jq)"; shim_dir "$noperl_bin" "$(command -v jq)"
+require_shims "$test_bin" bash jq grep sed perl; require_shims "$noperl_bin" bash jq grep sed
 run_hook() { HOME="$test_home" PATH="${HOOK_PATH:-$test_bin}" bash "$HOOK"; }
 
 check() { # name expected_rc json [expected_stderr_lines]

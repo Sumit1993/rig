@@ -15,7 +15,7 @@ fail() { echo "FAIL: $1"; fails=$((fails + 1)); }
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 # mage stays off PATH; jq stays on it, wherever it lives (Git Bash keeps jq.exe outside /usr/bin).
-mkdir -p "$TMP/nomage"; shim "$(command -v jq)" "$TMP/nomage"; NOMAGE_PATH="$TMP/nomage:/usr/bin:/bin"
+mkdir -p "$TMP/nomage"; shim_dir "$TMP/nomage" "$(command -v jq)"; require_shims "$TMP/nomage" jq; NOMAGE_PATH="$TMP/nomage:/usr/bin:/bin"
 
 # 1. report_guard returns 0 when mage is absent from PATH
 rc=0
