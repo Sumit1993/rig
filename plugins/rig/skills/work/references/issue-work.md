@@ -8,7 +8,7 @@ Before code, the PR body states the root cause and the four levels: the patch, t
 
 Before patching, ask whether a better way exists: a library, a tool, or a replacement for the code in question. The check fires when any of these holds:
 
-1. **Repeat failure.** This surface or class failed before, or this is its third fix. Findings that keep returning on the same thing get the class fix in the first round.
+1. **Repeat failure.** This surface or class failed before, this is its third fix, or the PR's CI went red a second time. Findings that keep returning on the same thing get the class fix in the first round.
 2. **Workaround core.** The fix comes down to a timeout, retry, sleep, skip or allowlist. It also gets a second opinion on the approach before the build (the adversary seat, or the planner seat when the adversary is out).
 3. **Slow loop.** CI, or any slow outside system, is the feedback loop. Research the tooling that brings the loop local before the next attempt.
 4. **Handwritten generic code.** The code being patched solves a problem a maintained library already solves.
@@ -20,5 +20,5 @@ When one fires, run `why-first` on the surface and record the result like a feat
 ## 3. Rules that hold on every fix
 
 - No quarantine, ever: a failing or flaky test gets its root cause fixed, and a rerun to green is not a pass.
-- Enumerate the negative paths: failure, empty, timeout, revoked, removed upstream, deprecated. A sync with an outside list handles removals, not only additions. Each path gets a test.
+- Enumerate the negative paths: failure, empty, timeout, revoked, removed upstream, deprecated. A failed read that decides a limit, a filter or a check never falls back to the permissive answer. A sync with an outside list handles removals, not only additions. Each path gets a test.
 - A dependency bump that breaks something moves forward: lift the cap and fix what breaks; never hold the dependency at the old version.
