@@ -2,7 +2,7 @@
 # Regression suite for no-thread-resolve.sh (PreToolUse Bash).
 # Blocks gh api calls executing resolveReviewThread; allows read queries, other mutations, and near misses.
 set -u
-. "$(dirname "$0")/link-or-copy.sh"
+. "$(dirname "$0")/shim.sh"
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/no-thread-resolve.sh"
 fails=0
 test_home=$(mktemp -d); test_bin=$(mktemp -d); noperl_bin=$(mktemp -d)
@@ -11,13 +11,13 @@ trap 'rm -rf "$test_home" "$test_bin" "$noperl_bin"' EXIT
 for d in /usr/local/bin /usr/bin /bin; do
   for f in "$d"/*; do
     n=${f##*/}
-    case $n in mage|mage.*|jq|jq.*) continue ;; esac
-    [ -e "$test_bin/$n" ] || link_or_copy "$f" "$test_bin/$n"
+    case $n in mage|mage.*|jq|jq.*|*.dll) continue ;; esac
+    shim "$f" "$test_bin"
     case $n in perl|perl.*|perl5*) continue ;; esac
-    [ -e "$noperl_bin/$n" ] || link_or_copy "$f" "$noperl_bin/$n"
+    shim "$f" "$noperl_bin"
   done
 done
-link_or_copy "$(command -v jq)" "$test_bin/jq"; link_or_copy "$(command -v jq)" "$noperl_bin/jq"
+shim "$(command -v jq)" "$test_bin"; shim "$(command -v jq)" "$noperl_bin"
 run_hook() { HOME="$test_home" PATH="${HOOK_PATH:-$test_bin}" bash "$HOOK"; }
 
 check() { # name expected_rc json [expected_stderr_lines]
