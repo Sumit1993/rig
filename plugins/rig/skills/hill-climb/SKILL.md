@@ -63,4 +63,4 @@ The default merge is the median of the judges, plus a fix-list entry for each fl
 - Run screenshots against a production build; the dev server crashes under them.
 - Tools listen on loopback by default.
 
-**Adapting to a product:** the bar shape, the judges, climb mode and requirements-as-data are generic. The categories, reference apps, simulators and registry kinds belong to the product. A product with a UI takes its categories from the rows of `work`'s frontend gate reference, plus slip-proofing, and its judges load the same skills and standard.
+**Adapting to a product:** the bar shape, the judges, climb mode and requirements-as-data are generic. The categories, reference apps, simulators and registry kinds belong to the product. A product with a UI keeps its surveyed categories; for each, the matching rows of `work`'s frontend gate reference pick the review guidance its judges read, and slip-proofing is a criterion in every category. Judges load review guidance only, never a skill that writes code.

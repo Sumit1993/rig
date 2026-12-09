@@ -17,7 +17,7 @@ Agents default to patching the instance in front of them. That is how a codebase
 | Fixing an issue, a bug, a red check or a review finding | `references/issue-work.md` | Solo: no subagents and no tester seat; write your own tests, each failing first |
 | Choosing a library, a design or a quality bar in any case | `references/scale-and-standards.md` | As the case above |
 
-A lane brief names the case, and the lane reads that reference before any code. Judging seats (the adversary, the planner) are open to every case; they judge, they do not build. A fix whose re-explore check ends in adopting or replacing becomes the feature case, and the lane's report says so.
+A lane brief names the case, and the lane reads that reference before any code. In every case, a failed read that decides a limit, a filter or a check fails closed, never to the permissive answer, and its test tells an unset value apart from a read error. Judging seats (the adversary, the planner) are open to every case; they judge, they do not build. A fix whose re-explore check ends in adopting or replacing becomes the feature case, and the lane's report says so.
 
 ## 2. Done when
 
@@ -29,7 +29,7 @@ CI is the final proof, never the loop.
 
 - Before any push that runs CI, run the touched unit and integration tests and the affected end-to-end shard locally: Windows natively, Linux CI jobs under act in a dedicated WSL distro (rig's `dotfiles/local-ci/wsl-ci.sh` builds and cleans it), from a clone on the distro's own filesystem. macOS stays CI-only.
 - A red CI leg is reproduced locally first, only that spec, repeated under load, and fixed there; `diagnosing-bugs` builds that loop where it is installed. Never push to see whether it passes.
-- A PR's second red round fires the re-explore check (`references/issue-work.md` §2): every failure that round showed is fixed, each at its class, before the next push; never one failure per push.
+- A PR's second red round, counted as `references/issue-work.md` §2 says, fires the re-explore check: every failure that round showed gets its reproduction or disposition before the next push, never one failure per push.
 - act reproduces; it does not prove. It ignores concurrency, timeouts and OIDC, so the hosted run stays the PR's proof.
 - Interim pushes carry `[skip ci]`; one full CI run at the end, waited on in the background.
 - Heavy local end-to-end runs go one lane at a time per machine. On settle, prune stopped containers and delete the lane's clone.

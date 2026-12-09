@@ -1,31 +1,45 @@
-# The frontend gate: route by what the change touches
+# The frontend gate: route by what the change affects
 
 A frontend change loads the skills its rows name, not one fixed list. Each skill holds its own detail, so this file only routes. Load each as a skill, since reading its files skips its workflows; a skill only the user can invoke is read from its folder instead.
 
 ## 1. Routing
 
-| The change touches | The author loads |
-| --- | --- |
-| Any screen | impeccable `clarify`, then `polish`; `web-design-guidelines` on the changed files; `slip-proofing.md` |
-| App UI (tools, dashboards, settings) | `interface-design` |
-| Errors, forms, loading, offline or permission states | impeccable `harden` |
-| Lists, cards, tables or user data | `break-ui` with worst-case data |
-| Motion, new or changed | `review-animations` and `animation-performance`; new motion also `animate`, several moving parts `choreograph` |
-| Drag, swipe, sheets or gestures | `gestures` and `apple-design` |
-| A phone layout or a paired device | `mobile-native` |
-| Toasts | `ask-sonner` |
-| React Native or Expo | `animate-expo` |
+A row matches on what the change affects: the surfaces it renders, the platform, the library and the behaviour, not the files it edits or the PR's title. A shared token, component or API reaches every screen that renders it. Copy alone matches only the first row.
 
-The author runs its rows before the repo's UI check. A row matches on what the diff touches, not on the PR's title. The repo's own design rules (a `DESIGN.md`, a project skill) are each skill's input, never a reason to skip its row.
+| The change affects | The author loads |
+| --- | --- |
+| Any rendered screen, web or native | impeccable `clarify` on its copy; `slip-proofing.md` |
+| A screen's look or behaviour, beyond copy | impeccable `audit`, every dimension (its native variant on native), then `polish` |
+| A new web component or control | `web-design-guidelines` |
+| App UI: tools, dashboards, settings | `interface-design` |
+| Errors, forms, loading, offline or permission states | impeccable `harden` |
+| How data renders: lists, cards, tables, names, counts | `break-ui`, on the repo's existing fixtures or harness, adding no toggle |
+| Web motion, new or changed | `review-animations` and `animation-performance`; new motion also `animate`, several moving parts `choreograph` |
+| Web drag, swipe, sheets or gestures | `gestures` and `apple-design` |
+| Native motion, gestures or sheets (React Native, Expo) | `animate-expo` |
+| A web app on a phone, or a paired device | `mobile-native` |
+| Toasts built on Sonner | `ask-sonner` |
+
+The author runs its rows before the repo's UI check. The repo's own design rules (a `DESIGN.md`, a project skill) are each skill's input, never a reason to skip its row.
 
 ## 2. Review, before the PR leaves draft
 
-1. **Design review.** Opus at `high`, a fresh context that did not write the change. It runs impeccable `critique` on the changed screens, which includes the detector, and judges with `apple-design` and `emil-design-eng` as lenses and `slip-proofing.md` as a standard. Its input is screenshots at each size and theme, plus the empty, error and loading states.
-2. **UX adversary.** Sol at `high`, loading `adversary`, on the flow; it judges against `slip-proofing.md` too.
-3. Up to 3 rounds, until neither holds a material objection.
+1. **Design review.** Opus at `high`, a fresh context that did not write the change. It runs impeccable `critique` by critique's own method for the platform and the harness, including its declared degraded mode, against a runnable build where one exists. Its input also includes screenshots at each size and theme, plus the empty, error and loading states. It judges with `apple-design` and `emil-design-eng` as lenses and `slip-proofing.md` as the standard. Where Opus can't be reached, the nearest tier runs, and the record names it.
+2. **UX adversary.** The `adversary` seat on the flow, judging against `slip-proofing.md`; its fallback and round budget are `adversary`'s.
 
-A seat the route cannot reach runs on the nearest tier, and the PR names the model that ran; a substitute is never reported as the seat.
+## 3. The record
 
-## 3. The PR body
+The PR body has a "Frontend gate" section with one entry per matched row and per review pass. Each entry gives:
 
-A "Frontend gate" section, one line per row matched and per skill loaded: the skill, its one material finding and what was done, or "none". Then each review round's verdict, with the model and effort that gave it. A matched row with no line, or a skill named without a finding or "none", fails the gate; the organizer checks the section against the diff before review.
+- the head SHA it ran on and the surface or state it covered;
+- its outcome: completed, inapplicable (with the reason) or blocked (by what);
+- one checkable artifact: a command with its output, a screenshot path, the critique snapshot or the review's record;
+- every open material finding and what was done about it.
+
+A commit after that SHA that changes a reviewed surface reopens that entry. The gate fails on any of these:
+
+- a matched row with no entry;
+- a completed entry with no artifact;
+- a verdict on an older UI.
+
+The organizer checks the section when the PR leaves draft and again before merge.
