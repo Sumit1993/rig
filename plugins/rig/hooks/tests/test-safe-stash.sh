@@ -3,6 +3,7 @@
 # Blocks bare git stash, unnamed git stash push, and git stash pop.
 # Allows named git stash push (-m/--message), git stash apply, and other safe subcommands.
 set -u
+. "$(dirname "$0")/shim.sh"
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/safe-stash.sh"
 fails=0
 test_home=$(mktemp -d); test_bin=$(mktemp -d); noperl_bin=$(mktemp -d)
@@ -11,13 +12,14 @@ trap 'rm -rf "$test_home" "$test_bin" "$noperl_bin"' EXIT
 for d in /usr/local/bin /usr/bin /bin; do
   for f in "$d"/*; do
     n=${f##*/}
-    case $n in mage|mage.*|jq|jq.*) continue ;; esac
-    [ -e "$test_bin/$n" ] || ln -s "$f" "$test_bin/$n" 2>/dev/null
+    case $n in mage|mage.*|jq|jq.*|*.dll) continue ;; esac
+    shim_dir "$test_bin" "$f"
     case $n in perl|perl.*|perl5*) continue ;; esac
-    [ -e "$noperl_bin/$n" ] || ln -s "$f" "$noperl_bin/$n" 2>/dev/null
+    shim_dir "$noperl_bin" "$f"
   done
 done
-ln -s "$(command -v jq)" "$test_bin/jq"; ln -s "$(command -v jq)" "$noperl_bin/jq"
+shim_dir "$test_bin" "$(command -v jq)"; shim_dir "$noperl_bin" "$(command -v jq)"
+require_shims "$test_bin" bash jq grep sed perl; require_shims "$noperl_bin" bash jq grep sed
 run_hook() { HOME="$test_home" PATH="${HOOK_PATH:-$test_bin}" bash "$HOOK"; }
 
 check() { # name expected_rc json [expected_stderr_lines]

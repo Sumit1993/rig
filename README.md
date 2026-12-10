@@ -15,7 +15,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/council` | "council": GPT Sol and a fresh Opus judge in parallel rounds, Gemini as an unscored jester; verdicts land in the PR body |
 | `skills/babysit-pr` | A PR after it is raised: reviews (CodeRabbit, Claude lane), reading and answering findings, resolving, merging |
 | `skills/adversary` | The adversary seat challenges ideas, plans, specs, approaches and decisions before they are built; Sol, or a fresh Opus when Sol is unreachable; evidence-backed objections survive rebuttal rounds |
-| `skills/work` | Before a feature or an issue: research once and record the decision, the re-explore check before patching, the repo's scale doc, Done when, local first, the frontend gate |
+| `skills/work` | Before a feature or an issue: research once and record the decision, the re-explore check before patching, the repo's scale doc, Done when, local first, the frontend gate routed by what a change touches, slip-proofing |
 | `skills/why-first` | Doing something new that may have a standard: research why it exists (forces with sources), then what, reception, implications; no reference persona |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
