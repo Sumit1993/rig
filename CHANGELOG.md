@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.26.0](https://github.com/Sumit1993/rig/compare/rig-v0.25.1...rig-v0.26.0) (2026-12-10)
+
+
+### Features
+
+* **work:** route the frontend gate by what a change touches, add slip-proofing, stop CI as the loop ([5e8a7fd](https://github.com/Sumit1993/rig/commit/5e8a7fda7014117c9e885ca9769d6278649e8406))
+* **work:** route the frontend gate by what a change touches, add slip-proofing, stop CI as the loop ([0d6ea29](https://github.com/Sumit1993/rig/commit/0d6ea291fb8dd483e7df6095d82fb3c1474a2ebb))
+
+
+### Bug Fixes
+
+* answer the final Sol round on the frontend gate and the hook shims ([2386604](https://github.com/Sumit1993/rig/commit/2386604e4cba83c8b238e54bbef381051369d453))
+* **hooks:** the hook suites' private PATH holds exec shims, not copied binaries ([1e82455](https://github.com/Sumit1993/rig/commit/1e82455561ac84b2930c985bd37cacc54e16392c))
+* **work:** §4 is a pointer only; a completed gate entry shows the skill's finished output; red rounds count gating jobs when none are required ([c2eb0fd](https://github.com/Sumit1993/rig/commit/c2eb0fda9e6d106ec565ba5a0cada4acd677c98d))
+* **work:** answer the adversary on the frontend gate; hook suites survive native-only symlinks ([a628002](https://github.com/Sumit1993/rig/commit/a628002471e705f2c5ab78225a1e41b4dc1af86b))
+
 ## [0.25.1](https://github.com/Sumit1993/rig/compare/rig-v0.25.0...rig-v0.25.1) (2026-12-08)
 
 
