@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.1](https://github.com/Sumit1993/rig/compare/rig-v0.26.0...rig-v0.26.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **stance:** drop 'state its effect plainly' from the product stance ([#250](https://github.com/Sumit1993/rig/issues/250)) ([a07d801](https://github.com/Sumit1993/rig/commit/a07d8017b46336ba815e28dc04b0a9d1545e102a))
+
 ## [0.26.0](https://github.com/Sumit1993/rig/compare/rig-v0.25.1...rig-v0.26.0) (2026-12-10)
 
 
