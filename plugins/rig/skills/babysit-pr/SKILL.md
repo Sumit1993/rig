@@ -22,9 +22,9 @@ Get the complete work into the PR, also while it is under review; only a push ot
 
 ## Waiting
 
-Only the organizer watches PRs: every ready PR in every repo, from the moment it is ready. A lane never watches its PR. It handles what is already there, waits on CI with `gh pr checks <n> --required --watch` inside its turn, and reports one line, `PR #n ready to merge at <sha>`; later red checks and findings come back to it from the organizer, which merges through the gate without re-reading it. An event never wakes a thread idle past its one-hour prompt cache; that work goes to a fresh thread given the PR number. Without an organizer, a review that lands later is picked up at the next session start (`compass` Step 0). Never poll with model turns, never wait on `mergeStateStatus`, and say nothing when an event needs no action.
+One thread watches a PR: the one that owns it, from the moment it is ready until it merges. It arms the watch, ends its turn, and handles its own red checks and review findings, open threads before CI. Where no PR event can wake it, it waits on CI inside its turn with `gh pr checks <n> --required --watch`. It writes to the organizer when the PR is ready, `PR #n ready at <sha>`, and when it needs a decision it cannot make; never to report progress, CI or a push. The organizer watches a PR only while another thread waits for it to merge. A PR with no live owner goes to a fresh thread given its number. Without an organizer, a review that lands later is picked up at the next session start (`compass` Step 0). Never poll with model turns, never wait on `mergeStateStatus`, and say nothing when an event needs no action.
 
-On every wake, quiet ones included, the organizer sweeps all open PRs before launching work: add any missing watch, explain or rerun each red check, request the reviews that are due, route findings, merge through the gate. Before ending a turn it checks that no ready PR is green, quiet for 15 minutes and still owed a review.
+The organizer sweeps all open PRs in one pass on its scheduled wake, before launching work: request the reviews that are due, merge through the gate, and find a new owner for a PR that has none. It reads a lane's thread only when its PR has not moved for two sweeps, and answers a lane only when it asked something.
 
 ## Reviews
 

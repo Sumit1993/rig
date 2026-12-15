@@ -13,7 +13,7 @@ One seat holds the goal across every wake-up. Every other seat is disposable. As
 
 ### Arm the wake-up
 
-Nothing is dispatched until both exist. With nothing to wake the seat the run is one turn long. Where an interactive organizer holds the run it is its own wake-up: it keeps a live watch on every ready PR and sweeps on every wake (`babysit-pr` §Waiting), with no scheduled tick. Elsewhere an overnight run arms a recurring scheduled task, hourly, each run a fresh session told to read the plan file and act on everything due since the last tick.
+Nothing is dispatched until both exist. With nothing to wake the seat the run is one turn long. An interactive organizer arms a recurring sweep of its own thread; an overnight run arms a recurring scheduled task, hourly, each run a fresh session told to read the plan file and act on everything due since the last tick. Each PR is watched by the thread that owns it (`babysit-pr` §Waiting).
 
 1. List the scheduled tasks after, to confirm.
 2. Ticks never stack, and a tick must be safe to run late or twice: it checks live state.
@@ -39,7 +39,7 @@ Every brief tells the lane to load `work`, names its case and carries a numbered
 
 Lane threads, from the organizer's side:
 
-- A lane idle past its one-hour prompt cache is never resumed in its thread: launch a fresh one with a resume brief (branch, PR, what is left) and settle the old one. Under an hour, message the thread.
+- A lane idle past its one-hour prompt cache takes only its own PR's events in its thread. For anything else: launch a fresh one with a resume brief (branch, PR, what is left) and settle the old one. Under an hour, message the thread.
 - A lane that stopped on a provider error gets "continue" after 10 minutes, and again every 10 minutes; past an hour idle, the rule above.
 - Launch lanes one at a time, each running before the next.
 
