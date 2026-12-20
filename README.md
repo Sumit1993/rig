@@ -108,6 +108,10 @@ For a family of related external skills, use one entry under `groups` in the sam
 
 To add a group, create `dotfiles/groups/<group>.md` with matching frontmatter and link each guide by task. Give each member a repo, commit and folder path, or use `SKILL.md` for a self-contained file at the repository root. Keep member names out of the standalone list and move any previous standalone copies outside discovery after verifying the group. Run `bash dotfiles/install-external-skills.sh` and then repeat with `--check`. Group checks cover the router, pins and file contents. A failed build leaves the installed group intact.
 
+To retire a group or roll back to an older installer, move both group folders out of discovery first. For example, move `~/.agents/skills/home-design` and `~/.claude/skills/home-design` into separate backup folders outside the skill roots. Remove the manifest entry and router together or revert the change. Check both roots directly. An unlisted group is unmanaged and can still be discovered even if `--check` passes.
+
+If an install is interrupted, confirm no installer is running before removing a stale `.rig-lock-<name>` directory in the affected root. Check `.rig-stage.*/old` for a displaced managed copy and `~/.local/share/rig/external-backups/` for a displaced personal copy. Restore a missing destination before retrying.
+
 Rule of thumb: if upstream ships a plugin, subscribe to it. Vendor a skill only when you patch it, and say so in the table. pstack is the exception: subscribing pulls 44 skills, about 20 of them one-idea `principle-*` files restating `AGENTS.md`, so one skill and one agent are vendored and patched.
 
 Run `plugins/rig/scripts/ai-context-sweep.sh` (`--delete`) to list or prune `~/ai-context` candidates whose issues have closed.

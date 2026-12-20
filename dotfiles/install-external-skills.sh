@@ -33,8 +33,11 @@ fetch() { # <repo> <commit> -> cache dir; a blobless clone, so archive fetches o
 }
 
 backup() { # move aside, never delete
-  local dest="$DATA/external-backups/$(basename "$1")-$(date +%s)"
-  mkdir -p "$DATA/external-backups"; mv "$1" "$dest"; echo "  moved $1 to $dest"
+  local folder
+  mkdir -p "$DATA/external-backups" || return 1
+  folder=$(mktemp -d "$DATA/external-backups/$(basename "$1").XXXXXX") || return 1
+  mv "$1" "$folder/" || return 1
+  echo "$folder/$(basename "$1")"
 }
 
 groups() { jq -r '.groups // {} | keys[]' "$MANIFEST"; }
@@ -42,8 +45,17 @@ members() { jq -cS --arg g "$1" '.groups[$g].members' "$MANIFEST"; }
 router() { echo "$(dirname "$MANIFEST")/groups/$1.md"; }
 digest() ( # names and contents of every file but the stamp; git hashes, as macOS may lack sha256sum
   cd "$1" || exit 1
-  list=$(find . -type f ! -path "./$STAMP" | LC_ALL=C sort)
-  { echo "$list"; git hash-object --no-filters --stdin-paths <<<"$list"; } | git hash-object --stdin
+  list=$(find . -type f ! -path "./$STAMP" | LC_ALL=C sort) || exit 1
+  files=()
+  while IFS= read -r file; do files+=("$file"); done <<<"$list"
+  {
+    echo "$list"
+    git hash-object --no-filters -- "${files[@]}" || exit 1
+    find . -type l ! -path "./$STAMP" | LC_ALL=C sort | while IFS= read -r link; do
+      printf 'link\0%s\0' "$link"
+      readlink "$link" || exit 1
+    done
+  } | git hash-object --stdin
 )
 
 group_drift() { # <group> <dir> -> one line per difference from the manifest, the router or the installed files
@@ -56,7 +68,9 @@ group_drift() { # <group> <dir> -> one line per difference from the manifest, th
 }
 
 build_group() { # <group> <work dir> -> <work dir>/<group>, validated; explicit returns, as callers' || turns off set -e
-  local g=$1 work=$2 out="$2/$1" m repo commit path cache dir nested
+  local g=$1 work=$2 out="$2/$1" m repo commit path cache dir nested pins entries hash
+  pins=$(members "$g") || return 1
+  entries=$(jq -er 'to_entries[] | [.key, .value.repo, .value.commit, .value.path] | @tsv' <<<"$pins") || return 1
   mkdir -p "$out/references" || return 1
   cp "$(router "$g")" "$out/SKILL.md" || return 1
   while IFS=$'\t' read -r m repo commit path; do
@@ -71,25 +85,36 @@ build_group() { # <group> <work dir> -> <work dir>/<group>, validated; explicit 
     rig_skill_guard "$dir" || return 1
     [ ! -e "$dir/guide.md" ] || { echo "  ERROR: $m already ships a guide.md" >&2; return 1; }
     mv "$dir/SKILL.md" "$dir/guide.md" && mv "$dir" "$out/references/$m" || return 1
-  done < <(members "$g" | jq -r 'to_entries[] | [.key, .value.repo, .value.commit, .value.path] | @tsv')
+  done <<<"$entries"
   nested=$(find "$out" -mindepth 2 -iname SKILL.md)
   [ -z "$nested" ] || { echo "  ERROR: nested SKILL.md: $nested" >&2; return 1; }
   rig_skill_guard "$out" || return 1
-  jq -n --argjson m "$(members "$g")" --arg d "$(digest "$out")" '{members: $m, digest: $d}' > "$out/$STAMP"
+  hash=$(digest "$out") || return 1
+  jq -n --argjson m "$pins" --arg d "$hash" '{members: $m, digest: $d}' > "$out/$STAMP"
 }
 
-swap_in() { # <built dir> <root>: the previous copy returns if the new one cannot be moved in
-  local name stage="$2/.rig-stage" dest
-  name=$(basename "$1"); dest="$2/$name"
-  rm -rf "$stage"; mkdir -p "$stage/new" "$stage/old" && cp -R "$1" "$stage/new/" || return 1
-  if [ -e "$dest" ]; then mv "$dest" "$stage/old/" || return 1; fi
-  if ! mv "$stage/new/$name" "$dest"; then
-    [ ! -e "$stage/old/$name" ] || mv "$stage/old/$name" "$dest"
-    return 1
+swap_in() ( # <built dir> <root>. Only this run may clean its stage.
+  local name stage dest lock old=""
+  name=$(basename "$1"); dest="$2/$name"; lock="$2/.rig-lock-$name"
+  mkdir -p "$2" && mkdir "$lock" || return 1
+  trap 'rmdir "$lock"' EXIT
+  stage=$(mktemp -d "$2/.rig-stage.XXXXXX") || return 1
+  if ! cp -RP "$1" "$stage/new"; then rm -rf "$stage"; return 1; fi
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    if [ -f "$dest/$STAMP" ]; then
+      old="$stage/old"
+      mv "$dest" "$old" || { rm -rf "$stage"; return 1; }
+    else
+      old=$(backup "$dest") || { rm -rf "$stage"; return 1; }
+      echo "  moved $dest to $old"
+    fi
   fi
-  if [ -e "$stage/old/$name" ] && [ ! -f "$stage/old/$name/$STAMP" ]; then backup "$stage/old/$name" || return 1; fi
-  rm -rf "$stage"
-}
+  if mv "$stage/new" "$dest"; then rm -rf "$stage"; return 0; fi
+  if [ -n "$old" ] && ! mv "$old" "$dest"; then
+    echo "  ERROR: recover $dest from $old" >&2; return 1
+  fi
+  rm -rf "$stage"; return 1
+)
 
 install_groups() {
   local g key root work failed=0
@@ -99,7 +124,7 @@ install_groups() {
       root=$(root_of "$key"); echo "→ $g (group) into $root"
       if [ -z "$(group_drift "$g" "$root/$g")" ]; then echo "  current"; continue; fi
       if [ -z "$work" ]; then
-        work=$(mktemp -d)
+        work=$(mktemp -d) || return 1
         build_group "$g" "$work" || { echo "  ERROR: group $g failed to build; the installed copies are unchanged" >&2; failed=1; break; }
       fi
       if swap_in "$work/$g" "$root"; then echo "  installed"; else echo "  ERROR: cannot install $g into $root" >&2; failed=1; fi
@@ -110,26 +135,28 @@ install_groups() {
 }
 
 install_all() {
-  local s key path root dest repo commit cache stage tmp old failed=0
+  local s key path root dest repo commit cache stage tmp tree old failed=0
   for s in $(skills); do
     repo=$(field "$s" repo); commit=$(field "$s" commit)
     cache=$(fetch "$repo" "$commit") || { echo "  ERROR: cannot fetch $repo@$commit" >&2; failed=1; continue; }
     while IFS=$'\t' read -r key path; do
-      root=$(root_of "$key"); dest="$root/$s"; stage="$root/.rig-stage/$s"
+      root=$(root_of "$key"); dest="$root/$s"
       echo "→ $s ($repo@${commit:0:12}) into $root"
       if [ "$(stamped "$dest")" = "$commit" ] && rig_skill_guard "$dest" 2>/dev/null; then
         echo "  current"
       else
-        tmp=$(mktemp -d); rm -rf "$root/.rig-stage"; mkdir -p "$root/.rig-stage"
-        git -C "$cache" archive --format=tar "$commit" "$path" | tar -x -C "$tmp"
-        if [ "$path" = . ]; then mv "$tmp" "$stage"; else [ -d "$tmp/$path" ] && mv "$tmp/$path" "$stage"; rm -rf "$tmp"; fi
-        if [ ! -d "$stage" ] || ! rig_skill_guard "$stage"; then
-          rm -rf "$root/.rig-stage"; echo "  ERROR: $s at ${commit:0:12} fails the skill guard; the installed copy is unchanged" >&2
+        tmp=$(mktemp -d); stage="$tmp/$s"; mkdir "$stage"
+        if [ "$path" = . ]; then tree=$commit; else tree="$commit:$path"; fi
+        if ! git -C "$cache" archive --format=tar "$tree" | tar -x -C "$stage" || ! rig_skill_guard "$stage"; then
+          rm -rf "$tmp"; echo "  ERROR: $s at ${commit:0:12} fails the skill guard; the installed copy is unchanged" >&2
           failed=1; continue
         fi
         jq -n --arg r "$repo" --arg c "$commit" --arg p "$path" '{repo: $r, commit: $c, path: $p}' > "$stage/$STAMP"
-        if [ -d "$dest" ] && [ ! -f "$dest/$STAMP" ]; then backup "$dest"; else rm -rf "$dest"; fi
-        mv "$stage" "$dest"; rm -rf "$root/.rig-stage"; echo "  installed"
+        if ! swap_in "$stage" "$root"; then
+          rm -rf "$tmp"; echo "  ERROR: cannot install $s into $root" >&2
+          failed=1; continue
+        fi
+        rm -rf "$tmp"; echo "  installed"
       fi
       for old in $(replaces "$s"); do [ -e "$root/$old" ] && backup "$root/$old"; done
     done < <(dests "$s")
