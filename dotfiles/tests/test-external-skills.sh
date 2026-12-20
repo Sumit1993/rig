@@ -159,4 +159,84 @@ check "the unstamped pre-existing dir is backed up, not deleted" '[ -n "$(find "
 check "the unstamped dir is replaced by the stamped install" '[ -f "$SH/.claude/skills/fixture/.rig-skill.json" ] && [ ! -e "$SH/.claude/skills/fixture/hand-made.js" ]'
 inst --check; check "--check is clean after the replace install" '[ $RC -eq 0 ]'
 
+# --- skill groups: "groups" members folded into one routed skill under references/<member>/
+mkgood "$REPO/grouped/fixture"; echo 'support' > "$REPO/grouped/fixture/extra.txt"
+git_ add -A && git_ commit -qm g1 && G1=$(git_ rev-parse HEAD)
+echo 'v2' >> "$REPO/grouped/fixture/reference/clarify.md"; git_ add -A && git_ commit -qm g2 && G2=$(git_ rev-parse HEAD)
+echo '{{model}}' >> "$REPO/grouped/fixture/reference/clarify.md"; git_ add -A && git_ commit -qm g3 && G3=$(git_ rev-parse HEAD)
+
+mkgroup() { # <commit> [repo] [path]: manifest holding one group, plus the router template beside it
+  jq -n --arg c "$1" --arg r "${2:-owner/repo}" --arg p "${3:-grouped/fixture}" \
+    '{skills:{},groups:{"home-design":{members:{fixture:{repo:$r,commit:$c,path:$p}}}}}' > "$M"
+}
+mktpl() { mkdir -p "$E/groups"; printf -- '---\nname: home-design\ndescription: router\n---\nRead [fixture](references/fixture/guide.md).\n' > "$E/groups/home-design.md"; }
+every() { local r; for r in "$SH/.claude/skills" "$SH/.agents/skills"; do R=$r; G=$r/home-design; eval "$1" || return 1; done; } # <expr using $R, $G>
+kept() { before=$(snap "$SH"); inst; after=$(snap "$SH"); }
+
+newenv grp; mkgroup "$G1"; mktpl; inst
+check "group: install exits 0" '[ $RC -eq 0 ]'
+check "group: router is the template, in both roots" 'every "cmp -s \"$E/groups/home-design.md\" \"\$G/SKILL.md\""'
+check "group: member SKILL.md is routed as references/fixture/guide.md" 'every "cmp -s \"$REPO/grouped/fixture/SKILL.md\" \"\$G/references/fixture/guide.md\""'
+check "group: supporting files are preserved" 'every "[ -f \"\$G/references/fixture/reference/clarify.md\" ] && [ -f \"\$G/references/fixture/scripts/run.sh\" ] && [ -f \"\$G/references/fixture/extra.txt\" ]"'
+check "group: one discoverable SKILL.md per root, no standalone member" 'every "[ \"\$(find \"\$R\" -name SKILL.md | wc -l)\" -eq 1 ] && [ -f \"\$G/SKILL.md\" ] && [ ! -e \"\$R/fixture\" ]"'
+inst --check; check "group: --check is clean after install" '[ $RC -eq 0 ] && ! grep -Eq "DRIFT:|WARN:" <<<"$OUT"'
+before=$(snap "$E"); inst; after=$(snap "$E")
+check "group: re-running is idempotent" '[ $RC -eq 0 ] && [ -f "$SH/.claude/skills/home-design/SKILL.md" ] && [ "$before" = "$after" ]'
+
+gdrift() { # <label> <mutate-cmd>: --check reports it read-only, install repairs it
+  eval "$2"; before=$(snap "$E"); inst --check; after=$(snap "$E")
+  check "group DRIFT: $1" '[ $RC -eq 1 ] && grep -q "DRIFT:.*home-design" <<<"$OUT"'
+  check "group: --check changed nothing ($1)" '[ "$before" = "$after" ]'
+  inst; local irc=$RC; inst --check
+  check "group: install repairs it ($1)" '[ $irc -eq 0 ] && [ $RC -eq 0 ] && every "[ -f \"\$G/SKILL.md\" ] && [ -f \"\$G/references/fixture/guide.md\" ]"'
+}
+gdrift "missing from one root" 'rm -rf "$SH/.agents/skills/home-design"'
+gdrift "routed guide deleted" 'rm -f "$SH/.claude/skills/home-design/references/fixture/guide.md"'
+gdrift "member support file deleted after install" 'rm -f "$SH/.agents/skills/home-design/references/fixture/reference/clarify.md"'
+check "group: the deleted support file is restored" 'every "[ -f \"\$G/references/fixture/reference/clarify.md\" ]"'
+gdrift "member commit moved in the manifest" 'mkgroup "$G2"'
+check "group: the upgrade installs the new member content" 'every "grep -q v2 \"\$G/references/fixture/reference/clarify.md\""'
+gdrift "router template edited" 'echo "More routing." >> "$E/groups/home-design.md"'
+check "group: the edited template is installed" 'every "grep -q \"More routing\" \"\$G/SKILL.md\""'
+
+mkgroup "$G3"; kept
+check "group: a member failing the guard exits 1" '[ $RC -eq 1 ] && grep -q "ERROR" <<<"$ERR"'
+check "group: and the previous install is preserved" '[ -f "$SH/.claude/skills/home-design/SKILL.md" ] && [ "$before" = "$after" ]'
+mkgroup "$G2" owner/repo grouped/absent; kept
+check "group: a member path missing upstream exits 1, previous preserved" '[ $RC -eq 1 ] && [ -f "$SH/.claude/skills/home-design/SKILL.md" ] && [ "$before" = "$after" ]'
+mkgroup "$G2"; echo 'See [gone](references/fixture/absent.md).' >> "$E/groups/home-design.md"; kept
+check "group: a router link to missing support exits 1, previous preserved" '[ $RC -eq 1 ] && grep -q "absent.md" <<<"$ERR" && [ -f "$SH/.claude/skills/home-design/SKILL.md" ] && [ "$before" = "$after" ]'
+newenv grpmiss; mkgroup "$G1"; mktpl; echo 'See [gone](references/fixture/absent.md).' >> "$E/groups/home-design.md"; inst
+check "group: missing support on a fresh machine installs nothing" '[ $RC -eq 1 ] && every "[ ! -e \"\$G\" ]"'
+
+FREPO="$T/urlbase/owner/solo"; mkdir -p "$FREPO"; printf -- '---\nname: fixture\ndescription: solo\n---\nNo support files.\n' > "$FREPO/SKILL.md"; echo 'not wanted' > "$FREPO/README.md"
+git -C "$FREPO" init -q 2>/dev/null; git -C "$FREPO" config core.autocrlf false
+git -C "$FREPO" -c user.name=t -c user.email=t@t -c commit.gpgsign=false add -A
+git -C "$FREPO" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm solo; SOLO=$(git -C "$FREPO" rev-parse HEAD)
+newenv grproot; mkgroup "$SOLO" owner/solo SKILL.md; mktpl; inst
+check "group: path \"SKILL.md\" installs exit 0" '[ $RC -eq 0 ]'
+check "group: path \"SKILL.md\" extracts only the repo root file, as guide.md" 'every "[ \"\$(cd \"\$G/references/fixture\" && find . -type f ! -name .rig-skill.json)\" = ./guide.md ] && cmp -s \"$FREPO/SKILL.md\" \"\$G/references/fixture/guide.md\""'
+
+# --- a swap must not lose the old copy or another run's staging
+newenv grpbak; mkgroup "$G1"; mktpl; echo x > "$DD/external-backups"
+every 'mkdir -p "$G" && echo hand > "$G/hand-made.js"'; inst
+check "group: a failed backup exits 1 and the old dir stays installed" '[ $RC -eq 1 ] && every "[ -f \"\$G/hand-made.js\" ]"'
+
+for kind in group skill; do
+  newenv "stage-$kind"; if [ $kind = group ]; then mkgroup "$G1"; mktpl; else mkman "$GOOD"; fi
+  every 'mkdir -p "$R/.rig-stage" && echo other > "$R/.rig-stage/other-run"'; inst
+  check "$kind: install leaves another run's .rig-stage marker" '[ $RC -eq 0 ] && every "[ -f \"\$R/.rig-stage/other-run\" ]"'
+done
+
+if ln -s gerr "$T/probe" 2>/dev/null && [ -L "$T/probe" ]; then
+  mkgood "$REPO/linked/fixture"; ln -s clarify.md "$REPO/linked/fixture/reference/alias.md"
+  git_ add -A && git_ commit -qm linked && LINKED=$(git_ rev-parse HEAD)
+  newenv grplink; mkgroup "$LINKED" owner/repo linked/fixture; mktpl; inst
+  check "group: a member symlink installs as a symlink" '[ $RC -eq 0 ] && every "[ \"\$(readlink \"\$G/references/fixture/reference/alias.md\")\" = clarify.md ]"'
+  gdrift "member symlink retargeted" 'ln -sfn ../scripts/run.sh "$SH/.claude/skills/home-design/references/fixture/reference/alias.md"'
+  check "group: the symlink target is restored" 'every "[ \"\$(readlink \"\$G/references/fixture/reference/alias.md\")\" = clarify.md ]"'
+else
+  echo "SKIP: symlinks unsupported here"
+fi
+
 [ "$fails" -eq 0 ] && echo "all external-skills tests passed"; exit "$fails"

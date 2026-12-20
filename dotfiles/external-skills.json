@@ -1,5 +1,76 @@
 {
   "$comment": "Third-party skills rig installs globally, pinned by commit: path is the skill folder in the repo, copied to ~/.claude/skills (Claude Code) and ~/.agents/skills (Codex, OpenCode, Gemini CLI); dests instead when upstream renders each differently. replaces: old dir names moved to backups. Plugins (mattpocock-skills) stay in settings.fragment.json.",
+  "groups": {
+    "home-design": {
+      "members": {
+        "sculta": {
+          "repo": "wrong-nebula/sculta",
+          "commit": "72f85d57e766fcaab7cf7d23e638c77cd653566a",
+          "path": "SKILL.md"
+        },
+        "jolteon": {
+          "repo": "wrong-nebula/jolteon",
+          "commit": "211fdc43be42782a6597f5432a77b14f6e5b5b29",
+          "path": "SKILL.md"
+        },
+        "threejs-materials": {
+          "repo": "cloudai-x/threejs-skills",
+          "commit": "0e181866f095b5f06d005133876e926515390d95",
+          "path": "skills/threejs-materials"
+        },
+        "threejs-lighting": {
+          "repo": "cloudai-x/threejs-skills",
+          "commit": "0e181866f095b5f06d005133876e926515390d95",
+          "path": "skills/threejs-lighting"
+        },
+        "threejs-textures": {
+          "repo": "cloudai-x/threejs-skills",
+          "commit": "0e181866f095b5f06d005133876e926515390d95",
+          "path": "skills/threejs-textures"
+        },
+        "threejs-interaction": {
+          "repo": "cloudai-x/threejs-skills",
+          "commit": "0e181866f095b5f06d005133876e926515390d95",
+          "path": "skills/threejs-interaction"
+        },
+        "threejs-performance": {
+          "repo": "cloudai-x/threejs-skills",
+          "commit": "0e181866f095b5f06d005133876e926515390d95",
+          "path": "skills/threejs-performance"
+        },
+        "threejs-postprocessing": {
+          "repo": "cloudai-x/threejs-skills",
+          "commit": "0e181866f095b5f06d005133876e926515390d95",
+          "path": "skills/threejs-postprocessing"
+        },
+        "threejs-aaa-graphics-builder": {
+          "repo": "majidmanzarpour/threejs-game-skills",
+          "commit": "def2d5b2525bde4cfc1a4f4be33049f7a09c60c9",
+          "path": "skills/threejs-aaa-graphics-builder"
+        },
+        "threejs-gameplay-systems": {
+          "repo": "majidmanzarpour/threejs-game-skills",
+          "commit": "def2d5b2525bde4cfc1a4f4be33049f7a09c60c9",
+          "path": "skills/threejs-gameplay-systems"
+        },
+        "threejs-debug-profiler": {
+          "repo": "majidmanzarpour/threejs-game-skills",
+          "commit": "def2d5b2525bde4cfc1a4f4be33049f7a09c60c9",
+          "path": "skills/threejs-debug-profiler"
+        },
+        "interior-design-expert": {
+          "repo": "curiositech/some_claude_skills",
+          "commit": "f3688811a5be25896a1522bb3161532728d2db30",
+          "path": ".claude/skills/interior-design-expert"
+        },
+        "pascal-3d": {
+          "repo": "pascalorg/editor",
+          "commit": "85b2edcb6433e8c87f36fac8799a7336854aae6a",
+          "path": "skills/pascal-3d"
+        }
+      }
+    }
+  },
   "skills": {
     "impeccable": {
       "repo": "pbakaus/impeccable",
