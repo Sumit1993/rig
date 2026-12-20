@@ -2,6 +2,8 @@
 # Third-party skills from dotfiles/external-skills.json, copied at their pinned commits into every skill root.
 #   install-external-skills.sh          install or repair; idempotent
 #   install-external-skills.sh --check  read-only: DRIFT for listed skills, WARN for any other broken skill
+# A group is one skill: groups/<group>.md beside the manifest as SKILL.md, each member under references/<member>/
+# with its SKILL.md renamed guide.md, so only the router is discovered.
 # A copy that fails rig_skill_guard is never installed; the previous one stays. Run by install.sh.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -13,7 +15,7 @@ URL_BASE="${RIG_EXTERNAL_URL_BASE:-https://github.com/}"
 STAMP=.rig-skill.json
 
 root_of() { case $1 in claude) echo "$SKILL_HOME/.claude/skills" ;; agents) echo "$SKILL_HOME/.agents/skills" ;; esac; }
-skills() { jq -r '.skills | keys[]' "$MANIFEST"; }
+skills() { jq -r '.skills // {} | keys[]' "$MANIFEST"; }
 field() { jq -r --arg s "$1" --arg f "$2" '.skills[$s][$f] // empty' "$MANIFEST"; }
 # <skill> -> "<root-key>\t<path in repo>" per root; path is shorthand for the same folder in both.
 dests() { jq -r --arg s "$1" '.skills[$s] | (.dests // {claude: .path, agents: .path}) | to_entries[] | "\(.key)\t\(.value)"' "$MANIFEST"; }
@@ -26,13 +28,85 @@ fetch() { # <repo> <commit> -> cache dir; a blobless clone, so archive fetches o
     rm -rf "$cache"; mkdir -p "$(dirname "$cache")"
     git clone -q --filter=blob:none --no-checkout "$URL_BASE$1" "$cache" >&2
   fi
-  git -C "$cache" cat-file -e "$2^{commit}" 2>/dev/null || git -C "$cache" fetch -q --filter=blob:none origin "$2" >&2
+  git -C "$cache" cat-file -e "$2^{commit}" 2>/dev/null || git -C "$cache" fetch -q --filter=blob:none origin "$2" >&2 || return 1
   echo "$cache"
 }
 
 backup() { # move aside, never delete
   local dest="$DATA/external-backups/$(basename "$1")-$(date +%s)"
   mkdir -p "$DATA/external-backups"; mv "$1" "$dest"; echo "  moved $1 to $dest"
+}
+
+groups() { jq -r '.groups // {} | keys[]' "$MANIFEST"; }
+members() { jq -cS --arg g "$1" '.groups[$g].members' "$MANIFEST"; }
+router() { echo "$(dirname "$MANIFEST")/groups/$1.md"; }
+digest() ( # names and contents of every file but the stamp; git hashes, as macOS may lack sha256sum
+  cd "$1" || exit 1
+  list=$(find . -type f ! -path "./$STAMP" | LC_ALL=C sort)
+  { echo "$list"; git hash-object --no-filters --stdin-paths <<<"$list"; } | git hash-object --stdin
+)
+
+group_drift() { # <group> <dir> -> one line per difference from the manifest, the router or the installed files
+  local g=$1 dir=$2
+  [ -f "$dir/$STAMP" ] || { echo "$dir is not installed by rig"; return; }
+  [ "$(jq -cS .members "$dir/$STAMP" 2>/dev/null)" = "$(members "$g")" ] || echo "$dir has other members or pins than the list"
+  cmp -s "$(router "$g")" "$dir/SKILL.md" || echo "$dir/SKILL.md differs from $(router "$g")"
+  [ "$(jq -r .digest "$dir/$STAMP" 2>/dev/null)" = "$(digest "$dir")" ] || echo "$dir has changed, missing or extra files"
+  rig_skill_guard "$dir" 2>&1 || true
+}
+
+build_group() { # <group> <work dir> -> <work dir>/<group>, validated; explicit returns, as callers' || turns off set -e
+  local g=$1 work=$2 out="$2/$1" m repo commit path cache dir nested
+  mkdir -p "$out/references" || return 1
+  cp "$(router "$g")" "$out/SKILL.md" || return 1
+  while IFS=$'\t' read -r m repo commit path; do
+    cache=$(fetch "$repo" "$commit") || { echo "  ERROR: cannot fetch $repo@$commit" >&2; return 1; }
+    dir="$work/member/$m"; mkdir -p "$dir" || return 1
+    case $path in # <commit>:<path> walks only that tree; a pathspec makes a blobless clone fetch every blob
+      SKILL.md) git -C "$cache" show "$commit:SKILL.md" > "$dir/SKILL.md" || return 1 ;;
+      *)
+        [ "$path" = . ] && path=$commit || path="$commit:$path"
+        git -C "$cache" -c core.autocrlf=false archive --format=tar "$path" | tar -x -C "$dir" || return 1 ;;
+    esac
+    rig_skill_guard "$dir" || return 1
+    [ ! -e "$dir/guide.md" ] || { echo "  ERROR: $m already ships a guide.md" >&2; return 1; }
+    mv "$dir/SKILL.md" "$dir/guide.md" && mv "$dir" "$out/references/$m" || return 1
+  done < <(members "$g" | jq -r 'to_entries[] | [.key, .value.repo, .value.commit, .value.path] | @tsv')
+  nested=$(find "$out" -mindepth 2 -iname SKILL.md)
+  [ -z "$nested" ] || { echo "  ERROR: nested SKILL.md: $nested" >&2; return 1; }
+  rig_skill_guard "$out" || return 1
+  jq -n --argjson m "$(members "$g")" --arg d "$(digest "$out")" '{members: $m, digest: $d}' > "$out/$STAMP"
+}
+
+swap_in() { # <built dir> <root>: the previous copy returns if the new one cannot be moved in
+  local name stage="$2/.rig-stage" dest
+  name=$(basename "$1"); dest="$2/$name"
+  rm -rf "$stage"; mkdir -p "$stage/new" "$stage/old" && cp -R "$1" "$stage/new/" || return 1
+  if [ -e "$dest" ]; then mv "$dest" "$stage/old/" || return 1; fi
+  if ! mv "$stage/new/$name" "$dest"; then
+    [ ! -e "$stage/old/$name" ] || mv "$stage/old/$name" "$dest"
+    return 1
+  fi
+  if [ -e "$stage/old/$name" ] && [ ! -f "$stage/old/$name/$STAMP" ]; then backup "$stage/old/$name" || return 1; fi
+  rm -rf "$stage"
+}
+
+install_groups() {
+  local g key root work failed=0
+  for g in $(groups); do
+    work=""
+    for key in claude agents; do
+      root=$(root_of "$key"); echo "→ $g (group) into $root"
+      if [ -z "$(group_drift "$g" "$root/$g")" ]; then echo "  current"; continue; fi
+      if [ -z "$work" ]; then
+        work=$(mktemp -d)
+        build_group "$g" "$work" || { echo "  ERROR: group $g failed to build; the installed copies are unchanged" >&2; failed=1; break; }
+      fi
+      if swap_in "$work/$g" "$root"; then echo "  installed"; else echo "  ERROR: cannot install $g into $root" >&2; failed=1; fi
+    done
+    [ -z "$work" ] || rm -rf "$work"
+  done
+  return "$failed"
 }
 
 install_all() {
@@ -77,6 +151,13 @@ check_all() {
       for old in $(replaces "$s"); do [ -e "$root/$old" ] && { echo "  DRIFT: $root/$old is replaced by $s; run install"; drift=1; }; done
     done < <(dests "$s")
   done
+  for s in $(groups); do
+    for key in claude agents; do
+      dest="$(root_of "$key")/$s"; managed="$managed$dest "
+      out=$(group_drift "$s" "$dest")
+      [ -z "$out" ] || { sed 's/^/  DRIFT: /' <<<"$out"; drift=1; }
+    done
+  done
   for key in claude agents; do
     for dir in "$(root_of "$key")"/*/; do
       dir=${dir%/}
@@ -90,4 +171,7 @@ check_all() {
 }
 
 if [ "${1:-}" = "--check" ]; then check_all; exit $?; fi
+rc=0
+install_groups || rc=1
 install_all
+exit $rc
