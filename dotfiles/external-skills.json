@@ -58,6 +58,21 @@
           "commit": "def2d5b2525bde4cfc1a4f4be33049f7a09c60c9",
           "path": "skills/threejs-debug-profiler"
         },
+        "layout-clearances": {
+          "repo": "gitkvash/home-design-toolkit",
+          "commit": "2ca7137941d76d97e4b5c0be0e9adbf887f15bf9",
+          "path": "skills/layout-clearances"
+        },
+        "space-planning-residential": {
+          "repo": "dezyneecolecollege/skills",
+          "commit": "7da33555903741a56fbd74ba3c64761fdc652dd4",
+          "path": "space-planning-residential"
+        },
+        "sg-space-planning": {
+          "repo": "danielkoh/sg-floorplan-skills",
+          "commit": "667bc83d966a713cd676a6852bc09eda4872fe99",
+          "path": "skills/sg-space-planning"
+        },
         "interior-design-expert": {
           "repo": "curiositech/some_claude_skills",
           "commit": "f3688811a5be25896a1522bb3161532728d2db30",
