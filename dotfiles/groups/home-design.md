@@ -11,6 +11,9 @@ Read the smallest matching guide below. Follow links inside it relative to its o
 
 ## Plan and model
 
+- [Residential space planning](references/space-planning-residential/guide.md) for zoning, Indian housing references and circulation. Confirm local requirements separately.
+- [Furniture fit](references/sg-space-planning/guide.md) for testing alternative footprints. Replace Singapore assumptions with measured dimensions and local constraints.
+- [Layout clearances](references/layout-clearances/guide.md) for door swings and routes. The [audit tool](https://github.com/gitkvash/home-design-toolkit/tree/2ca7137941d76d97e4b5c0be0e9adbf887f15bf9/tools/clash-audit) lives outside the guide. Check privacy separately from seated and standing eye heights.
 - [Room layout and furniture](references/interior-design-expert/guide.md) for circulation, scale, palettes and lighting intent. Check local requirements before relying on clearance advice.
 - [Sculta](references/sculta/guide.md) for precise solid geometry, custom fittings and mesh export.
 - [Pascal](references/pascal-3d/guide.md) for editing an architectural scene when the local editor and MCP connection are available.
