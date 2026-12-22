@@ -23,7 +23,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
 | `skills/no-comments` | Enforce the comment budget on a diff via `agents/comment-sicko`. Vendored from pstack, patched 2026-08-22 |
 | `agents/comment-sicko` | The subagent `no-comments` spawns. Deletes comments, never code |
-| `agents/planner` | The planner seat: specs and rulings on Opus 5.5 at effort high |
+| `agents/planner` | The planner seat: specs and rulings on Opus 5.6 at effort high |
 The rig plugin ships only the gates that stop real harm: `no-thread-resolve` and `safe-stash`.
 
 `dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader) and actions, and each harness reaches them with what it already exposes. `dotfiles/host/t3.md` holds the few facts a host does not tell an agent itself.
@@ -121,4 +121,4 @@ Run `plugins/rig/scripts/ai-context-sweep.sh` (`--delete`) to list or prune `~/a
 
 Any agent loads `adversary` for adversarial scrutiny of an idea, plan, spec, approach or disputed decision before it is built. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
 
-GPT-6.2 Sol holds the seat at effort `high`; when Sol is unreachable, a fresh Opus 5.5 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by the proposal. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`adversary` §3).
+GPT-6.2 Sol holds the seat at effort `high`; when Sol is unreachable, a fresh Opus 5.6 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by the proposal. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`adversary` §3).

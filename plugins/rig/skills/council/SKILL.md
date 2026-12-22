@@ -14,7 +14,7 @@ The council judges whatever the operator puts to it: an idea, a plan, a decision
 Unless the operator names others, the council is the three below, each reached the way `AGENTS.md` §Seats says.
 
 - **GPT Sol**, the adversary seat (`adversary` §2, running a round).
-- **Opus 5.5**, a fresh delegate with the same contract and proposal.
+- **Opus 5.6**, a fresh delegate with the same contract and proposal.
 - **Gemini**, the jester: a read-only delegate on the same proposal. It is non-blocking and unscored. Its points are checked like any finding, but it never gates a round and a late answer is plain feedback.
 
 Start all three in parallel. A member that cannot run (quota exhausted, provider down) is reported as missing, never replaced: the council exists for different providers, so `adversary`'s fallback to Opus does not apply here.
@@ -39,7 +39,7 @@ Rounds: 2
 | Member | Round 1 | Round 2 |
 | --- | --- | --- |
 | GPT Sol | risks | survived |
-| Opus 5.5 | blocked | survived |
+| Opus 5.6 | blocked | survived |
 | Gemini (jester) | 3 points, 1 taken | none new |
 ```
 
