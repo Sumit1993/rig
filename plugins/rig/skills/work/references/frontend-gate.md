@@ -8,7 +8,7 @@ A row matches on what the change affects: the surfaces it renders, the platform,
 
 | The change affects | The author loads |
 | --- | --- |
-| Any rendered screen, web or native | impeccable `clarify` on its copy; `slip-proofing.md` |
+| Any rendered screen, web or native | impeccable `clarify` on its copy; `slip-proofing.md`; `ui-checks.md` |
 | A screen's look or behaviour, beyond copy | impeccable `audit`, every dimension (its native variant on native), then `polish` |
 | A new web component or control | `web-design-guidelines` |
 | App UI: tools, dashboards, settings | `interface-design` |
@@ -24,7 +24,7 @@ The author runs its rows before the repo's UI check. The repo's own design rules
 
 ## 2. Review, before the PR leaves draft
 
-1. **Design review.** Opus at `high`, a fresh context that did not write the change. It runs impeccable `critique` by critique's own method for the platform and the harness, including its declared degraded mode, against a runnable build where one exists. Its input also includes screenshots at each size and theme, plus the empty, error and loading states. It judges against `slip-proofing.md`, and adds a lens only where the change affects its subject: `apple-design` for motion, gestures, materials or typography, `emil-design-eng` for a component's interactions and polish. Where Opus can't be reached, the nearest tier runs, and the record names it.
+1. **Design review.** Opus at `high`, a fresh context that did not write the change. It runs impeccable `critique` by critique's own method for the platform and the harness, including its declared degraded mode, against a runnable build where one exists. Its input also includes screenshots at each size and theme, plus the empty, error and loading states. It runs `ui-checks.md` itself, judges against `slip-proofing.md`, and adds a lens only where the change affects its subject: `apple-design` for motion, gestures, materials or typography, `emil-design-eng` for a component's interactions and polish. Where Opus can't be reached, the nearest tier runs, and the record names it.
 2. **UX adversary.** The `adversary` seat on the flow, judging against `slip-proofing.md`; its fallback and round budget are `adversary`'s.
 
 ## 3. The record
@@ -33,7 +33,7 @@ The PR body has a "Frontend gate" section with one entry per matched row and per
 
 - the head SHA it ran on and the surface or state it covered;
 - its outcome: completed, inapplicable or blocked (by what);
-- for each skill or step the row names, a checkable artifact of its own finished output: `audit`'s scores on every dimension, `polish`'s changes, `critique`'s report, `break-ui`'s list of what broke, the review's record. A detector run alone completes nothing. One report or matrix may cover several steps when it shows each one's full scope;
+- for each skill or step the row names, a checkable artifact of its own finished output: `audit`'s scores on every dimension, `polish`'s changes, `critique`'s report, `break-ui`'s list of what broke, `ui-checks.md`'s pass or fail per check with its shot, the review's record. A detector run alone completes nothing. One report or matrix may cover several steps when it shows each one's full scope;
 - for a shared token, component or API, every screen it reaches;
 - every open material finding and what was done about it.
 
