@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.27.0](https://github.com/Sumit1993/rig/compare/rig-v0.26.0...rig-v0.27.0) (2026-12-22)
+
+
+### Features
+
+* **dotfiles:** group pinned external skills behind one home-design entry ([57c232f](https://github.com/Sumit1993/rig/commit/57c232f2826f3a37ecc11f0104c0c7f20bc74bf8))
+* **dotfiles:** group pinned external skills behind one home-design entry ([f1fbea9](https://github.com/Sumit1993/rig/commit/f1fbea98cabb151914e8a7c4b27cdf314e5c18a5))
+* **dotfiles:** group pinned external skills behind one home-design entry ([#252](https://github.com/Sumit1993/rig/issues/252)) ([57c232f](https://github.com/Sumit1993/rig/commit/57c232f2826f3a37ecc11f0104c0c7f20bc74bf8))
+* move rig seats to Opus 5.6 and Sonnet 5.6 ([b90a7e4](https://github.com/Sumit1993/rig/commit/b90a7e4e672e959f21ae65826575c280a0c3cf1d))
+* move rig seats to Opus 5.6 and Sonnet 5.6 ([99ad9bd](https://github.com/Sumit1993/rig/commit/99ad9bd795d9435a91ea0369cc760a17dedd89a8))
+* **work:** UI checks an agent runs on the built screen ([446e0a4](https://github.com/Sumit1993/rig/commit/446e0a479952cfb8efc7420ee9a8419506c5765d))
+* **work:** UI checks an agent runs on the built screen ([551a479](https://github.com/Sumit1993/rig/commit/551a479e9e02dd0961e44596bfbcdd51cd9815b9))
+
+
+### Bug Fixes
+
+* **babysit-pr:** a rebase or retarget onto the base needs no new review ([1835942](https://github.com/Sumit1993/rig/commit/18359427a83a3b93e8f8b14943a04b1eda37458b))
+* **babysit-pr:** a rebase or retarget onto the base needs no new review ([0fab191](https://github.com/Sumit1993/rig/commit/0fab1914b207ae8af6856e08d0cc0a425bbd1559))
+* **babysit-pr:** the thread that owns a PR watches it, not the organizer ([05686ac](https://github.com/Sumit1993/rig/commit/05686acabecc87a24a05c3cbc244579d26527894))
+* **dotfiles:** preserve displaced skills and verify grouped support files ([916972b](https://github.com/Sumit1993/rig/commit/916972b554e68b58965abffa7f0be52ebeae75ce))
+* **stance:** drop 'state its effect plainly' from the product stance ([#250](https://github.com/Sumit1993/rig/issues/250)) ([a07d801](https://github.com/Sumit1993/rig/commit/a07d8017b46336ba815e28dc04b0a9d1545e102a))
+
 ## [0.26.0](https://github.com/Sumit1993/rig/compare/rig-v0.25.1...rig-v0.26.0) (2026-12-10)
 
 
