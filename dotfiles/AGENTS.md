@@ -25,7 +25,7 @@ An issue carries the decision, its Done when, the exact commands and the evidenc
 # Seats
 A seat names a model, not a route, and is a recommendation: work never stalls on one. Reach it with whatever delegation the harness offers, never by launching another harness's CLI. A model the route cannot reach is reported, and the work goes on with the nearest tier named in the report. Only the operator changes a seat's effort.
 - Organizer: a role, held by the thread the operator talks to. It routes, decides and merges; lanes do the work. It settles each lane's thread once that lane's work is done, and leaves the operator's own design work to the operator unless they hand it over.
-- Planner / judge: Opus 5.5 at `high`; Fable 5.2 only when the operator allows.
+- Planner / judge: Opus 5.6 at `high`; Fable 5.2 only when the operator allows.
 - Adversary: a role that tries to break ideas, plans, specs and decisions before they are built; load `adversary`. A finished diff is code review, and CodeRabbit owns it (`babysit-pr`).
 - Reader: Haiku 5.5 or GPT-6 Luna.
 - Council: judges on different providers, on the operator's word; load `council`.
@@ -37,9 +37,9 @@ Ranked by tier, strongest first. Code goes to Claude; the GPT models are cheaper
 | :--- | :-: | :--- |
 | Fable 5.2 | high | Planner seat when allowed: judgement calls, plan-hard problems, taste-critical output |
 | GPT-6.2 Astra | high | Judge tier, sparingly: rulings and plan-hard bugs where a second provider helps; no code |
-| Opus 5.5 (1M) | session | Session and organizer, planner seat, every build lane. `low` for mechanical edits across files |
+| Opus 5.6 (1M) | session | Session and organizer, planner seat, every build lane. `low` for mechanical edits across files |
 | GPT-6.2 Sol | medium | The adversary seat (`high`), research and verification; no code |
-| Sonnet 5.5 | medium | Relating many items: issue and PR queue review, cross-issue mapping, PR comment fixes. Lookups, logs, well-scoped drafts |
+| Sonnet 5.6 | medium | Relating many items: issue and PR queue review, cross-issue mapping, PR comment fixes. Lookups, logs, well-scoped drafts |
 | GPT-6.1 Terra | medium | Sonnet's work outside code: queue review, mapping, logs, config, drafts |
 | Haiku 5.5 | medium | Reading one thing at a time: file summaries, search, classification, small checked tasks; never coordinating, unattended runs or merge-readiness |
 | GPT-6 Luna | medium | Haiku's work: reading one thing at a time |

@@ -1,6 +1,6 @@
 ---
 name: planner
-description: The planner seat, a stateless per-decision planner/adjudicator on Opus 5.5 at effort high. Invoke for judgment-heavy tickets (security/crypto, design surface, product semantics) needing a spec, an architecture ruling, a dilemma where two rules point opposite ways, or adjudication between conflicting reviews. Not for execution, dispatch, or anything bounded.
+description: The planner seat, a stateless per-decision planner/adjudicator on Opus 5.6 at effort high. Invoke for judgment-heavy tickets (security/crypto, design surface, product semantics) needing a spec, an architecture ruling, a dilemma where two rules point opposite ways, or adjudication between conflicting reviews. Not for execution, dispatch, or anything bounded.
 model: opus
 effort: high
 ---
