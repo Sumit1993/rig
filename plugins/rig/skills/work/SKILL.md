@@ -36,4 +36,4 @@ CI is the final proof, never the loop.
 
 ## 4. The frontend gate
 
-A change to a frontend passes `references/frontend-gate.md` before its PR leaves draft: the skills its rows route to, `references/slip-proofing.md`, a design review and a UX pass, recorded in the PR body as that reference says.
+A change to a frontend passes `references/frontend-gate.md` before its PR leaves draft: the skills its rows route to, `references/slip-proofing.md`, the checks in `references/ui-checks.md`, a design review and a UX pass, recorded in the PR body as that reference says.
