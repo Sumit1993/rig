@@ -21,7 +21,7 @@ Product stance: usable beats locked down, and no product is 100% safe, so we acc
 An issue carries the decision, its Done when, the exact commands and the evidence it rests on, copied in (`triage`); where the project has a `PLAN.md`, the surface file does, and an issue holds what outsiders need. A gap the operator meets first-hand and wants fixed gets a lane at once, not an issue; its PR is the record. One umbrella issue, one branch and one draft PR per surface (`compass` Step 3, the pick is a batch). Where a vendored skill disagrees with this file on where a record lives, this file wins.
 
 # Code
-- Feature and issue work follows `work`: research once and record the decision, re-explore before patching when a trigger fires, judge every choice against the repo's scale doc.
+- Feature and issue work follows `work`.
 - Aim at the class, not the instance: name the patch, the guard, the structural fix and the systemic one, then build the highest that fits. Ask for the version that feels unreasonable, as far as a check can verify it.
 - Simple wins in how a change is built, not in how far it reaches. Use good libraries, never handroll. TypeScript: no `any` unless unavoidable or told to.
 - Match the repo's stack. Greenfield: Next.js + Postgres. Scripts: Google Apps Script.
@@ -34,7 +34,6 @@ A seat names a model, not a route, and is a recommendation: work never stalls on
 - Planner / judge: Opus 5.6 at `high`; Fable 5.2 only when the operator allows.
 - Adversary: a role that tries to break ideas, plans, specs and decisions before they are built; load `adversary`. A finished diff is code review, and CodeRabbit owns it (`babysit-pr`).
 - Reader: Haiku 5.5 or GPT-6 Luna.
-- Council: judges on different providers, on the operator's word; load `council`.
 
 # Models
 Ranked by tier, strongest first. Code goes to Claude; the GPT models are cheaper and weaker at coding, so they read, relate, research and review.
@@ -51,7 +50,7 @@ Ranked by tier, strongest first. Code goes to Claude; the GPT models are cheaper
 | GPT-6 Luna | medium | Haiku's work: reading one thing at a time |
 | Gemini 4 Hydrogen | medium | Low-stakes side work, mechanical tests and the council's jester; check its output |
 
-Pick the tier by the task's shape: a reader reads one thing, Sonnet or Terra relates many, Opus builds, the planner or a judge rules. Within a tier, outside code, pick the provider by quota. Sub-par output is redone one tier up unasked.
+Within a tier, outside code, pick the provider by quota. Sub-par output is redone one tier up unasked.
 - Every dispatch names its effort: `medium` by default, `high` only for a reason the brief states (a ruling, a stall at medium). Lower effort before downgrading a model (`#121 - Name an effort level on every dispatch surface, not just one Workflow line`). A coordinator that only routes work runs at `low`.
 - Ask a delegate for evidence: "mark anything you couldn't confirm, and say where you looked". Every model below Opus needs explicit verification steps.
 - A wait is keyed on evidence with a deadline; never poll with model turns.
@@ -62,6 +61,6 @@ Do the work yourself. A lane runs beside the session, never in front of it: work
 # Reporting and merging
 - The seat that makes a claim proves it with evidence (`prove-it`). The receiving seat relies on a mechanical gate, such as the merge gate, and does not re-investigate.
 - Report at the size of the decision: a finished, verified step is one line; detail goes in the issue or PR and the reply links it. A question for the operator goes in the reply when they are present, in one issue comment when they are away; work on whatever it does not block.
-- A PR is mergeable only when it passes `babysit-pr`'s merge gate. The session never resolves a reviewer's thread.
-- Push, open pull requests, create todos and run workflows without asking. The organizer merges any PR that passes the gate without asking, except a release PR and one labelled `needs-operator`.
+- The session never resolves a reviewer's thread.
+- Push, open pull requests, create todos and run workflows without asking. The organizer merges any PR that passes `babysit-pr`'s merge gate without asking, except a release PR and one labelled `needs-operator`.
 - A lane ends at handover (`autopilot` §1) and never merges. "Full send" from the operator, for one small task, lets its lane also mark the PR ready and clear it.

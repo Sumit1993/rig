@@ -19,10 +19,8 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/why-first` | Doing something new that may have a standard: research why it exists (forces with sources), then what, reception, implications; no reference persona |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
-| `skills/docs-drift` | Four-phase docs-drift playbook plus the illustration standard |
+| `skills/docs-drift` | Before a release: find docs that no longer match the code, fix them in one PR |
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
-| `skills/no-comments` | Enforce the comment budget on a diff via `agents/comment-sicko`. Vendored from pstack, patched 2026-08-22 |
-| `agents/comment-sicko` | The subagent `no-comments` spawns. Deletes comments, never code |
 | `agents/planner` | The planner seat: specs and rulings on Opus 5.6 at effort high |
 The rig plugin ships only the gates that stop real harm: `no-thread-resolve` and `safe-stash`.
 

@@ -2,67 +2,21 @@
 name: docs-drift
 description: "Load before merging a release PR on a repo whose registry entry has a docs block, or when docs drift is suspected."
 metadata:
-  version: "2.0.0"
+  version: "3.0.0"
 ---
 
-# Docs governance: audit, fix, retrofit, nets
+# Docs drift
 
-Features ship, PR descriptions describe them, and the docs drift: CLI references, guides, READMEs, `--help` strings, task-runner `desc:` lines. Operators read docs, not PR history.
+Features ship and their PR descriptions say so, while the docs stay behind. Users read the docs.
 
-Per-repo parameters come from the registry: `rig-meta.sh get <owner/repo> docs` (docs-site dir, surface list, code globs for nets). Verify the surface list against the working tree before using it.
+**Find.** `rig-meta.sh get <owner/repo> docs` lists the repo's doc surfaces; check the list against the working tree. For every PR merged since the last release, except docs-only and dependency ones, find which user-facing surface it changed (a command, a flag, a default, a screen, a `--help` string) and whether each doc surface says so. Record a gap as `<file>:<line>`, what it says, what is true. Rank them: wrong, incomplete, nice to have.
 
-## Illustration standard
+**Fix.** One branch, one docs PR.
 
-A passage that makes the reader hold three or more moving parts at once (a resolution order, a mode or topology, a state machine, a pipeline, a precedence rule, a side-by-side comparison) must carry one concrete artifact alongside the prose. Prose-only there is a documentation gap, reviewable as one.
+- Rewrite each stale sentence so it is true now, never "but now also", and delete false claims.
+- Check every claim against the code before writing it: verbs against the dispatcher, fields against the serializer, defaults against the config. Leave out what you cannot confirm and say so.
+- The docs build passes, and the diff holds only docs, comments and usage strings. Read every non-Markdown file in it one by one: behaviour changes slip into "docs-only" diffs.
 
-Accepted artifacts, in preference order:
+**Show it.** A passage that makes the reader hold three or more moving parts at once (a resolution order, a state machine, a pipeline, a comparison) carries one artifact: a worked example first, then a terminal transcript, then a diagram in the repo's own idiom with theme colours. A screenshot is for something truly graphical, and names what would make it stale. Below three parts, prose is enough.
 
-1. Worked example. Real or realistically simulated input mapped to its actual output. Cheapest to write, easiest to verify, rots loudly.
-2. Terminal transcript. For anything a CLI prints. Greppable, diffable, no binary in git.
-3. Diagram. For topologies, orderings and state. The repo's established idiom, no new build dependency. A fenced source rendered client-side declares no colors, since the renderer picks a palette per theme. Hand-authored SVG is the last diagram choice and takes colors from theme tokens (`currentColor` or the site's CSS custom properties), never hex literals.
-4. Screenshot. Only when the subject is genuinely graphical (a rendered graph view, a web UI), and it must name what invalidates it. Last because nothing ever contradicts a stale screenshot; for a CLI, a transcript does the job and stays diffable.
-
-Name the passage and the form. "`<file>:<line>`: the `<name>` resolution order is a five-step precedence chain in prose; needs a flowchart or a worked example per input shape" is a finding. "Add a diagram" is not. Below the threshold, do not decorate.
-
-## Phase 1: audit (read-only, parallel)
-
-Three parallel readers, merged into one ranked queue.
-
-1. Feature-docs gap review. For recent major features, survey every doc surface: the registry's `docs.surfaces` plus anything it missed, docs-site pages, every README (root and per package; a package whose siblings have READMEs and it does not is a gap), CONTRIBUTING, CLI `usage()` and `--help` strings, task-runner `desc:` lines, header comments describing file layouts. Per gap: file:line, what it says now (one line), what it should say (one line), priority (high = actively wrong, medium = incomplete, low = nice to have).
-2. Merged-PR docs-miss sweep. `gh pr list --state merged --limit 20`, skip docs-only and dependabot, and for each PR find what operator-facing surface changed and whether any doc surface mentions it.
-3. Illustration-gap review. Same surfaces, judged against the standard above. Same per-gap shape, with "what it should say" naming the form.
-
-## Phase 2: fix (one docs-refresh PR)
-
-One branch, one delegated coding run, one PR.
-
-- Prune, do not append. Rewrite each stale sentence to be currently true, never "but now also". Delete false claims.
-- Verify every claim against code before writing it: verb lists against the dispatcher, record fields against the serializer, defaults against the task runner. The coding agent skips with a reason rather than invents.
-- Verification gate: the docs-site build passes, and the diff holds only docs, comment and usage-string changes. Check every non-markdown file in the diff one by one; delegates smuggle behaviour changes into "docs-only" diffs.
-
-## Phase 3: retrofit the open backlog
-
-Sweep open issues and append a docs acceptance criterion to each one that ships an operator- or agent-facing surface.
-
-- Format: `- [ ] Docs: <specific surfaces, comma-separated> updated (or explicitly noted why none apply)`. Name real files and sections, never "update docs"; generic lines get ticked without thought.
-- Skip issues closed by in-flight PRs, umbrella or research issues, pure-internal refactors.
-- Fetch the fresh body, append, `gh issue edit N --body-file`.
-
-## Phase 4: prevention nets
-
-Three layers in effectiveness order, in their own PR, separate from the docs refresh.
-
-1. `.coderabbit.yaml` path instructions. The strongest net, because the PR diff is where a docs gap is visible. `reviews.path_instructions[].path` takes a single glob string, so one entry per glob from the registry's `docs.code_globs`, instruction text duplicated. Phrase it as "must update the RELEVANT surface, and name the specific stale surface"; "must touch docs/" is satisfied by any unrelated docs edit. Append the illustration standard verbatim as its own paragraph in every entry:
-
-   ```
-   When a PR adds or substantially rewrites documentation that explains a resolution order, a mode/topology, a state machine, a pipeline, a precedence rule, or a side-by-side comparison — anything with three or more interacting parts — flag it as a documentation gap if the passage is prose-only. Such a passage must carry a worked example (real or realistically simulated input mapped to its output), a terminal transcript, a diagram (inline SVG or fenced diagram source — never a new build dependency added just to render one), or, only when the subject is genuinely graphical, a screenshot that names what invalidates it. Name the specific passage and which form fits; "add a diagram" is not an actionable finding. Do not flag prose that is below this threshold — a visual restating a two-step sequence is noise.
-   ```
-
-2. Issue template: a required "Docs impact" textarea on the feature template ("which doc surfaces will this touch, and 'none' must be justified").
-3. PR template: a `## Docs` checklist ("docs updated for every changed surface, or none affected, with an explanation").
-
-Process side: every implementation spec handed to a coding agent gets a "Docs surfaces" deliverable naming specific files, or "none affected because...".
-
-## Sequencing
-
-Audit, then the docs-refresh PR, then retrofit and nets in parallel, then merge docs last if code PRs are in flight, since it absorbs their wording fallout. After everything merges, sweep once: does every verb and flag that landed appear in the reference?
+**Last.** Merge the docs PR after the code PRs in flight, then look once more: is every command and flag that landed in the reference?

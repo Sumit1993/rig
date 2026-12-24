@@ -64,16 +64,11 @@ A lane that returns "standing by" or "waiting for" has stalled: read its state a
 
 ## 6. Ask the planner seat when the call is a judgement
 
-Architecture, security, product semantics and any dilemma where two rules point opposite ways go to the planner seat (`AGENTS.md` §Seats) with the decision, the constraints and the options; reuse one planner within its prompt-cache hour. A ruling you disagree with is still the ruling: record the disagreement in the plan and park it (§10, park for sign-off).
+A ruling (`AGENTS.md` §Delegation) goes to the planner seat with the decision, the constraints and the options; reuse one planner within its prompt-cache hour. A ruling you disagree with is still the ruling: record the disagreement in the plan and park it (§10, park for sign-off).
 
 ## 7 to 10. Gates, merges, bypasses, sign-off
 
-Read `references/gates-and-merging.md` before touching a gate or a ruleset, merging anything, or parking a PR. The short form:
-
-- A broken gate: ask whether it should exist, and prefer a setting to a workflow (§7, flip the setting).
-- Merging is `babysit-pr` §Merging; what an unattended run adds is §8.
-- Never bypass a gate (`--admin`, `--no-verify`, skip flags). Escalate (§9, never bypass).
-- Work that changes what the operator sees or owns goes to green and stops; comment on a diverged PR instead of closing it (§10, park for sign-off).
+Read `references/gates-and-merging.md` before touching a gate or a ruleset, merging anything, or parking a PR.
 
 ## 11. Near-silence once the operator is away, then the handback
 
