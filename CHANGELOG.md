@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.29.0](https://github.com/Sumit1993/rig/compare/rig-v0.28.0...rig-v0.29.0) (2026-12-24)
+
+
+### Features
+
+* limit only building work out of draft, and keep rig's tests few ([ab21d73](https://github.com/Sumit1993/rig/commit/ab21d73de959f3a5393c8b2aa69a994e600d8928))
+* limit only building work out of draft, so a fix never waits ([5a33dac](https://github.com/Sumit1993/rig/commit/5a33dacde2dfa37a6a80ccc3345ea4cea52265bd))
+
+
+### Tests
+
+* cut rig's tests to what guards against lost work and wrong merges ([d557333](https://github.com/Sumit1993/rig/commit/d5573335b169156772fac3ba947ba9c38bc56726))
+
 ## [0.28.0](https://github.com/Sumit1993/rig/compare/rig-v0.27.0...rig-v0.28.0) (2026-12-24)
 
 
