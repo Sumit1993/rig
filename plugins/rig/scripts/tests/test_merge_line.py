@@ -524,5 +524,144 @@ class Load(Base):
         self.assertEqual((rc, self.writes, M.STATE.read_text()), (0, [], text))
         self.assertIn("review queue: 1", out); self.assertIn(z(30), out)
 
+def link(n=7, repo="o/r", kind="pull"): return f"https://github.com/{repo}/{kind}/{n}"
+def card(i, status="In Progress", *refs, ticked=0, criteria=0, questions=0, updated=0, created=0):
+    """`refs` are PR numbers of o/r or whole links; `updated` and `created` are days ago."""
+    return {"id": i, "title": i, "status": status, "references": [link(r) if isinstance(r, int) else r for r in refs],
+        "acceptanceCriteriaCompleted": ticked, "acceptanceCriteriaCount": criteria, "openQuestionCount": questions,
+        "updatedAt": None if updated is None else z(-updated * 1440), "createdAt": z(-created * 1440)}
+PLAN = {**S, "plan": "plan-dir"}
+
+class BoardBase(Base):
+    def setUp(self):
+        super().setUp(); self.cards, self.edits, self.gone, self.asked_states, self.before = [], [], {}, [], []
+        self.failing, self.error = set(), RuntimeError("backlog failed")
+        M.board, M.pr_states = self.board, self.pr_states
+    def board(self, plan, *a):
+        self.assertEqual(plan, "plan-dir"); self.before.append(len(self.writes))
+        if a[:3] == ("task", "list", "--json"):
+            if "list" in self.failing: raise self.error
+            return json.dumps({"tasks": [c for c in self.cards if c["status"] != "Done"]})
+        self.assertEqual((a[:2], a[3]), (("task", "edit"), "-s")); self.assertIn(len(a), (5, 7))
+        if len(a) == 7: self.assertEqual(a[5], "--append-notes")
+        if a[2] in self.failing: raise self.error
+        self.edits.append((a[2], a[4], a[6] if len(a) == 7 else ""))
+        next(c for c in self.cards if c["id"] == a[2])["status"] = a[4]; return ""
+    def pr_states(self, repo, numbers):
+        self.assertEqual(repo, "o/r"); self.asked_states.append(sorted(numbers))
+        if "states" in self.failing: raise self.error
+        return {n: self.gone[n] for n in numbers if n in self.gone}
+    def said(self, fn, *a):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): got = fn(*a)
+        return got, out.getvalue()
+
+class Cards(BoardBase):
+    def move(self, cards, prs=(), gone=None, dry=False, s=PLAN):
+        self.cards, self.gone = cards, gone or {}; self.edits.clear(); self.asked_states.clear()
+        bad, self.out = self.said(M.move_cards, "o/r", list(prs), s, dry); return bad
+    def moves(self): return {i: st for i, st, _ in self.edits}
+    def test_only_cards_that_link_a_pr_of_this_repo_are_touched(self):
+        refs = ([], [link(repo="o/other")], [link(kind="issues")])
+        self.assertEqual(self.move([card(f"PL-{i}", "To Do", *r) for i, r in enumerate(refs)], [pr(7)]), 0)
+        self.assertEqual((self.edits, self.asked_states), ([], []))
+        self.move([card("PL-1", "In Progress", link(repo="O/R"), link(8, "o/other"))], [pr(7)], {8: "MERGED"})
+        self.assertEqual((self.moves(), self.asked_states), ({"PL-1": "In Review"}, []))
+    def test_open_pr(self):
+        for why, status, refs, prs, gone, want in (
+                ("out of draft", "To Do", (7,), [pr(7)], {}, "In Review"),
+                ("all drafts", "To Do", (7, 8), [pr(7, isDraft=True), pr(8, isDraft=True)], {}, None),
+                ("one of two out of draft", "In Progress", (7, 8), [pr(7, isDraft=True), pr(8)], {}, "In Review"),
+                ("one merged, one open", "In Progress", (7, 8), [pr(8)], {7: "MERGED"}, "In Review"),
+                ("one merged, one draft", "In Progress", (7, 8), [pr(8, isDraft=True)], {7: "MERGED"}, None),
+                ("already there", "In Review", (7,), [pr(7)], {}, None)):
+            with self.subTest(why):
+                self.assertEqual(self.move([card("PL-1", status, *refs)], prs, gone), 0)
+                self.assertEqual(self.moves(), {"PL-1": want} if want else {})
+    def test_merged_and_every_criterion_ticked_is_done(self):
+        cards = [card("PL-1", "In Review", 7), card("PL-2", "In Progress", 8, ticked=2, criteria=2), card("PL-3", "To Do", 7, 9)]
+        self.assertEqual(self.move(cards, gone={7: "MERGED", 8: "MERGED", 9: "CLOSED"}), 0)
+        self.assertEqual(self.moves(), {"PL-1": "Done", "PL-2": "Done", "PL-3": "Done"})
+        self.assertEqual(self.asked_states, [[7, 8, 9]])
+    def test_in_review_goes_back_with_a_note_once(self):
+        cards = [card("PL-1", "In Review", 7, ticked=1, criteria=5), card("PL-2", "In Review", 8, ticked=2, criteria=2),
+                 card("PL-3", "In Review", 7, 8, ticked=1, criteria=5)]
+        gone = {7: "MERGED", 8: "CLOSED"}
+        self.assertEqual(self.move(cards, gone=gone), 0)
+        self.assertEqual(self.moves(), {f"PL-{i}": "In Progress" for i in (1, 2, 3)})
+        note_ = {i: n for i, _, n in self.edits}
+        for i in ("PL-1", "PL-3"): self.assertIn("merged", note_[i]); self.assertRegex(note_[i], r"\b4\b")
+        self.assertIn("closed without merging", note_["PL-2"])
+        self.assertEqual(self.move(cards, gone=gone), 0); self.assertEqual(self.edits, [])
+    def test_other_statuses_stay_when_not_finished(self):
+        cards = [card("PL-1", "To Do", 7, criteria=1), card("PL-2", "In Progress", 8)]
+        self.assertEqual(self.move(cards, gone={7: "MERGED", 8: "CLOSED"}), 0); self.assertEqual(self.edits, [])
+    def test_unknown_state_leaves_the_card(self):
+        cards = [card("PL-1", "In Review", 7, 99), card("PL-2", "In Review", 8, 99), card("PL-3", "In Progress", 99)]
+        self.assertEqual(self.move(cards, gone={7: "MERGED", 8: "CLOSED"}), 0); self.assertEqual(self.edits, [])
+    def test_dry_run_prints_and_writes_nothing(self):
+        self.assertEqual(self.move([card("PL-1", "To Do", 7)], [pr(7)], dry=True), 0)
+        self.assertEqual(self.edits, []); self.assertIn("PL-1", self.out)
+    def test_without_a_plan_nothing_is_read(self):
+        self.assertEqual(self.move([card("PL-1", "To Do", 7)], [pr(7)], s=S), 0); self.assertEqual(self.before, [])
+    def test_a_plan_that_is_not_a_folder_name_is_one_error(self):
+        for plan in (5, ["plan-dir"], ""):
+            with self.subTest(plan=plan):
+                self.assertEqual(self.move([card("PL-1", "To Do", 7)], [pr(7)], s={**S, "plan": plan}), 1); self.assertEqual(self.before, [])
+    def test_failed_reads_are_one_error_line(self):
+        for what in ("list", "states"):
+            for error in (RuntimeError("boom"), M.subprocess.TimeoutExpired("x", 1)):
+                with self.subTest(what=what, error=error):
+                    self.failing, self.error = {what}, error
+                    self.assertEqual(self.move([card("PL-1", "In Review", 7)]), 1); self.assertEqual(self.edits, [])
+                    self.assertEqual(len(re.findall(r"(?m)^\S+ error", self.out)), 1, self.out)
+    def test_a_failed_write_does_not_stop_the_others(self):
+        for error in (RuntimeError("boom"), M.subprocess.TimeoutExpired("x", 1)):
+            with self.subTest(error=error):
+                self.failing, self.error = {"PL-1", "PL-3"}, error
+                self.assertEqual(self.move([card(f"PL-{i}", "To Do", 7) for i in (1, 2, 3, 4)], [pr(7)]), 2)
+                self.assertEqual(self.moves(), {"PL-2": "In Review", "PL-4": "In Review"})
+    def test_tick_moves_cards_last_and_a_broken_board_stops_nothing(self):
+        self.flow(**PLAN); self.add(pr(1), fresh(2)); self.cards = [card("PL-1", "To Do", 2)]
+        self.assertEqual(self.said(M.tick, "o/r", False)[0], 0)
+        self.assertEqual(self.edits, [("PL-1", "In Review", "")]); self.assertEqual(self.before[0], 2)
+        M.STATE.unlink(); self.writes.clear(); self.before.clear(); self.failing = {"list"}
+        self.assertEqual(self.said(M.tick, "o/r", False)[0], 1)
+        self.assertEqual((self.merged(), self.asked(), self.before), ([1], [2], [2]))
+
+class BoardLines(BoardBase):
+    def lines(self, s=PLAN, prs=()):
+        out = M.board_lines("o/r", list(prs), s); self.assertIsInstance(out, list); return out
+    def having(self, out, *ids, without=()):
+        got = [l for l in out if all(i in l for i in ids) and not any(i in l for i in without)]
+        self.assertTrue(got, (ids, without, out)); return got[0]
+    def seed(self):
+        self.gone = {7: "MERGED", 8: "CLOSED"}
+        self.cards = [card("PL-101", "In Progress", updated=40), card("PL-102", "In Progress", 7, criteria=2),
+            card("PL-103", "In Progress", 8), card("PL-104", "To Do", questions=4, updated=40),
+            card("PL-105", "To Do", updated=None, created=40), card("PL-106", "To Do", questions=9, updated=1, created=40),
+            card("PL-107", "In Review", 9, updated=40)]
+    def test_each_line(self):
+        self.seed(); out = self.lines(prs=[pr(9)])
+        self.assertRegex(self.having(out, "PL-101", "PL-102", "PL-103"), r"\b3\b")
+        self.having(out, "PL-102", "PL-103", without=("PL-101",))
+        self.having(out, "PL-104", "PL-105", without=("PL-101", "PL-106", "PL-107"))
+        self.assertTrue([l for l in out if re.search(r"\b13\b", l)], out)
+        self.assertEqual(self.edits, [])
+    def test_without_a_plan_there_are_none(self):
+        self.seed(); self.assertEqual((self.lines(S), self.before), ([], []))
+    def test_an_unreadable_board_is_one_line(self):
+        for error in (RuntimeError("boom"), M.subprocess.TimeoutExpired("x", 1)):
+            with self.subTest(error=error):
+                self.failing, self.error = {"list"}, error; self.assertEqual(len(self.lines()), 1)
+    def test_load_command_prints_them_and_writes_nothing(self):
+        self.seed(); self.flow(**PLAN); self.add(pr(9)); keep = sys.argv; sys.argv = ["merge-line.py", "--repo", "o/r", "load"]
+        try: rc, out = self.said(M.main)
+        finally: sys.argv = keep
+        self.assertEqual((rc, self.writes, self.edits), (0, [], [])); self.assertFalse(M.STATE.exists())
+        self.assertIn("ready: 1", out)
+        for l in self.lines(prs=[pr(9)]): self.assertIn(l, out)
+        self.assertIn("PL-105", out)
+
 if __name__ == "__main__":
     with contextlib.redirect_stdout(io.StringIO()): unittest.main()

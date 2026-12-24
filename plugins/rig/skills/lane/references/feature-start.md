@@ -10,7 +10,7 @@ A feature, a new surface or a decision other work will build on is researched on
 
 ## 2. Decide and record
 
-The decision goes in the surface file; in a project without one, in the umbrella issue, in one comment the body links:
+The research and the choice go in one board document linked from the card; with no board, in one comment on the issue:
 
 - the choice, and what it replaces;
 - the options weighed, one line each with its verdict;

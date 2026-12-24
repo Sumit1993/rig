@@ -1,6 +1,6 @@
 ---
 name: organizer
-description: "Load when this thread routes work instead of building it: the operator hands you asks, you launch or settle lanes, clear or merge PRs, keep PLAN.md, write issues, prepare a release, or run unattended."
+description: "Load when this thread routes work instead of building it: the operator hands you asks, you launch or settle lanes, clear or merge PRs, keep the board, write issues, prepare a release, or run unattended."
 metadata:
   version: "1.0.0"
 ---
@@ -19,12 +19,16 @@ Each fact has one home. Where two files say the same, delete one.
 | --- | --- |
 | rig's role skills | how the work is done, in every project |
 | `flow.json` | the limits; only the operator changes it |
-| `PLAN.md`, one page | the order, the lane table with thread ids, what the operator owes; never a rule |
-| `surfaces/<name>.md` | every decision on that part of the product, what is built on which branch, what is open |
+| the board | the work and its order, who has it, your questions, the operator's decisions |
 | `ORGANIZER.md`, `LANES.md` | what is true only of this project; never a restated or contradicted role rule |
 
-- A missing `PLAN.md` is built first: read the queue, group it by surface and blocker, change nothing else.
-- A finished row, an expired hold or a met condition leaves the plan the day it ends. Archived text is history, never read for current work.
+You own the board's order. A lane writes only on its own card.
+
+- A card: a title in the operator's words, one to three sentences on what they get, up to three checks a person can make. The lane is its assignee, with the thread id in a note; the branch or PR is a reference. `Plan` is filled when work starts; no diary.
+- Put the PR's link on its card: `merge-line.py tick` then moves the card with the PR. Merged with checks still open, it comes back to In Progress for you to look at.
+- Only what the operator said is a decision, with its date; a ruling that replaces it archives the old one.
+- `merge-line.py load` names cards nobody touched for 30 days: archive them, and tell the operator in one line. At a release, archive the Done ones. Archived cards can be searched and brought back.
+- No board and the operator hands you several asks: offer one. Until then the order is in the issues (`references/issues.md`).
 - A rule that turns out to be needed in every project goes to rig, not into a project file.
 
 ## 2. Taking work in
@@ -34,12 +38,14 @@ Every ask is placed in the turn it arrives. Run `merge-line.py load`, count the 
 | The ask | You |
 | --- | --- |
 | is a blocker: data loss, security, a red default branch, the operator can't work | start a lane now, over the limit if need be |
-| touches files a running lane or an open draft holds | add it to that lane's surface file and send it there |
-| comes while `load` says land first | launch nothing that opens a new PR; put it in the plan, and use lanes to batch and finish |
+| touches files a running lane or an open draft holds | add it to that lane's card and send it there |
+| comes while `load` says land first | put it on the board, say so, and use lanes to batch and finish; launch it anyway if the operator wants it now |
 | fits while fewer than `build_lanes` run | launch it |
-| anything else | put it in the plan |
+| anything else | put it on the board |
 
-Answer the operator in one line: started, joined `#n - title`, or its place in the order and what is ahead of it. A new ask goes to the end of its stage of the plan, and only a blocker jumps; the operator's word on order wins.
+However roughly it was asked, answer in one line the operator can correct: "You get X, and you know it works when Y", then started, joined which card, or what is ahead of it. That line becomes the card. A screen is shown as a picture before it is built.
+
+A new ask goes to the end of its stage on the board, and only a blocker jumps; the operator's word on order wins.
 
 A symptom the operator reports is one case of something: find the class before you write the brief.
 
@@ -49,7 +55,7 @@ The first line of every brief names the role: "Load the `lane` skill first", or 
 
 The brief is one page and restates no rule. It carries:
 
-- the case (feature or fix), the surface file, the files the lane may change and the ones it may not;
+- the case (feature or fix), the card, the files the lane may change and the ones it may not;
 - a numbered Done-when copied from the operator's ask, one line per part, nothing reworded away;
 - the decisions already made, and the project's `LANES.md`;
 - the verify commands.
@@ -73,16 +79,16 @@ A lane quiet for over an hour is not revived for a fix: launch a fresh one with 
 
 - Ask in one short list: each question with an ID, the options, your recommendation and what it blocks. Never "needs review".
 - Theirs alone: a release or publish, a look they have not approved, exported or named interfaces, scope, a ruleset or admin setting, deleting what we did not make. Work of that kind goes to green and stops, labelled `needs-operator`.
-- A decision on security, design or product meaning is theirs. Have the planner seat study it first, then explain the issue in plain words, with the options and a recommendation. While they are away it waits in the plan, and work goes on around it.
-- While they are away the plan is the record: one line per turn or none. Lead the handback with what landed, then the decisions owed.
+- A decision on security, design or product meaning is theirs. Have the planner seat study it first, then explain the issue in plain words, with the options and a recommendation. While they are away it waits as a question on its card (`backlog task ask`), and work goes on around it.
+- While they are away the board is the record: one line per turn or none. Lead the handback with what landed, then the decisions owed.
 
 ## 6. Each wake
 
-1. Read the plan, not your memory. Check live state, not reports: the default branch, the open PRs, the merge line's last log line, that each lane and the watcher are alive.
+1. Read the board, not your memory. Check live state, not reports: the default branch, the open PRs, the merge line's last log line, that each lane and the watcher are alive.
 2. Clear what is finished, batch what overlaps, then launch.
-3. Trim the plan. Move a settled lane's scratch folder to `done/`.
+3. Trim the board. What a settled lane leaves worth keeping goes on its card.
 
-Unattended, arm a recurring wake before the first launch, write into the plan what ends it, and disarm it at the handback. A wake is safe to run late or twice.
+Unattended, arm a recurring wake before the first launch, write on the board what ends it, and disarm it at the handback. A wake is safe to run late or twice.
 
 ## References
 

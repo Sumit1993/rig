@@ -13,11 +13,11 @@ One watcher takes every ready PR to merged. In a run with several lanes it is a 
 
 ## 1. Each wake
 
-First fill the free ready places: the next finished drafts in the plan's order, never one labelled `blocked`, marked ready and watched. A fresh watcher starts with the live state of every open PR, since a watch reports only what comes after it. Then, for each PR, the first that fits:
+First fill the free ready places: the next finished drafts in the board's order, never one labelled `blocked`, marked ready and watched. A fresh watcher starts with the live state of every open PR, since a watch reports only what comes after it. Then, for each PR, the first that fits:
 
 | The PR | You |
 | --- | --- |
-| merged or closed | mark it in the plan |
+| merged or closed | see that its card moved (`tick` does it); move it yourself when it did not |
 | red check | read the failing log's cause; a cancelled job or a runner failure is not a code fault |
 | real red check, conflict, or a finding | send it to the lane that built it if that thread was active within the hour; otherwise to a fresh lane with only the PR, its resume note and the evidence |
 | `rig/cleared` is red | ask the organizer to read what changed |

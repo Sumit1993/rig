@@ -1,5 +1,7 @@
 # Writing issues
 
+For a project with no board, and for issues other people opened. With a board, an issue that becomes our work gets a card that links it, and is closed when that card is done.
+
 Search open and closed issues and PRs first, with synonyms. Filing without searching is how one story ends up in three issues.
 
 ## 1. Fold or file
@@ -47,4 +49,4 @@ Nine labels, and nothing else, in every repo that has them installed. A repo wit
 
 Bot labels and the review labels (`coderabbit_skip` and the like) are mechanism, not vocabulary. A milestone is titled with the version it ships, `0.5.0`; a repo has at most two open, and line one of its description is the done-when. Never create, rename or delete either: report drift to the operator in one line.
 
-Without a `PLAN.md`, the last comment on the repo's pinned issue says where the previous session stopped, and the order is the lowest open milestone, `p0` first, then oldest, skipping `blocked`. An issue with no milestone is not startable. Pick a batch, not an issue: the lead plus every startable issue on the same files, in one PR under the reviewer's 100-file limit.
+Without a board, the last comment on the repo's pinned issue says where the previous session stopped, and the order is the lowest open milestone, `p0` first, then oldest, skipping `blocked`. An issue with no milestone is not startable. Pick a batch, not an issue: the lead plus every startable issue on the same files, in one PR under the reviewer's 100-file limit.

@@ -5,14 +5,14 @@
   merge-line.py why <pr>                                 what still holds it, or "ready"
   merge-line.py load                                     how full the line is, and whether to land before starting more
   merge-line.py add <pr> [--first] | drop <pr> | list    the review queue
-  merge-line.py tick [--dry-run]                         merge one PR that is ready, then ask for the next review
+  merge-line.py tick [--dry-run]                         merge one PR that is ready, ask for the next review, move the board's cards
 
 All take --repo owner/name (default: the checkout's origin). `tick` is for a scheduler, every 2 minutes; no model runs.
 A clearance is the commit status `rig/cleared`, holding a hash of the PR's own diff. Merging the base in leaves that
 diff alone, so the clearance holds; any other change needs a new one. GitHub's auto-merge stays on after a push, so
 `tick` turns it off wherever it finds it and merges itself, at the exact commit it checked.
 """
-import argparse, datetime as dt, hashlib, json, os, re, subprocess, sys, time
+import argparse, datetime as dt, hashlib, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 from urllib.parse import quote
 
@@ -395,9 +395,88 @@ def load(repo, prs, s, who, queue, not_before=None):
            f"ready but red or with an open thread: {names(stuck)}",
            f"ready but not cleared: {names([p for p in ready if not clearance(p, who)])}",
            f"review queue: {len(mine)}" + (f", next request after {not_before}" if not_before and ts(not_before) > now() else ""),
-           "build lanes: " + (f"at most {lanes}" if lanes is not None else "no limit set") + "; count the running ones in the plan"]
+           "build lanes: " + (f"at most {lanes}" if lanes is not None else "no limit set") + "; count the running ones on the board"]
     if places is not None: out.append("land first: start nothing that opens a new PR" if len(ready) + len(waiting) >= 2 * places else "room: a new lane may start")
     return out
+
+
+# --- the board: a card follows its pull requests ---
+
+def board(plan, *args):
+    """Run Backlog.md in the project's board folder, `plan` in flow.json."""
+    exe = shutil.which("backlog")
+    if not exe: raise RuntimeError("the backlog command is not installed")
+    r = subprocess.run([exe, *args], capture_output=True, text=True, encoding="utf-8", timeout=30, stdin=subprocess.DEVNULL,
+                       env={**os.environ, "BACKLOG_CWD": str(Path(plan).expanduser()), "NO_COLOR": "1"}, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if r.returncode: raise RuntimeError(f"backlog {' '.join(args[:3])}: {(r.stderr or r.stdout).strip()[:300]}")
+    return r.stdout
+
+
+def pr_states(repo, numbers):
+    """One call each, so a link to a PR that doesn't exist can't hide the others."""
+    out = {}
+    for n in numbers:
+        try: p = json.loads(gh("api", f"repos/{repo}/pulls/{n}"))
+        except RuntimeError as e:
+            if "HTTP 404" not in str(e): raise
+            continue
+        out[n] = "MERGED" if p["merged_at"] else p["state"].upper()
+    return out
+
+
+def cards(repo, prs, s):
+    """Every card that isn't done, as (card, state). State is what its PRs say: "review", "draft", "done", why it needs a
+    person, or None when it links no PR or one can't be read."""
+    plan = s["plan"]
+    if not isinstance(plan, str) or not plan.strip(): raise RuntimeError("plan in flow.json is not a folder")
+    try: found = json.loads(board(plan, "task", "list", "--json", "--exclude-status", "Done"))["tasks"]
+    except (ValueError, KeyError, TypeError) as e: raise RuntimeError(f"cannot read the board in {plan}: {e!r}")
+    link = re.compile(rf"https://github\.com/{re.escape(repo)}/pull/(\d+)", re.I)
+    linked = {c["id"]: {int(m[1]) for r in c.get("references") or [] if (m := link.match(r))} for c in found}
+    open_ = {p["number"]: p for p in prs}
+    ask = sorted({n for ns in linked.values() if not ns & open_.keys() for n in ns})
+    ended = pr_states(repo, ask) if ask else {}
+    def state(c):
+        ns = linked[c["id"]]
+        if here := ns & open_.keys(): return "draft" if all(open_[n]["isDraft"] for n in here) else "review"
+        if not ns or any(ended.get(n) not in ("MERGED", "CLOSED") for n in ns): return None
+        if not any(ended[n] == "MERGED" for n in ns): return "its PR was closed without merging"
+        left = (c.get("acceptanceCriteriaCount") or 0) - (c.get("acceptanceCriteriaCompleted") or 0)
+        return f"its PR has merged, with {left} checks still open" if left > 0 else "done"
+    return [(c, state(c)) for c in found]
+
+
+def move_cards(repo, prs, s, dry):
+    """Move each card to where its PRs are; returns errors. A merge doesn't finish a card with open checks: that goes back to
+    In Progress, once, for a person to look at."""
+    if "plan" not in s: return 0
+    try: all_ = cards(repo, prs, s)
+    except (RuntimeError, subprocess.TimeoutExpired) as e: say(f"error: board: {e}"); return 1
+    bad = 0
+    for c, state in all_:
+        to, why = {"review": "In Review", "done": "Done"}.get(state), []
+        if state in (None, "draft"): continue
+        if not to:
+            if c["status"] != "In Review": continue
+            to, why = "In Progress", ["--append-notes", state[0].upper() + state[1:] + "."]
+        if to == c["status"]: continue
+        say(f"{c['id']} {'would move' if dry else 'moves'} to {to}{': ' + state if why else ''}")
+        try: dry or board(s["plan"], "task", "edit", c["id"], "-s", to, *why)
+        except (RuntimeError, subprocess.TimeoutExpired) as e: bad += 1; say(f"error: {c['id']}: {e}")
+    return bad
+
+
+def board_lines(repo, prs, s):
+    """The board at a glance. It warns and never refuses: what gets built is the operator's choice."""
+    if "plan" not in s: return []
+    try: all_ = cards(repo, prs, s)
+    except (RuntimeError, subprocess.TimeoutExpired) as e: return [f"the board could not be read: {e}"]
+    names = lambda cs: f"{len(cs)}" + (" (" + ", ".join(c["id"] for c in cs) + ")" if cs else "")
+    old = lambda c: now() - ts(c.get("updatedAt") or c["createdAt"]) > dt.timedelta(days=30)
+    return [f"cards in progress: {names([c for c, _ in all_ if c['status'] == 'In Progress'])}",
+            f"in progress, but every PR has ended: {names([c for c, x in all_ if c['status'] == 'In Progress' and x and x.startswith('its PR')])}",
+            f"questions for the operator: {sum(c.get('openQuestionCount') or 0 for c, _ in all_)}",
+            f"untouched for 30 days, to archive: {names([c for c, _ in all_ if c['status'] not in ('In Progress', 'In Review') and old(c)])}"]
 
 
 def tick(repo, dry):
@@ -409,6 +488,7 @@ def tick(repo, dry):
     for line in log: say(line)
     if n: say(f"review {'would be ' if dry else ''}requested on #{n}")
     if n and not dry: gh("pr", "comment", str(n), "-R", repo, "--body", ASK)
+    bad += move_cards(repo, prs, s, dry)  # last: a broken board stops no merge
     return 1 if bad else 0
 
 
@@ -437,7 +517,7 @@ def main():
     if a.cmd == "load":
         prs, who, s = every(repo), me(), settings(repo)
         with Queue() as q: line, after = q.data["queue"], q.data.get("not_before")
-        print("\n".join(load(repo, prs, s, who, line, after))); return 0
+        print("\n".join(load(repo, prs, s, who, line, after) + board_lines(repo, prs, s))); return 0
     with Queue() as q:
         k, line = f"{repo}#{a.pr}", q.data["queue"]
         if k in line and (a.cmd == "drop" or a.first): line.remove(k)

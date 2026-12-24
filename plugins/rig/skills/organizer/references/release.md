@@ -2,7 +2,7 @@
 
 The queue ends when merged work reaches users, not at the merges.
 
-## 1. Cadence, written into the plan at the first wake
+## 1. Cadence, written on the board at the first wake
 
 - Prepare the release PR for the operator when a milestone's rows have merged and the gate passes. Merging it is theirs.
 - A merged install, upgrade, data-safety or privacy fix forces a patch release within 48 hours.

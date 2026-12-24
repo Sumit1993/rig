@@ -15,7 +15,7 @@ is scoped to the ticket alone, which is how a ruling lands that contradicts work
 committed, or that has to be reopened the moment the next issue starts.
 
 - The issues this ticket links, and the open issues and the version milestone around it.
-  Read them by milestone and priority rather than by recency, and the project's `PLAN.md` and surface file where they exist. Direction the
+  Read them by milestone and priority rather than by recency, and the project's board, its decisions included, where it has one. Direction the
   product has already written down is a constraint on your ruling, not a hypothetical.
   Where your ruling forecloses one of them, say so and say what it costs.
 - How comparable tools solved the same problem, and where they ended up regretting it.

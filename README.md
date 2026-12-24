@@ -8,7 +8,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 
 | Piece | One line |
 |---|---|
-| `skills/organizer` | Role: takes the operator's asks and places each by the current load, launches lanes, clears and batches PRs, keeps the plan; issues, releases and gates in `references/` |
+| `skills/organizer` | Role: takes the operator's asks and places each by the current load, launches lanes, clears and batches PRs, keeps the board; issues, releases and gates in `references/` |
 | `skills/lane` | Role: builds one change to a pushed draft PR with proof; feature, issue, scale, research and frontend-gate detail in `references/` |
 | `skills/pr-watcher` | Role: takes a ready PR to merged: reviews, red checks, the merge gate |
 | `skills/judge` | Role: the adversary seat tries to break a proposal before it is built; "council" puts several providers on it |
@@ -31,13 +31,14 @@ One source, several harnesses. `dotfiles/harnesses.json` declares what each targ
 A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits it, and a change needs no restart:
 
 ```json
-{"build_lanes": 0, "ready_prs": 0, "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "review_over": 0, "ordered_paths": [], "plan": "<folder>", "scratch": "<folder>"}
+{"build_lanes": 0, "ready_prs": 0, "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "review_over": 0, "ordered_paths": [], "plan": "<board folder>"}
 ```
 
 - `ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together.
 - `plugins/rig/scripts/merge-line.py` keeps the review queue, records what the organizer cleared, and, where `auto_merge` is true, merges a cleared pull request at the exact commit it checked.
 - `merge-line.py tick` runs from the machine's scheduler every 2 minutes, without a model; try it first with `tick --dry-run --repo <owner/name>`.
 - `merge-line.py load` shows the ready places taken, the drafts waiting for one, the review queue, and whether to land what is waiting before starting more.
+- `plan` is the folder of a [Backlog.md](https://github.com/MrLesk/Backlog.md) board (`npm i -g backlog.md`) with the columns To Do, In Progress, In Review and Done. `tick` moves a card that links a pull request: ready is In Review, merged with every check ticked is Done, merged with checks open goes back to In Progress. `load` adds what the board needs from a person.
 - Above `review_over` changed lines the `coderabbit_skip` label does not count.
 - A new numbered entry in an `ordered_paths` folder, such as a migration, must sort after the newest on the base branch, and is always reviewed.
 - Nothing holds `build_lanes` but the organizer.
