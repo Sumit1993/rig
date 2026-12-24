@@ -34,6 +34,16 @@ Dotfiles, what a plugin cannot carry: `AGENTS.md`, `host/t3.md`, `harnesses.json
 
 One source, several harnesses. `dotfiles/harnesses.json` declares what each target gets: `claude` (Claude Code on WSL or native Windows, the whole plugin from the marketplace), `codex` (WSL CLI), `claude-windows` and `agy` (lane-first). Per target it lists skills, hooks, agents, runtime files and the doctrine overlay. The builders read it, and a build fails on an artifact no target names, on a shipped skill that points at a skill the target lacks, and on a missing runtime file. `install.sh --check` reports drift per target, including Codex hooks still waiting for trust in `/hooks`. `dotfiles/tests/test-builders.sh` covers the builders.
 
+## The merge line
+
+A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits it, and a change needs no restart:
+
+```json
+{"build_lanes": 0, "ready_prs": 0, "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "plan": "<folder>", "scratch": "<folder>"}
+```
+
+`ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together. `plugins/rig/scripts/merge-line.py` keeps the review queue, records what the organizer cleared, and, where `auto_merge` is true, merges a cleared pull request at the exact commit it checked. Its `tick` runs from the machine's scheduler every 2 minutes, without a model; try it first with `tick --dry-run --repo <owner/name>`. Nothing holds `build_lanes` but the organizer. Without the file, neither limit applies.
+
 ## Guard observation
 
 Hooks that block or rewrite tool calls report their firing to `mage observe`. This gives `mage why <id>` a key and records guard activations for learning.
@@ -44,6 +54,7 @@ Hooks that block or rewrite tool calls report their firing to `mage observe`. Th
 |---|---|
 | `plugins/rig/hooks/safe-stash.sh` | `rig/guard/safe-stash` |
 | `plugins/rig/hooks/no-thread-resolve.sh` | `rig/guard/no-thread-resolve` |
+| `plugins/rig/hooks/ready-limit.sh` | `rig/guard/ready-limit` |
 
 ### Header convention and reporting
 

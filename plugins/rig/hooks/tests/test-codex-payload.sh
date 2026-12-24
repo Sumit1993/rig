@@ -7,6 +7,7 @@ set -u
 HOOKS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 fails=0
 CWD=$(mktemp -d)
+export AI_CONTEXT_ROOT="$CWD"  # never the real ~/ai-context
 cleanup() { rm -rf "$CWD"; }
 trap cleanup EXIT
 
@@ -37,7 +38,7 @@ check() { # name hook want_rc cmd
 }
 
 # Every hook must accept the Codex field set and stay a no-op on an unrelated command.
-for h in safe-stash.sh no-thread-resolve.sh; do
+for h in safe-stash.sh no-thread-resolve.sh ready-limit.sh; do
   check "$h passes a plain ls under the Codex payload shape" "$h" 0 'ls -la'
 done
 

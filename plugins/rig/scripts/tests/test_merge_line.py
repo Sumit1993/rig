@@ -1,0 +1,373 @@
+#!/usr/bin/env python3
+"""Behaviour tests for merge-line.py. No network: the module's gh() is a fake; AI_CONTEXT_ROOT is a temp dir."""
+import atexit, contextlib, datetime as dt, importlib.util, io, json, os, re, shutil, sys, tempfile, time, unittest
+from pathlib import Path
+
+ROOT = Path(tempfile.mkdtemp()); atexit.register(shutil.rmtree, ROOT, True)
+os.environ["AI_CONTEXT_ROOT"] = str(ROOT)
+spec = importlib.util.spec_from_file_location("ml", os.environ.get("MERGE_LINE") or Path(__file__).resolve().parent.parent / "merge-line.py")
+M = importlib.util.module_from_spec(spec); spec.loader.exec_module(M)
+A, B = "a" * 40, "b" * 40
+T = dt.datetime.now(dt.timezone.utc)
+DIFF = "diff --git a/f b/f\nindex 111..222 100644\n--- a/f\n+++ b/f\n@@ -1,3 +1,3 @@ def one():\n keep\n-old\n+new\n"
+CHANGED = DIFF + "+sneaky\n"
+ASK = "@coderabbitai review"
+S = {"auto_merge": True, "merge_method": "squash"}
+def z(m=0): return (T + dt.timedelta(minutes=m)).isoformat().replace("+00:00", "Z")
+def at(m): return T + dt.timedelta(minutes=m)
+def state(): return {"queue": []}
+def note(body, m, who="coderabbitai"): return {"author": {"login": who}, "createdAt": z(m), "updatedAt": z(m), "body": body}
+def review(m, body="ok", who="coderabbitai", of=None): return {"author": {"login": who}, "submittedAt": z(m), "body": body, "commit": {"oid": of} if of else None}
+def index(old, new): return DIFF.replace("111..222", f"{old * 7}..{new * 7}")
+def run(conclusion, name="CI", suite=None): return {"name": name, "conclusion": conclusion, "startedAt": z(-5), "checkSuite": {"conclusion": suite or conclusion}}
+def legacy(st, context): return {"context": context, "state": st, "description": "", "createdAt": z(-5)}
+def rollup(*c): return {"statusCheckRollup": {"contexts": {"nodes": list(c)}} if c else None}
+def checks(*c): return {"nodes": [{"commit": rollup(*c)}]}
+def status(desc, m=-30, st="SUCCESS", who="me"): return {"context": {"state": st, "description": desc, "createdAt": z(m), "creator": {"login": who}}}
+def desc(n=1, diff=DIFF, again=False): return f"#{n} content {M.fingerprint(diff)}" + (", review again" if again else "")
+def commit(sha, st=None): return {"commit": {"oid": sha, "status": st}}
+def pr(n=1, head=None, **kw):
+    """A PR that may merge: reviewed, green, cleared at its head by `me`."""
+    head = head or f"{n:x}" * 40
+    return {"number": n, "title": f"t{n}", "state": "OPEN", "isDraft": False, "mergeStateStatus": "CLEAN", "headRefOid": head,
+        "headRefName": f"feat/{n}", "baseRefName": "main", "changedFiles": 1, "author": {"__typename": "User", "login": "me"},
+        "autoMergeRequest": None, "labels": {"nodes": []}, "reviews": {"nodes": [review(-60)]}, "reviewThreads": {"nodes": []},
+        "comments": {"nodes": []}, "checks": checks(run("SUCCESS")), "commits": {"nodes": [commit(head, status(desc(n)))]},
+        "timelineItems": {"nodes": []}, **kw}
+def fresh(n=1, **kw):
+    """A PR nobody has reviewed or cleared."""
+    p = pr(n, reviews={"nodes": []}, **kw); p["commits"]["nodes"][0]["commit"]["status"] = None; return p
+def labels(*l): return {"nodes": [{"name": x} for x in l]}
+def moved(n=1, **kw):
+    """Cleared at A, now at another head."""
+    head = f"{n:x}" * 40
+    return pr(n, head, commits={"nodes": [commit(A, status(desc(n))), commit(head)]}, **kw)
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        for p in ROOT.iterdir(): shutil.rmtree(p) if p.is_dir() else p.unlink()
+        self.prs, self.diffs, self.writes, self.broken, self.history, self.reads = {}, {}, [], set(), [], []
+        self.rules = [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": c} for c in ("CI", "lint", "never")]}}]
+        M.gh = self.gh; self.flow(**S)
+    def flow(self, **kw): (ROOT / "r").mkdir(exist_ok=True); (ROOT / "r" / "flow.json").write_text(json.dumps(kw))
+    def add(self, *prs):
+        for p in prs: self.prs[p["number"]] = p
+        return prs[0]
+    def gh(self, *a, stdin=None):
+        text = " ".join(map(str, a)) + (stdin or "")
+        if a[:2] == ("api", "user"): return "me\n"
+        if "rules/branches/" in text:
+            if "rules" in self.broken: raise RuntimeError("no rules")
+            return json.dumps(self.rules)
+        if "graphql" in a:
+            if "qualifiedName" in text: got = {"ref": {"target": {"history": {"nodes": self.history}}}}
+            elif "pullRequests(" in text: got = {"pullRequests": {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": list(self.prs.values())}}
+            else:
+                n = int(re.search(r"\b(?:n|num|number|pr)=(\d+)", text)[1])
+                if ("read", n) in self.broken: raise RuntimeError("read failed")
+                got = {"pullRequest": self.prs[n]}
+            return json.dumps({"data": {"repository": got}})
+        m = re.search(r"compare/\S+?\.\.\.([0-9a-f]{40})", text)
+        if m:
+            self.reads.append(m[1])
+            if m[1] in self.broken: raise RuntimeError("diff unreadable")
+            return self.diffs.get(m[1], DIFF)
+        self.writes.append(a)
+        if "--disable-auto" in a:
+            if ("off", int(a[2])) in self.broken: raise RuntimeError("disable failed")
+            self.prs[int(a[2])]["autoMergeRequest"] = None
+        if "merge" in a and "--disable-auto" not in a and ("merge", int(a[2])) in self.broken: raise RuntimeError("refused")
+        s = re.search(r"statuses/([0-9a-f]{40})", text)
+        if s:
+            f = dict(x.split("=", 1) for x in a if "=" in x)
+            for p in self.prs.values():
+                for c in p["commits"]["nodes"]:
+                    if c["commit"]["oid"] == s[1]: c["commit"]["status"] = status(f["description"], 0, f["state"].upper())
+        return ""
+    def posted(self, sha):
+        return [dict(x.split("=", 1) for x in a if "=" in x) for a in self.writes if any(str(x).endswith("statuses/" + sha) for x in a)]
+    def merged(self): return [int(a[2]) for a in self.writes if "merge" in a and "--disable-auto" not in a]
+    def asked(self): return [int(a[2]) for a in self.writes if "comment" in a]
+    def holds(self, p, s=S): return M.holds("o/r", p, s, "me")
+
+class Fingerprint(Base):
+    def test_a_ignores_line_numbers_and_index_only(self):
+        self.assertEqual(M.fingerprint(DIFF), M.fingerprint(DIFF.replace("-1,3 +1,3", "-40,3 +41,3").replace("111..222", "333..444")))
+    def test_a_sees_lines_context_whitespace_path_and_routine(self):
+        for old, new in (("+new", "+newer"), (" keep", " kept"), ("+new", "+  new"), ("+new", "+new "), ("b/f", "b/g"), ("def one", "def two")):
+            self.assertNotEqual(M.fingerprint(DIFF), M.fingerprint(DIFF.replace(old, new)), new)
+    def test_a_binary_index_line_counts(self):
+        bin_ = "diff --git a/i b/i\nindex 111..222 100644\nBinary files a/i and b/i differ\n"
+        for head in ("", DIFF): self.assertNotEqual(M.fingerprint(head + bin_), M.fingerprint(head + bin_.replace("222", "333")))
+
+class Clear(Base):
+    def test_b_writes_the_clearance_and_never_merges(self):
+        for again in (False, True):
+            self.writes.clear(); self.add(pr(1, A)); M.clear("o/r", 1, A, again)
+            got = self.posted(A)[0]
+            self.assertEqual((got["state"], got["context"], got["description"]), ("success", "rig/cleared", desc(1, again=again)))
+            self.assertRegex(got["description"], r"^#1 content [0-9a-f]{40}"); self.assertEqual(len(self.writes), 1)
+    def test_b_refuses_writing_nothing(self):
+        for kw, sha, broke in (({}, B, False), ({"headRefName": "release-please--x"}, A, False),
+                               ({"author": {"__typename": "Bot", "login": "d"}}, A, False), ({}, A, True)):
+            self.add(pr(1, A, **kw)); self.broken = {A} if broke else set()
+            with self.assertRaises(M.Refused): M.clear("o/r", 1, sha, False)
+            self.assertEqual(self.writes, [])
+    def test_b_300_files_is_unhashed_for_that_commit_only(self):
+        p = self.add(fresh(1, changedFiles=300)); p["reviews"] = {"nodes": [review(-60)]}; head = p["headRefOid"]
+        M.clear("o/r", 1, head, False)
+        self.assertEqual(self.posted(head)[0]["description"], "#1 content unhashed"); self.assertEqual(self.holds(p), [])
+        p["headRefOid"] = B; p["commits"]["nodes"].append(commit(B)); self.assertTrue(self.holds(p))
+
+class Clearance(Base):
+    def test_c_only_by_who_and_for_this_pr(self):
+        got = M.clearance(pr(1, A), "me"); self.assertEqual((got["sha"], got["hash"], bool(got["again"])), (A, M.fingerprint(DIFF), False))
+        self.assertTrue(got["at"])
+        self.assertIsNone(M.clearance(pr(1, A), "other"))
+        self.assertIsNone(M.clearance(pr(2, A, commits={"nodes": [commit(A, status(desc(1)))]}), "me"))
+        self.assertIsNone(M.clearance(pr(1, A, commits={"nodes": [commit(A, status(desc(1), st="FAILURE"))]}), "me"))
+        again = M.clearance(pr(1, A, commits={"nodes": [commit(A, status(desc(1, again=True)))]}), "me")
+        self.assertEqual((again["again"], again["hash"]), (True, M.fingerprint(DIFF)))
+    def test_c_newest_wins_and_force_push_counts(self):
+        old, new = commit(B, status(desc(1, CHANGED), -60)), commit(A, status(desc(1), -10))
+        for order in ([old, new], [new, old]):
+            self.assertEqual(M.clearance(pr(1, A, commits={"nodes": order}), "me")["sha"], A)
+        gone = pr(1, B, commits={"nodes": [commit(B)]}, timelineItems={"nodes": [{"beforeCommit": commit(A, status(desc(1)))["commit"]}]})
+        self.assertEqual(M.clearance(gone, "me")["sha"], A); self.assertEqual(self.holds(gone), [])
+    def test_c_retargeted_base_ends_it(self):
+        self.diffs[A] = CHANGED; self.assertTrue(self.holds(pr(1, A, baseRefName="other")))
+
+class Holds(Base):
+    def test_d_ready_and_base_merged_in_hold_nothing(self):
+        for ms in ("CLEAN", "UNSTABLE", "HAS_HOOKS"): self.assertEqual(self.holds(pr(mergeStateStatus=ms)), [], ms)
+        self.assertEqual(self.holds(moved()), [])
+    def test_d_each_reason(self):
+        for kw in ({"state": "CLOSED"}, {"state": "MERGED"}, {"isDraft": True}, {"headRefName": "release-please--x"},
+                   {"author": {"__typename": "Bot", "login": "b"}}, {"labels": labels("needs-operator")}, {"labels": labels("blocked")},
+                   {"labels": labels("parked")}, {"reviews": {"nodes": []}}, {"reviews": {"nodes": [review(-60, who="someone")]}},
+                   {"checks": checks(run("FAILURE"))}, {"checks": checks(run("TIMED_OUT"))}, {"checks": checks(legacy("FAILURE", "ci/x"))},
+                   {"checks": checks(legacy("ERROR", "ci/x"))}, {"reviewThreads": {"nodes": [{"isResolved": False}]}},
+                   {"commits": {"nodes": [commit("1" * 40)]}}, {"mergeStateStatus": "BLOCKED"}, {"mergeStateStatus": "BEHIND"},
+                   {"mergeStateStatus": "DIRTY"}, {"mergeStateStatus": "UNKNOWN"},
+                   {"reviews": {"nodes": [review(-60), review(-10, '<img alt="Outside diff">')]}},
+                   {"reviews": {"nodes": [review(-10, "Outside diff range comments (2)")]}}):
+            with self.subTest(kw=kw): self.assertEqual(len(self.holds(pr(**kw))), 1, self.holds(pr(**kw)))
+        for s in ({}, {"auto_merge": False}, {"auto_merge": "true"}, {"auto_merge": True, "merge_method": "octopus"}):
+            with self.subTest(s=s): self.assertEqual(len(self.holds(pr(), s)), 1)
+        self.assertGreaterEqual(len(self.holds(pr(isDraft=True, labels=labels("blocked"), checks=checks(run("FAILURE"))))), 3)
+    def test_d_changed_or_unreadable(self):
+        p = moved(); self.diffs[p["headRefOid"]] = CHANGED; self.assertTrue(self.holds(p))
+        self.broken.add(p["headRefOid"]); self.assertTrue(self.holds(p))
+    def test_d_exceptions(self):
+        for kw in ({"labels": labels("coderabbit_skip"), "reviews": {"nodes": []}},
+                   {"reviews": {"nodes": []}, "comments": {"nodes": [note("No actionable comments were generated", -40)]}},
+                   {"checks": checks(legacy("FAILURE", "rig/cleared"), legacy("ERROR", "CodeRabbit"))},
+                   {"checks": checks(legacy("PENDING", "ci/x"), run(None))}, {"reviewThreads": {"nodes": [{"isResolved": True}]}},
+                   {"reviews": {"nodes": [review(-60, "Outside diff range comments (2)")]}}):
+            with self.subTest(kw=kw): self.assertEqual(self.holds(pr(**kw)), [])
+        red = pr(checks=checks(run("FAILURE", "pr-state"), legacy("FAILURE", "pr-state/x")))
+        self.assertEqual(self.holds(red, {**S, "ignore_checks": "^pr-state"}), []); self.assertTrue(self.holds(red, {**S, "ignore_checks": "^lint"}))
+    def test_d_review_again_needs_a_review_of_that_commit_or_later(self):
+        old, later = "c" * 40, "1" * 40
+        def held(r=None, c=None):
+            return self.holds(pr(1, later, reviews={"nodes": [r] if r else []}, comments={"nodes": [note(c, -10)] if c else []},
+                                 commits={"nodes": [commit(old), commit(A, status(desc(1, again=True))), commit(later)]}))
+        said = "No actionable comments. Reviewing files between " + B + " and "
+        for r, c in ((review(-10, of=A), None), (review(-10, of=later), None), (None, said + A + "."), (None, said + later + ".")):
+            self.assertEqual(held(r, c), [], (r, c))
+        for r, c in ((review(-10, of=old), None), (None, said + old + "."), (None, "No actionable comments")):
+            self.assertTrue(held(r, c), (r, c))
+    def test_d_without_review_again_any_review_counts(self):
+        self.assertEqual(self.holds(pr(1, A, reviews={"nodes": [review(-60, of="c" * 40)]})), [])
+
+class Moved(Base):
+    """Clearance after the head moved: cleared at A, now at 1111."""
+    def case(self, was, now):
+        p = moved(); self.diffs = {A: was, p["headRefOid"]: now}; self.broken = set(); return p
+    def test_4_untouched_base_needs_the_same_blob(self):
+        self.assertTrue(self.holds(self.case(index("1", "2"), index("1", "3"))))
+        self.assertEqual(self.holds(self.case(index("1", "2"), index("1", "2"))), [])
+        self.assertEqual(self.holds(self.case(index("1", "2"), index("4", "5"))), [])  # base merged in, same file touched
+        two = lambda x: x + index("8", "9").replace("/f", "/g")
+        self.assertTrue(self.holds(self.case(two(index("1", "2")), index("4", "5") + index("8", "0").replace("/f", "/g"))))
+    def test_4_unreadable_cleared_diff_holds_without_failing(self):
+        p = self.case(DIFF, DIFF); self.broken = {A}; self.add(p)
+        self.assertIn("could not be read", " ".join(self.holds(p)))
+        M.flag_changed("o/r", [p], S, "me", False); self.assertEqual(self.writes, [])
+    def test_4_no_second_diff_at_the_cleared_head(self):
+        self.assertEqual(self.holds(pr(1, A)), []); self.assertEqual(self.reads, [A])
+
+class Merge(Base):
+    def one(self, *prs, s=S):
+        self.writes.clear(); self.prs = {}; self.add(*prs); M.merge_one("o/r", list(self.prs.values()), s, "me", False); return self.merged()
+    def test_e_merges_one_p0_first_then_lowest(self):
+        self.assertEqual(self.one(pr(3), pr(1), pr(2)), [1]); self.assertEqual(self.one(pr(1), pr(3, labels=labels("p0")), pr(2)), [3])
+        self.assertEqual(self.one(pr(1, isDraft=True), pr(2)), [2]); self.assertEqual(self.one(pr(1, isDraft=True)), [])
+    def test_e_method_head_and_subject(self):
+        for method in ("merge", "squash", "rebase"):
+            self.one(pr(1, A), s={"auto_merge": True, "merge_method": method})
+            self.assertEqual([list(a) for a in self.writes], [["pr", "merge", "1", "-R", "o/r", "--" + method, "--match-head-commit", A, "--subject", "t1 (#1)"]])
+    def test_e_auto_merge_off(self):
+        for s in ({}, {"auto_merge": False}): self.assertEqual(self.one(pr(1), s=s), [])
+    def test_e_red_base_lets_only_p0(self):
+        self.history = [rollup(run("FAILURE"))]
+        self.assertEqual(self.one(pr(1)), []); self.assertEqual(self.one(pr(1), pr(2, labels=labels("p0"))), [2])
+    def test_2_base_hold(self):
+        ok, bad, cancelled = rollup(run("SUCCESS")), rollup(run("FAILURE")), rollup(run("FAILURE", suite="CANCELLED"))
+        lint = lambda c, **kw: run(c, "lint", **kw)
+        for held, history in ((False, []), (True, [bad, ok]), (False, [ok, bad]), (True, [rollup(run(None)), bad]), (True, [rollup(), bad]),
+                              (False, [cancelled, ok]), (True, [cancelled, bad]), (False, [cancelled]), (False, [rollup(run("FAILURE", "optional"))]),
+                              (True, [rollup(legacy("FAILURE", "CI"))]), (True, [rollup(run("SUCCESS"), lint(None)), rollup(lint("FAILURE"))]),
+                              (True, [rollup(run("SUCCESS"), lint("FAILURE", suite="CANCELLED")), rollup(lint("FAILURE"))]),
+                              (False, [rollup(run("SUCCESS")), rollup(run("FAILURE"), lint("SUCCESS"))])):
+            self.history = history; got = M.base_hold("o/r", pr())
+            self.assertEqual(bool(got), held, history); self.assertIsInstance(got, str)
+            self.assertEqual(M.base_hold("o/r", pr(labels=labels("p0"))), "")
+    def test_2_merge_queue_holds_every_pr(self):
+        self.rules.append({"type": "merge_queue", "parameters": {}})
+        for p in (pr(), pr(labels=labels("p0"))): self.assertTrue(M.base_hold("o/r", p))
+        self.assertEqual(self.one(pr(1, labels=labels("p0"))), [])
+    def stale(self, listed, current, broken=()):
+        self.writes.clear(); self.prs = {}; self.add(*current); self.broken = set(broken)
+        return M.merge_one("o/r", listed, S, "me", False)
+    def test_3_rereads_before_merging(self):
+        for kw in ({"labels": labels("blocked")}, {"isDraft": True}, {"mergeStateStatus": "BLOCKED"}):
+            self.stale([pr(1)], [pr(1, **kw)]); self.assertEqual(self.writes, [], kw)
+        pushed = moved(); self.diffs[pushed["headRefOid"]] = CHANGED
+        self.stale([pr(1, A)], [pushed]); self.assertEqual(self.merged(), [])
+        self.diffs = {}; self.stale([pr(1, A)], [moved()])
+        self.assertIn("1" * 40, self.writes[0]); self.assertEqual(self.merged(), [1])
+    def test_3_a_failure_lets_the_next_go(self):
+        prs = [pr(1), pr(2), pr(3)]
+        self.assertFalse(self.stale(prs, prs)); self.assertEqual(self.merged(), [1])
+        self.assertTrue(self.stale(prs, prs, [("merge", 1)])); self.assertEqual(self.merged(), [1, 2])
+        self.assertTrue(self.stale(prs, prs, [("read", 1)])); self.assertEqual(self.merged(), [2])
+    def test_7_why_names_the_base_hold(self):
+        def why():
+            out, keep = io.StringIO(), sys.argv; sys.argv = ["merge-line.py", "--repo", "o/r", "why", "1"]
+            try:
+                with contextlib.redirect_stdout(out): M.main()
+            finally: sys.argv = keep
+            return out.getvalue()
+        self.history = [rollup(run("FAILURE"))]; p = self.add(pr(1)); reason = M.base_hold("o/r", p)
+        self.assertIn(reason, why()); p["state"] = "MERGED"; self.assertNotIn(reason, why())
+    def test_e_unreadable_base_merges_nothing_but_still_asks(self):
+        self.add(pr(1), fresh(2)); self.broken.add("rules")
+        self.assertEqual(M.tick("o/r", False), 1); self.assertEqual((self.merged(), self.asked()), ([], [2]))
+
+class Flag(Base):
+    def flag(self, dry=False, s=S): return M.flag_changed("o/r", list(self.prs.values()), s, "me", dry)
+    def off(self): return [int(a[2]) for a in self.writes if "--disable-auto" in a]
+    def test_f_flags_changed_content_once(self):
+        p = self.add(moved()); self.diffs[p["headRefOid"]] = CHANGED
+        self.assertFalse(self.flag()); self.assertFalse(self.flag())
+        self.assertEqual([x["state"] for x in self.posted(p["headRefOid"])], ["failure"]); self.assertEqual(len(self.writes), 1)
+    def test_f_retargeted_same_head_is_flagged(self):
+        self.add(pr(1, A)); self.diffs[A] = CHANGED; self.flag(); self.assertEqual([x["state"] for x in self.posted(A)], ["failure"])
+    def test_f_disables_auto_merge_first(self):
+        p = self.add(moved(autoMergeRequest={"enabledAt": z(-9)})); self.diffs[p["headRefOid"]] = CHANGED; self.flag()
+        self.assertEqual(["off" if "--disable-auto" in a else "status" for a in self.writes], ["off", "status"])
+    def test_1_consent_turns_every_auto_merge_off(self):
+        armed = {"autoMergeRequest": {"enabledAt": z()}}
+        def seed():
+            self.writes.clear(); self.prs = {}; p = moved(3, **armed); self.diffs[p["headRefOid"]] = CHANGED
+            self.add(fresh(1, **armed), pr(2, **armed), p, pr(4, headRefName="release-please--x", **armed),
+                     pr(5, author={"__typename": "Bot", "login": "b"}, **armed), fresh(6))
+        seed(); self.flag(); self.assertEqual(sorted(self.off()), [1, 2, 3])
+        for off in ({}, {"auto_merge": False}):
+            seed(); self.flag(s=off); self.assertEqual(self.off(), []); self.assertEqual(len(self.posted("3" * 40)), 1)
+        seed(); self.flag(dry=True); self.assertEqual(self.writes, [])
+    def test_f_nothing_to_say(self):
+        self.add(moved(1), fresh(2), pr(3)); self.assertFalse(self.flag()); self.assertEqual(self.writes, [])
+        p = self.add(moved(4)); self.broken.add(p["headRefOid"]); self.flag(); self.assertEqual(self.writes, [])
+    def test_f_one_error_does_not_stop_the_rest(self):
+        for n in (1, 2): self.diffs[self.add(moved(n, autoMergeRequest={"enabledAt": z()}))["headRefOid"]] = CHANGED
+        self.broken.add(("off", 1)); self.assertTrue(self.flag()); self.assertEqual(len(self.posted("2" * 40)), 1)
+
+class Reviews(Base):
+    def next(self, s, m, *prs, **kw): return M.next_review("o/r", list(prs), s, at(m), **kw)[0]
+    def test_g_discovers_only_reviewable(self):
+        for p in (pr(), fresh(labels=labels("coderabbit_skip")), fresh(isDraft=True), fresh(headRefName="release-please--x"),
+                  fresh(author={"__typename": "Bot", "login": "b"}), fresh(comments={"nodes": [note(ASK, -30, "me")]}),
+                  fresh(comments={"nodes": [note(ASK, -200, "me"), note(ASK, -90, "me")]})):
+            with self.subTest(p=p): self.assertIsNone(self.next(state(), 0, p))
+        s = state(); self.next(s, 0, fresh(isDraft=True)); self.assertEqual(self.next(s, 1, fresh(2), fresh()), 2)  # a draft takes no place
+        n, log = M.next_review("o/r", [fresh()], state(), at(0)); self.assertEqual((n, type(log)), (1, list))
+    def test_g_blocked_prs_wait_in_place(self):
+        for kw in ({"isDraft": True}, {"checks": checks(run("FAILURE"))}, {"checks": checks(run("TIMED_OUT"))}, {"reviewThreads": {"nodes": [{"isResolved": False}]}}):
+            with self.subTest(kw=kw):
+                s = state(); self.assertIsNone(self.next(s, 0, fresh(checks=checks(run("FAILURE")))))
+                self.assertEqual(self.next(s, 1, fresh(**kw), fresh(2)), 2)
+                self.assertEqual(self.next(s, 40, fresh(), pr(2)), 1)
+    def test_g_running_and_ignored_checks_do_not_hold(self):
+        self.assertEqual(self.next(state(), 0, fresh(checks=checks(run(None)))), 1)
+        red = fresh(checks=checks(run("FAILURE", "pr-state / Record")))
+        self.assertEqual(self.next(state(), 0, red, ignore="^pr-state"), 1); self.assertIsNone(self.next(state(), 0, red, ignore="^lint"))
+    def test_g_ten_minutes_after_any_request(self):
+        other = pr(2, comments={"nodes": [note(ASK, -9, "me")]}, reviews={"nodes": [review(-8)]})
+        s = state(); self.assertIsNone(self.next(s, 0, fresh(), other)); self.assertEqual(self.next(s, 2, fresh(), other), 1)
+    def test_g_unanswered_holds_the_next_for_30_minutes(self):
+        s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p, fresh(2)), 1); p["comments"]["nodes"].append(note(ASK, 0, "me"))
+        self.assertIsNone(self.next(s, 11, p, fresh(2))); self.assertIsNone(self.next(s, 29, p, fresh(2))); self.assertEqual(self.next(s, 31, p, fresh(2)), 2)
+    def test_g_a_newer_review_answers(self):
+        for m, want in ((5, 2), (-5, None)):
+            s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p, fresh(2)), 1); p["comments"]["nodes"].append(note(ASK, 0, "me"))
+            p["reviews"]["nodes"].append(review(m))
+            self.assertIsNone(self.next(s, 9, p, fresh(2))); self.assertEqual(self.next(s, 11, p, fresh(2)), want)
+    def test_g_unanswered_asked_once_more_after_an_hour(self):
+        s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p), 1); p["comments"]["nodes"].append(note(ASK, 0, "me"))
+        self.assertIsNone(self.next(s, 59, p)); self.assertEqual(self.next(s, 61, p), 1); p["comments"]["nodes"].append(note(ASK, 61, "me"))
+        for m in (125, 200, 500): self.assertIsNone(self.next(s, m, p))
+    def limit(self, body, m):
+        s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p, fresh(2)), 1)
+        p["comments"]["nodes"] += [note(ASK, 0, "me"), note(body, m)]; return s, p
+    def test_g_rate_limit_requeues_in_front_and_waits(self):
+        s, p = self.limit("Review rate limited. Try again in 12 minutes and 5 seconds.", 11)
+        self.assertIsNone(self.next(s, 11, p, fresh(2))); self.assertIsNone(self.next(s, 23, p, fresh(2))); self.assertEqual(self.next(s, 25, p, fresh(2)), 1)
+    def test_g_stale_or_walkthrough_limit_is_ignored(self):
+        for body, m in (("Review rate limited. Try again in 40 minutes.", -50), ("## Walkthrough\nshows Review rate limited. Try again in 40 minutes.", 1)):
+            s, p = self.limit(body, m); self.assertIsNone(self.next(s, 2, p, fresh(2))); self.assertEqual(self.next(s, 31, p, fresh(2)), 2)
+    def test_g_closed_pr_leaves_the_queue(self):
+        red = checks(run("FAILURE")); s = state()
+        self.next(s, 0, fresh(checks=red), fresh(2, checks=red)); self.next(s, 1, fresh(2, checks=red))
+        self.assertEqual(self.next(s, 2, fresh(), fresh(2)), 2)
+    def test_6_another_repos_request_blocks_for_30_minutes(self):
+        s = state(); self.assertEqual(M.next_review("o/s", [fresh(5)], s, at(0))[0], 5)
+        for m in (11, 12, 29): self.assertIsNone(self.next(s, m, fresh()), m)
+        self.assertEqual(self.next(s, 31, fresh()), 1)
+    def test_g_review_again_queues_again(self):
+        def p(again): return pr(1, A, reviews={"nodes": [review(-60)]}, comments={"nodes": [note(ASK, -200, "me"), note(ASK, -90, "me")]},
+                                commits={"nodes": [commit(A, status(desc(1, again=again)))]})
+        self.assertEqual(self.next(state(), 0, p(True), who="me"), 1)
+        self.assertIsNone(self.next(state(), 0, p(False), who="me")); self.assertIsNone(self.next(state(), 0, p(True), who="other"))
+
+class Tick(Base):
+    def test_tick_merges_flags_and_asks_once(self):
+        self.flow(**S, ignore_checks="^pr-state"); p = moved(3); self.diffs[p["headRefOid"]] = CHANGED
+        self.add(pr(1, checks=checks(run("FAILURE", "pr-state"))), fresh(2), p)
+        self.assertEqual(M.tick("o/r", False), 0)
+        self.assertEqual((self.merged(), self.asked(), [x["state"] for x in self.posted("3" * 40)]), ([1], [2], ["failure"]))
+        self.assertIn(("pr", "comment", "2", "-R", "o/r", "--body", ASK), self.writes); self.assertTrue(M.STATE.exists())
+        del self.prs[1]; self.writes.clear(); M.tick("o/r", False); self.assertEqual(self.writes, [])
+    def test_tick_review_again_is_asked(self):
+        self.add(pr(1, A, commits={"nodes": [commit(A, status(desc(1, again=True)))]})); M.tick("o/r", False)
+        self.assertEqual((self.merged(), self.asked()), ([], [1]))
+    def test_h_dry_run_writes_nothing(self):
+        p = moved(3, autoMergeRequest={"enabledAt": z()}); self.diffs[p["headRefOid"]] = CHANGED; self.add(pr(1), fresh(2), p)
+        M.tick("o/r", True); self.assertEqual(self.writes, []); self.assertFalse(M.STATE.exists())
+        M.STATE.parent.mkdir(parents=True, exist_ok=True); M.STATE.write_text('{"queue": []}'); M.tick("o/r", True)
+        self.assertEqual((self.writes, M.STATE.read_text()), ([], '{"queue": []}'))
+    def test_old_lock_is_taken_over(self):
+        lock = M.STATE.with_suffix(".lock"); lock.parent.mkdir(parents=True); lock.touch(); os.utime(lock, (time.time() - 31,) * 2)
+        self.add(fresh()); t = time.time(); self.assertEqual(M.tick("o/r", False), 0)
+        self.assertLess(time.time() - t, 5); self.assertEqual(self.asked(), [1]); self.assertFalse(lock.exists())
+    def test_h_bad_queue_is_refused_not_reset(self):
+        M.STATE.parent.mkdir(parents=True); self.add(fresh())
+        for text in ("{half", "{}"):
+            M.STATE.write_text(text)
+            try: rc = M.tick("o/r", False)
+            except M.Refused: rc = 1
+            self.assertNotEqual(rc, 0); self.assertEqual(M.STATE.read_text(), text); self.assertEqual(self.asked(), [])
+
+if __name__ == "__main__":
+    with contextlib.redirect_stdout(io.StringIO()): unittest.main()

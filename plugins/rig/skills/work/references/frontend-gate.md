@@ -37,7 +37,7 @@ The PR body has a "Frontend gate" section with one entry per matched row and per
 - for a shared token, component or API, every screen it reaches;
 - every open material finding and what was done about it.
 
-A commit after that SHA that changes a reviewed surface reopens that entry. A PR with auto-merge armed disarms it before pushing such a commit and re-arms it only after the gate passes again. The gate fails on any of these:
+A commit after that SHA that changes a reviewed surface reopens that entry. The gate fails on any of these:
 
 - a matched row with no entry;
 - a step with no artifact of its finished output;

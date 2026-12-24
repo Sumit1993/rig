@@ -13,66 +13,77 @@ One seat holds the goal across every wake-up. Every other seat is disposable. As
 
 ### Arm the wake-up
 
-Nothing is dispatched until both exist. With nothing to wake the seat the run is one turn long. An interactive organizer arms a recurring sweep of its own thread; an overnight run arms a recurring scheduled task, hourly, each run a fresh session told to read the plan file and act on everything due since the last tick. Each PR is watched by the thread that owns it (`babysit-pr` §Waiting).
+Nothing is dispatched until both exist. With nothing to wake the seat the run is one turn long: arm a recurring scheduled task, hourly, each run a fresh session told to read the plan and act on everything due since the last tick.
 
 1. List the scheduled tasks after, to confirm.
 2. Ticks never stack, and a tick must be safe to run late or twice: it checks live state.
-3. Record the task in the plan file beside the condition that ends it.
+3. Record the task in the plan beside the condition that ends it.
 
-A run that ends while this session stays open may use an in-session cron instead, never both.
+### Write the plan
 
-### Write the plan file
+The plan is `PLAN.md` and the surface files (`AGENTS.md` §Environment). `PLAN.md` holds the order, the lane table with each lane's thread id, decisions owed, and the PRs in flight. If it does not exist, building it is the rest of the first tick: read the queue without touching anything, group into waves by blockers, and give each surface its file.
 
-`~/ai-context/<repo>/<issue>-<slug>/` holds two files. `responsibilities.md`: duties, merge authority (and where the operator consented to auto-merge), execution and standing rules. `plan.md`, the source of truth for the work: milestones, the queue, the lane table with each lane's thread id, decisions owed, verified environment facts, a running log. If the plan does not exist, building it is the rest of the first tick: read the queue without touching anything, group into waves by blockers, record frozen paths.
+The plan has one order. Each new operator ask goes to the end of it unless it is a blocker; anything archived is history and never read for current work.
 
-The plan is ordered once. Each new operator ask goes to the end of the queue unless it is a blocker; archived plan files are history and never read for current work.
-
-One ID space per run: every question to the operator, from any seat, carries an ID unique in the plan file. An answer without an ID is matched by its content.
+One ID space per run: every question to the operator, from any seat, carries an ID unique in the plan. An answer without an ID is matched by its content.
 
 Near the end of the window, take work only to a state that is safe to leave: pushed, commented or parked, never mid-merge or mid-rebase.
 
 ## 1. Lanes
 
-A brief never restates what the launch already set: the thread's name, model, effort or checkout. Every dispatch prompt carries the files, the verify commands the lane runs itself, a report of findings, evidence, SHAs and blockers, "abort and report rather than improvise" on any conflict or gate still red, and what it may not do (merge, close, bypass, edit a frozen path). It tells the lane to verify each fact against the code or a primary source before writing it down, the brief's own included, and to mark what it could not confirm. A lane that is blocked or needs a ruling keeps working on what the question does not block. Product facts in a brief, such as the supported-agent list, come from the code or registry, never from memory or a doc summary. Read each lane's diff against its spec once, at the umbrella.
+### The brief
 
-Every brief tells the lane to load `work`, names its case and carries a numbered Done-when (`work` §2, Done when); a frontend change carries the frontend gate (`work` §4).
+It never restates what the launch already set: the thread's name, model, effort or checkout. It carries:
 
-Lane threads, from the organizer's side:
+- the surface file, the files the lane may change, and the files it may not;
+- the verify commands the lane runs itself, and a numbered Done-when (`work` §2, which every lane loads, with its case named; a frontend change adds `work` §4);
+- "check each fact against the code or a primary source before relying on it, this brief's included, and mark what you could not confirm";
+- "abort and report rather than improvise" on a conflict or a gate still red, and keep working on what a question does not block.
 
-- A lane idle past its one-hour prompt cache takes only its own PR's events in its thread. For anything else: launch a fresh one with a resume brief (branch, PR, what is left) and settle the old one. Under an hour, message the thread.
+### Handover
+
+A build lane ends when its branch is pushed, a draft PR is open, every Done-when line is proven or blocked by name (`work` §2), and the PR body carries a resume note: what is done, what is left, the traps, the checks run. It updates its surface file, reports done, and stops. It never waits for CI, a review or a merge. The organizer checks that nothing in its worktree is uncommitted or unpushed, then settles the thread.
+
+A lane writes to the organizer three times at most: blocked, a decision needed, done. Nobody sends an acknowledgement or a progress report.
+
+### From draft to merged
+
+1. When two or more finished drafts on one surface are waiting for a place, a fresh lane makes them one PR: it merges their branches, runs the checks once on the result, and lists each draft with its proof. Its drafts are labelled `blocked`, "carried by #n", from the start. A finished draft never waits for an unfinished one, and the batch stays under the reviewer's file limit. A draft that turns the batch red is taken out, loses the label and goes on alone, so the drafts close only when the batch merges. A blocker and a migration travel alone; a reviewed PR never joins a batch.
+2. The organizer reads the diff against the Done-when and clears it (`babysit-pr` §Merging).
+3. The watcher takes it from ready to merged (`babysit-pr` §Waiting), in the plan's order.
+
+### Threads
+
+- A lane active within the last hour takes a fix to its own work. Past that its prompt cache is gone: launch a fresh lane with only the PR, its resume note and the finding.
 - A lane that stopped on a provider error gets "continue" after 10 minutes, and again every 10 minutes; past an hour idle, the rule above.
-- Launch lanes one at a time, each running before the next.
-
-The organizer settles a lane's thread as soon as its work is done, from the thread ids in the lane table. Work the operator does in their own thread is not routed to a lane. When they hand their design work over, the lane continues the chosen direction, rebuilds every fact from the code and drops what it cannot verify, and takes an adversary round on the direction before building and a taste review of the result before its PRs leave draft; the organizer then merges without the operator.
+- Work the operator does in their own thread is not routed to a lane. When they hand design work over, the lane continues the chosen direction, rebuilds every fact from the code, and takes an adversary round before building and a taste review before its PR leaves draft.
 
 ## 3. The stall rule: a wait has to hold the turn
 
-A lane that returns "standing by" or "waiting for" has stalled: read its state and resume it. Where nothing can wake the seat, a wait is real only inside its own turn, keyed on durable evidence with a deadline. Where the harness wakes an idle thread on a PR event, arming the watch and ending the turn is the wait (`babysit-pr` §Waiting). Evidence readable only through an MCP call is watched by the wake-up tick, not a monitor.
-
-Anything armed to watch one piece of work is torn down when that work ends; record it in the plan file's lane table beside what it watches.
+A lane that returns "standing by" or "waiting for" has stalled: read its state and resume it. Where nothing can wake the seat, a wait is real only inside its own turn, keyed on durable evidence with a deadline. Where the harness wakes an idle thread on an event, arming the watch and ending the turn is the wait. Anything armed to watch one piece of work is torn down when that work ends.
 
 ## 6. Ask the planner seat when the call is a judgement
 
-Architecture, security, product semantics and any dilemma where two rules point opposite ways go to the planner seat (`AGENTS.md` §Seats) with the decision, the constraints and the options; reuse one planner within its prompt-cache hour. A ruling you disagree with is still the ruling: record the disagreement in the plan file and park it (§10, park for sign-off).
+Architecture, security, product semantics and any dilemma where two rules point opposite ways go to the planner seat (`AGENTS.md` §Seats) with the decision, the constraints and the options; reuse one planner within its prompt-cache hour. A ruling you disagree with is still the ruling: record the disagreement in the plan and park it (§10, park for sign-off).
 
 ## 7 to 10. Gates, merges, bypasses, sign-off
 
 Read `references/gates-and-merging.md` before touching a gate or a ruleset, merging anything, or parking a PR. The short form:
 
 - A broken gate: ask whether it should exist, and prefer a setting to a workflow (§7, flip the setting).
-- Arm auto-merge only with the operator's explicit consent (`babysit-pr` §Merging); without it the organizer merges through the gate, and a lane merges only under a "full send" (§8, merging).
+- Merging is `babysit-pr` §Merging; what an unattended run adds is §8.
 - Never bypass a gate (`--admin`, `--no-verify`, skip flags). Escalate (§9, never bypass).
 - Work that changes what the operator sees or owns goes to green and stops; comment on a diverged PR instead of closing it (§10, park for sign-off).
 
 ## 11. Near-silence once the operator is away, then the handback
 
-While the operator is away the plan file is the record; a tick reports one line or nothing, and what needs the operator goes in the umbrella issue's `PARKED:` comment. The handback is a fixed shape: one table row per PR (number, state, head SHA), then one line per decision owed, then the delta from the PR bodies. Lead with what landed. A lane that refused an unsourced order is reported as correct.
+While the operator is away the plan is the record; a tick reports one line or nothing, and what needs the operator goes in the umbrella issue's `PARKED:` comment. The handback is a fixed shape: one table row per PR (number, state, head SHA), then one line per decision owed, then the delta from the PR bodies. Lead with what landed. A lane that refused an unsourced order is reported as correct.
 
 ## 12. Merged is not shipped
 
-The queue ends when merged work reaches users, not at the merges. Write the release cadence into the plan file at the first tick:
+The queue ends when merged work reaches users, not at the merges. Write the release cadence into the plan at the first tick:
 
-- Cut a release when a milestone's rows merge and the gate passes.
+- Prepare a release PR for the operator when a milestone's rows merge and the gate passes.
 - A merged install, upgrade, data-safety or privacy fix forces a patch release within 48 hours.
 - Docs and site PRs that wait on a release merge in the hour it ships.
 
@@ -80,13 +91,10 @@ After a release merges, follow its release run until the release page and the pa
 
 ## Wake-up checklist (each tick)
 
-1. Sweep every open PR before anything else (`babysit-pr` §Waiting): getting changes through is the work, not only launching it.
-2. Read the plan file. It holds the state, not your memory.
-3. Confirm the wake-up is armed (§0, arm the wake-up).
-4. Confirm every lane is alive by listing agents; a lane saying "standing by" gets the §3 treatment.
-5. Check real state, not reports: default branch SHA, each PR's head SHA, each gate's description string.
-6. Dispatch only work whose prerequisites are final, within the lane cap (`AGENTS.md` §Delegation).
-7. Check the release cadence: anything merged that §12 says must ship.
-8. Trim: a finished row, an expired hold or a met condition leaves the plan file this tick, its `~/ai-context` lane folder is deleted, and anything still owed moves to a live row first. One log line per action; one line to the terminal.
+1. Read the plan. It holds the state, not your memory. Confirm the wake-up is armed.
+2. Check real state, not reports: the default branch, each open PR, the merge line's last log line, and that every lane and the watcher are alive.
+3. Getting changes through comes first: clear what is finished, batch what overlaps, then launch lanes up to `build_lanes`.
+4. Check the release cadence (§12, merged is not shipped).
+5. Trim: a finished row, an expired hold or a met condition leaves the plan this tick, and a settled lane's scratch folder moves to `done/`. One log line per action; one line to the terminal.
 
-Hand back on a hard blocker or when the work has shipped (§12, merged is not shipped), not on a timer. Disarm the wake-up and every other watch, and leave the plan file's decision list first: each entry a question, its options, and what it blocks.
+Hand back on a hard blocker or when the work has shipped (§12), not on a timer. Disarm the wake-up and every other watch, and leave the decision list first: each entry a question, its options, and what it blocks.

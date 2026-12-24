@@ -21,7 +21,7 @@ A lane brief names the case, and the lane reads that reference before any code. 
 
 ## 2. Done when
 
-A lane hands back only when every Done-when line is done with real proof (`prove-it`), or blocked by something outside the lane, named with its blocker: a missing token, an operator decision, another issue. "Not proven", "out of scope" or "simulated" on a line the brief asked for is not done. Dropping a line is the operator's call, never the lane's or the organizer's. The brief copies the Done-when from the operator's ask, one numbered line per part, nothing reworded away; the organizer checks the PR against it before review and before merge.
+A lane hands back only when every Done-when line is done with real proof (`prove-it`), or blocked by something outside the lane, named with its blocker: a missing token, an operator decision, another issue. "Not proven", "out of scope" or "simulated" on a line the brief asked for is not done. A lane never waits for a merge. Dropping a line is the operator's call, never the lane's or the organizer's. The brief copies the Done-when from the operator's ask, one numbered line per part, nothing reworded away; the organizer checks the PR against it before review and before merge.
 
 ## 3. Local first, CI last
 
@@ -32,7 +32,7 @@ CI is the final proof, never the loop.
 - A PR's second red round, counted as `references/issue-work.md` §2 says, fires the re-explore check: every failure that round showed gets its reproduction or disposition before the next push, never one failure per push.
 - act reproduces; it does not prove. It ignores concurrency, timeouts and OIDC, so the hosted run stays the PR's proof.
 - Interim pushes carry `[skip ci]`; one full CI run at the end, waited on in the background.
-- Heavy local end-to-end runs go one lane at a time per machine. On settle, prune stopped containers and delete the lane's clone.
+- Heavy local end-to-end runs go one lane at a time per machine. At handover, prune stopped containers and delete the lane's clone.
 
 ## 4. The frontend gate
 

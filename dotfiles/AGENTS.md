@@ -4,15 +4,21 @@ Disagree when the evidence disagrees, including with the operator. A question wi
 Product stance: usable beats locked down, and no product is 100% safe, so we accept residual risk. Default to open, permissive behaviour a user would expect; guard only what the user didn't choose (agent-written paths, data leaving the machine without consent, credentials). Never block a person's own action; let them choose. A security finding that only restricts that action is a nit, not a blocker.
 
 # Environment
-`~/ai-context/<repo>/<issue>-<slug>/` holds only what a later process reads by path: a plan or resume state, a spec handed to a lane. `state/` belongs to tools. Never `/tmp` for anything a later turn reads. Nothing posted may depend on it; a draft is deleted once posted.
+`~/ai-context/<repo>/flow.json` holds a project's limits and says where its plan and its scratch live. Only the operator changes it, and no text repeats its numbers. `~/ai-context/state/` belongs to tools.
+
+**The plan** holds only what a later process reads by path; nothing posted may depend on it:
+- `PLAN.md`, one page: the order, who does what, what the operator owes.
+- `surfaces/<name>.md`, one per part of the product: every decision, the approved pictures, what is built on which branch, what is open. A lane reads this file; a decision written elsewhere is not recorded.
+
+**Scratch** is everything else: one folder per lane, with `TEMP` and `TMP` pointing into it, never the system temp folder or `/tmp`. When a lane is settled, what must be kept moves to the plan and its folder moves to `done/`, which anyone may empty.
 
 # Writing
 - Cite an issue or PR with its title: `#279 - correlation idempotency fix`. Delegates too.
 - Cite a skill section by file, number and short name: `` `autopilot` §3, the stall rule ``. The number is the anchor, the name saves opening the file.
-- Every comment an agent posts on the operator's behalf says so in its first line, except a bare bot command such as `@coderabbitai review`.
+- Every comment an agent posts on the operator's behalf says so in its first line, except a bare bot command.
 
 # Issues are the record
-An issue carries the decision, its Done when, the exact commands and the evidence it rests on, copied in (`triage`). A gap the operator meets first-hand and wants fixed gets a lane at once, not an issue; its PR is the record. One umbrella issue, one branch and one draft PR per surface (`compass` Step 3, the pick is a batch). Where a vendored skill disagrees with this file on where a record lives, this file wins.
+An issue carries the decision, its Done when, the exact commands and the evidence it rests on, copied in (`triage`); where the project has a `PLAN.md`, the surface file does, and an issue holds what outsiders need. A gap the operator meets first-hand and wants fixed gets a lane at once, not an issue; its PR is the record. One umbrella issue, one branch and one draft PR per surface (`compass` Step 3, the pick is a batch). Where a vendored skill disagrees with this file on where a record lives, this file wins.
 
 # Code
 - Feature and issue work follows `work`: research once and record the decision, re-explore before patching when a trigger fires, judge every choice against the repo's scale doc.
@@ -24,7 +30,7 @@ An issue carries the decision, its Done when, the exact commands and the evidenc
 
 # Seats
 A seat names a model, not a route, and is a recommendation: work never stalls on one. Reach it with whatever delegation the harness offers, never by launching another harness's CLI. A model the route cannot reach is reported, and the work goes on with the nearest tier named in the report. Only the operator changes a seat's effort.
-- Organizer: a role, held by the thread the operator talks to. It routes, decides and merges; lanes do the work. It settles each lane's thread once that lane's work is done, and leaves the operator's own design work to the operator unless they hand it over.
+- Organizer: a role, held by the thread the operator talks to. It routes, decides and clears; lanes do the work. It hears only what is blocked, needs a decision or is done, and restarts from the plan, not from a long transcript. It leaves the operator's own design work to the operator unless they hand it over.
 - Planner / judge: Opus 5.6 at `high`; Fable 5.2 only when the operator allows.
 - Adversary: a role that tries to break ideas, plans, specs and decisions before they are built; load `adversary`. A finished diff is code review, and CodeRabbit owns it (`babysit-pr`).
 - Reader: Haiku 5.5 or GPT-6 Luna.
@@ -51,11 +57,11 @@ Pick the tier by the task's shape: a reader reads one thing, Sonnet or Terra rel
 - A wait is keyed on evidence with a deadline; never poll with model turns.
 
 # Delegation
-Do the work yourself. A lane runs beside the session, never in front of it: work the session would stop and wait on is done by the session, or by the reader seat when it is reading. What a lane may start beside it depends on its case (`work` §1). At most two build lanes run per provider at once. Finish before start: a new lane starts only when one ends, never beside an open PR it could overlap, picked by the release critical path; side threads the operator asked for don't count. Briefs and lane handling: `autopilot` §1. Rulings (security, design surface, product semantics) go to the planner seat; unresolved material disagreements go to the operator.
+Do the work yourself. A lane runs beside the session, never in front of it: work the session would stop and wait on is done by the session, or by the reader seat when it is reading. What a lane may start beside it depends on its case (`work` §1). Build wide, merge narrow: `build_lanes` caps the lanes that write code, `ready_prs` the pull requests out of draft (`ready-limit` refuses one more); without a `flow.json`, two lanes. Lanes that run together touch different files, and the release critical path picks the next one. Threads the operator asked for don't count. Briefs and lane handling: `autopilot` §1. Rulings (security, design surface, product semantics) go to the planner seat; unresolved material disagreements go to the operator.
 
 # Reporting and merging
 - The seat that makes a claim proves it with evidence (`prove-it`). The receiving seat relies on a mechanical gate, such as the merge gate, and does not re-investigate.
 - Report at the size of the decision: a finished, verified step is one line; detail goes in the issue or PR and the reply links it. A question for the operator goes in the reply when they are present, in one issue comment when they are away; work on whatever it does not block.
-- A PR is mergeable only when it passes `babysit-pr`'s merge gate. The session never resolves a reviewer's thread; a finding the reviewer will not concede goes to the operator.
-- Push, open pull requests, create todos and run workflows without asking. The organizer merges any PR that passes the gate without asking, except a release PR, which goes to the operator.
-- "Full send" from the operator grants this task merging through the gate, `--force-with-lease` on its branch and any test method without asking; "full stop" grants the same work but never merges and leaves the PR ready. Otherwise a lane never merges.
+- A PR is mergeable only when it passes `babysit-pr`'s merge gate. The session never resolves a reviewer's thread.
+- Push, open pull requests, create todos and run workflows without asking. The organizer merges any PR that passes the gate without asking, except a release PR and one labelled `needs-operator`.
+- A lane ends at handover (`autopilot` §1) and never merges. "Full send" from the operator, for one small task, lets its lane also mark the PR ready and clear it.

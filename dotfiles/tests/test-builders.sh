@@ -9,10 +9,14 @@ check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fails=$((fai
 . "$D/build-lib.sh"
 listed() { rig_list "$1" "$2" | sort | tr '\n' ' '; }
 
-# --- every target builds
-bash "$D/build-codex-plugin.sh" "$T/codex" codex >/dev/null 2>"$T/err"; check "codex builds $(head -c 300 "$T/err")" '[ -d "$T/codex/skills" ]'
-bash "$D/build-agy-plugin.sh" "$T/agy" >/dev/null 2>&1; check "agy builds" '[ -f "$T/agy/plugin.json" ]'
-bash "$D/build-claude-plugin.sh" "$T/cw" claude-windows >/dev/null 2>&1; check "claude-windows builds" '[ -f "$T/cw/.claude-plugin/marketplace.json" ]'
+# --- every target builds (side by side: each writes only its own dir)
+bash "$D/build-codex-plugin.sh" "$T/codex" codex >/dev/null 2>"$T/err" &
+bash "$D/build-agy-plugin.sh" "$T/agy" >/dev/null 2>&1 &
+bash "$D/build-claude-plugin.sh" "$T/cw" claude-windows >/dev/null 2>&1 &
+wait
+check "codex builds $(head -c 300 "$T/err")" '[ -d "$T/codex/skills" ]'
+check "agy builds" '[ -f "$T/agy/plugin.json" ]'
+check "claude-windows builds" '[ -f "$T/cw/.claude-plugin/marketplace.json" ]'
 check "a target of another kind is refused" '! bash "$D/build-codex-plugin.sh" "$T/x" agy >/dev/null 2>&1'
 
 # --- what crossed equals the manifest
@@ -26,8 +30,8 @@ check "codex hooks are exactly the manifest's" '[ "$(ls "$T/codex/hooks"/*.sh | 
 check "codex gets every hooks/lib file (json.sh included)" '[ -f "$T/codex/hooks/lib/json.sh" ] && [ -f "$T/codex/hooks/lib/gh-command.sh" ] && [ -f "$T/codex/hooks/lib/report-guard.sh" ]'
 check "codex gets rig-meta.sh with its registry" '[ -x "$T/codex/scripts/rig-meta.sh" ] && [ -f "$T/codex/data/repo-meta.json" ]'
 check "codex hooks.json registers only PreToolUse" 'jq -e "(.hooks | keys) == [\"PreToolUse\"]" "$T/codex/hooks/hooks.json" >/dev/null'
-check "codex matchers are Bash or Agent only" \
-  'jq -e "[.hooks.PreToolUse[].matcher] | all(. == \"Bash\" or . == \"Agent\")" "$T/codex/hooks/hooks.json" >/dev/null'
+check "codex matchers are Bash or Agent, but ready-limit also takes PowerShell and the PR tools" \
+  'jq -e "[.hooks.PreToolUse[] | if any(.hooks[].command; test(\"ready-limit\\\\.sh\")) then (.hooks | length) == 1 and .matcher == \"Bash|PowerShell|mcp__.+__pull_request_create|mcp__.+__pull_request_update|mcp__.+__create_pull_request|mcp__.+__update_pull_request|mcp__.+__mark_pull_request_ready_for_review\" else .matcher == \"Bash\" or .matcher == \"Agent\" end] | all" "$T/codex/hooks/hooks.json" >/dev/null'
 check "every codex hooks.json command has its script" \
   '[ -z "$(jq -r ".hooks[][].hooks[].command" "$T/codex/hooks/hooks.json" | sed -E "s#.*hooks/([^\"]+)\".*#\1#" | while read -r h; do [ -f "$T/codex/hooks/$h" ] || echo "$h"; done)" ]'
 check "no agents cross to codex or agy" '[ ! -e "$T/codex/agents" ] && [ ! -e "$T/agy/agents" ]'
@@ -36,28 +40,28 @@ check "claude-windows drops autopilot" \
   '[ ! -e "$T/cw/plugins/rig/skills/autopilot" ]'
 check "no SKILL.md keeps a metadata.harnesses tag" '! grep -lE "^[[:space:]]+harnesses:" "$ROOT"/plugins/rig/skills/*/SKILL.md'
 
-# --- the checks that fail a build (a manifest copy with one change each)
-variant() { jq "$1" "$RIG_MANIFEST" > "$T/m.json"; }
-variant '.targets |= with_entries(.value.skills -= ["tweet"])'
-check "a skill in no target and not unshipped fails" '! RIG_MANIFEST="$T/m.json" bash -c ". \"$D/build-lib.sh\"; rig_check_manifest" 2>/dev/null'
-variant '(.targets |= with_entries(.value.skills -= ["tweet"])) | .unshipped.skills.tweet = "test"'
-check "the same skill under unshipped passes" 'RIG_MANIFEST="$T/m.json" bash -c ". \"$D/build-lib.sh\"; rig_check_manifest" 2>/dev/null'
-variant '.targets.codex.skills += ["no-such-skill"]'
-check "a declared skill that does not exist fails" '! RIG_MANIFEST="$T/m.json" bash -c ". \"$D/build-lib.sh\"; rig_check_manifest" 2>/dev/null'
-variant '.targets.claude.hooks -= ["safe-stash.sh"] | .targets.codex.hooks -= ["safe-stash.sh"] | .unshipped.hooks["safe-stash.sh"] = "test"'
-check "claude hooks must match hooks.json" '! RIG_MANIFEST="$T/m.json" bash -c ". \"$D/build-lib.sh\"; rig_check_manifest" 2>/dev/null'
-variant '.targets.codex.skills -= ["babysit-pr"]'
-out=$(RIG_MANIFEST="$T/m.json" bash "$D/build-codex-plugin.sh" "$T/y" codex 2>&1 >/dev/null)
-check "codex without babysit-pr fails closure (compass names it)" '[ -n "$out" ] && grep -q "names skill babysit-pr" <<<"$out"'
-variant '.targets.codex.runtime -= ["scripts/rig-meta.sh"]'
-out=$(RIG_MANIFEST="$T/m.json" bash "$D/build-codex-plugin.sh" "$T/y" codex 2>&1 >/dev/null)
-check "codex without rig-meta.sh fails closure" 'grep -q "uses scripts/rig-meta.sh" <<<"$out"'
-variant '.targets.codex.runtime -= ["hooks/lib/json.sh"]'
-out=$(RIG_MANIFEST="$T/m.json" bash "$D/build-codex-plugin.sh" "$T/y" codex 2>&1 >/dev/null)
-check "codex without json.sh fails closure" 'grep -q "uses hooks/lib/json.sh" <<<"$out"'
-variant '.targets["claude-windows"].allow_refs = {}'
-out=$(RIG_MANIFEST="$T/m.json" bash "$D/build-claude-plugin.sh" "$T/y" claude-windows 2>&1 >/dev/null)
-check "an allow_refs entry is what lets why-first point at hill-climb" 'grep -q "why-first.*names skill hill-climb" <<<"$out"'
+# --- the checks that fail a build (a manifest copy with one change each, all run side by side)
+variant() { jq "$2" "$RIG_MANIFEST" > "$T/$1.json"; }
+manifest() { variant "$1" "$2"; RIG_MANIFEST="$T/$1.json" bash -c ". \"$D/build-lib.sh\"; rig_check_manifest" 2>/dev/null; echo $? > "$T/$1.rc"; }
+built() { variant "$1" "$3"; RIG_MANIFEST="$T/$1.json" bash "$D/build-$2-plugin.sh" "$T/$1" "$4" > /dev/null 2> "$T/$1.out"; }
+manifest unlisted '.targets |= with_entries(.value.skills -= ["tweet"])' &
+manifest unshipped '(.targets |= with_entries(.value.skills -= ["tweet"])) | .unshipped.skills.tweet = "test"' &
+manifest nosuch '.targets.codex.skills += ["no-such-skill"]' &
+manifest hooks '.targets.claude.hooks -= ["safe-stash.sh"] | .targets.codex.hooks -= ["safe-stash.sh"] | .unshipped.hooks["safe-stash.sh"] = "test"' &
+built babysit codex '.targets.codex.skills -= ["babysit-pr"]' codex &
+built meta codex '.targets.codex.runtime -= ["scripts/rig-meta.sh"]' codex &
+built json codex '.targets.codex.runtime -= ["hooks/lib/json.sh"]' codex &
+built allow claude '.targets["claude-windows"].allow_refs = {}' claude-windows &
+wait
+rc() { cat "$T/$1.rc"; }
+check "a skill in no target and not unshipped fails" '[ "$(rc unlisted)" != 0 ]'
+check "the same skill under unshipped passes" '[ "$(rc unshipped)" = 0 ]'
+check "a declared skill that does not exist fails" '[ "$(rc nosuch)" != 0 ]'
+check "claude hooks must match hooks.json" '[ "$(rc hooks)" != 0 ]'
+check "codex without babysit-pr fails closure (compass names it)" 'grep -q "names skill babysit-pr" "$T/babysit.out"'
+check "codex without rig-meta.sh fails closure" 'grep -q "uses scripts/rig-meta.sh" "$T/meta.out"'
+check "codex without json.sh fails closure" 'grep -q "uses hooks/lib/json.sh" "$T/json.out"'
+check "an allow_refs entry is what lets why-first point at hill-climb" 'grep -q "why-first.*names skill hill-climb" "$T/allow.out"'
 
 # --- shipped hooks run from the built Codex plugin, Codex payload shape
 mkdir -p "$T/home" "$T/bin" "$T/repo"
@@ -68,6 +72,8 @@ payload() { jq -n --arg cwd "$T/repo" --arg cmd "$1" '{session_id: "s", transcri
 run_built() { payload "$2" | HOME="$T/home" PATH="$T/bin:$PATH" CLAUDE_PLUGIN_ROOT="$T/codex" "$T/codex/hooks/$1" >/dev/null 2>&1; echo $?; }
 check "built safe-stash blocks a bare git stash" '[ "$(run_built safe-stash.sh "git stash")" = 2 ]'
 check "built safe-stash passes a named stash push" '[ "$(run_built safe-stash.sh "git stash push -u -m wip")" = 0 ]'
+
+variant() { jq "$1" "$RIG_MANIFEST" > "$T/m.json"; }
 
 # --- doctrine: the core, then each overlay in order
 rig_doctrine codex "$D" > "$T/doc.md"

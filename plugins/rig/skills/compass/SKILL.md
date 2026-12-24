@@ -17,7 +17,7 @@ Nine labels, the same in every repo, and nothing else:
 | --- | --- | --- |
 | `bug`, `enhancement`, `documentation`, `decision` | `blocked`, `parked`, `needs-operator` | `p0`, `p1` |
 
-Bot labels (`dependencies`, `github_actions`, `javascript`, `autorelease:*`) and the review-lane labels `coderabbit_review`, `coderabbit_skip`, `claude_review` and `claude_review_skip` are mechanism, not vocabulary. Leave them alone and do not count them as drift.
+Bot labels (`dependencies`, `github_actions`, `javascript`, `autorelease:*`) and the review-lane labels `coderabbit_review`, `coderabbit_skip`, `claude_review` and `claude_review_skip` are mechanism, not vocabulary. They are `babysit-pr`'s to set, and never drift.
 
 A milestone is titled with the version it ships, `0.5.0`. A repo has at most two open: current and next. Line one of the description is the done-when sentence. There is no number prefix, no due date, and no order across repos.
 
@@ -25,7 +25,7 @@ Never create, rename or delete a label or a milestone. If the vocabulary lacks s
 
 ## Step 0: review debt
 
-Reviews land hours after a PR is marked ready. Before any new pick, list the operator's ready PRs in this repo and clear their findings, PR by PR, base first on a stack (`babysit-pr`):
+Skip this step where a watcher holds the PRs (`babysit-pr` §Waiting). Otherwise reviews land hours after a PR is marked ready, so before any new pick, list the operator's ready PRs in this repo and clear their findings, PR by PR, base first on a stack (`babysit-pr`):
 
 ```
 repo=$(gh repo view --json nameWithOwner -q .nameWithOwner)

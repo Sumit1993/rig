@@ -26,7 +26,7 @@ Tweet-worthy means surprising, concrete and useful to other builders; leave out 
 
 ## 2. Draft
 
-Follow the fetched `voice` spec EXACTLY. It is the single source of truth, edited only in the n8n workflow, never here. Apply the fetched dedup rules:
+Follow the fetched `voice` spec exactly. It is edited only in the n8n workflow. Apply the fetched dedup rules:
 
 - Do not repeat any joke, phrasing, or theme visible in `recentSummary`.
 - If `mentionsProductRecently` is true, no mage-memory mention in any option.
@@ -43,4 +43,4 @@ URL=$(python3 -c "import urllib.parse,sys; print('https://twitter.com/intent/twe
 explorer.exe "$URL"
 ```
 
-Posting is the operator's step. NEVER post via the X API. The intent URL is free.
+Posting is the operator's step: never post through the X API.
