@@ -21,12 +21,13 @@ First fill the free ready places: the next finished drafts in the plan's order, 
 | red check | read the failing log's cause; a cancelled job or a runner failure is not a code fault |
 | real red check, conflict, or a finding | send it to the lane that built it if that thread was active within the hour; otherwise to a fresh lane with only the PR, its resume note and the evidence |
 | `rig/cleared` is red | ask the organizer to read what changed |
+| carried by a batch that has merged | close it with a pointer to the batch |
 | labelled `blocked`, and what it waited for has merged | remove the label and update the branch |
 | held by a red default branch | ask the organizer for a fix lane, unless a `p0` PR for it is open |
 | asked for a review twice, no answer | `merge-line.py add <n>` |
 | green and still open | `merge-line.py why <n>` names what holds it |
 
-- Arm a watch on each PR and end your turn. Never poll with model turns.
+- Arm a watch on each PR and end your turn. Where no event can wake you, wait inside the turn with `gh pr checks <n> --required --watch`. Never poll with model turns.
 - You write no code and read no lane's transcript, unless you also hold the PR as its lane.
 - Write to the organizer only when something is blocked, needs a decision or needs clearing: one message a wake.
 
@@ -46,7 +47,9 @@ CodeRabbit's allowance is one rolling window for every repo, so a request is spe
 - Ask again only for behaviour no finding asked for, never for commits that answer threads, fix CI, touch only tests or take the base in.
 - `Rate limited` is not a review. `skipped` is not one either, except after a base merge, rebase or retarget, where the earlier review stands.
 
-Answering:
+Its limit is 100 files, counted after the base branch's `.coderabbit.yaml` `path_filters`.
+
+Whoever fixes a finding answers it: the lane it was sent to, or you when you hold the PR as its lane.
 
 - Read every review, thread and comment since your last pass. Outside-diff, nitpick and additional comments sit in the review body with no thread, and CodeRabbit edits its summary comment in place.
 - Check each finding against the source. Fix every real one in this PR, by deleting or narrowing where you can; decline the rest with a reason.
@@ -61,12 +64,15 @@ A PR merges only when:
 - required checks are green;
 - it is reviewed, or labelled `coderabbit_skip`, and every finding is fixed or declined;
 - every thread is closed by the reviewer that opened it;
+- a UI change has a complete "Frontend gate" section (`lane`, `references/frontend-gate.md` §3);
 - the organizer read this content and cleared it. Taking the base in keeps a clearance; any other change turns `rig/cleared` red.
 
 Who merges:
 
 - Where `auto_merge` is true in `flow.json`, `tick` does, one at a time, at the exact commit it checked. Never arm GitHub's own auto-merge: it stays on after a push.
 - Otherwise the organizer does, pinned to the head it read: `gh pr merge <n> --<merge_method> --match-head-commit <sha>`; with no `flow.json` the method is `merge`.
+- A bot's PR can't be cleared: the organizer reads it and merges it by hand under the same conditions.
+- With no organizer, ask the operator once for the whole list, then clear and merge each one they grant.
 - Where `rig-meta.sh get <repo> merge_queue` is true, enqueue it instead.
 
 Held:

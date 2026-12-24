@@ -16,9 +16,11 @@ Read the project's surface file and `LANES.md` where they exist, then the refere
 | You are | Read | Beside you |
 | --- | --- | --- |
 | starting a feature, a new surface, or a decision others will build on | `references/feature-start.md` | readers and researchers; you alone write the code |
-| fixing an issue, a bug, a red check or a finding | `references/issue-work.md` | nobody: write your own tests, each failing first |
+| fixing an issue, a bug, a red check or a finding | `references/issue-work.md` | no builder and no tester: write your own tests, each failing first |
 | choosing a library, a design or a quality bar | `references/scale-and-standards.md` | as the case above |
 | changing anything a person sees | `references/frontend-gate.md` as well | its two reviews |
+
+A judge (`judge`, or the planner seat) may be asked in every case.
 
 - Check each fact against the code or a primary source, the brief's included.
 - A failed read that decides a limit, a filter or a check fails closed, and its test tells an unset value apart from a read error.
@@ -42,8 +44,10 @@ Read the project's surface file and `LANES.md` where they exist, then the refere
 
 ## 4. Handover
 
-The lane ends when its branch is pushed and a draft PR is open. The PR body carries the change, its root cause and fix level for a fix, one proof line, the Done-when ticked, and a resume note: what is left, the traps, the checks run.
+The lane ends when its branch is pushed and a draft PR is open. The PR body carries the change, its root cause and fix level for a fix, one proof line, the Done-when ticked, `closes #a, closes #b` with the keyword repeated, and a resume note: what is left, the traps, the checks run.
 
-- Update the surface file, report done, and stop. Never wait for CI, a review or a merge, and never merge.
+- Label it `coderabbit_skip` when it is small, mechanical or routine (`pr-watcher` §3 says what counts).
+- Update the surface file, report done, and stop. Never wait for CI, a review or a merge.
+- A review finding sent to you later is fixed or declined, and answered in its thread (`pr-watcher` §3).
 - Write to the organizer three times at most: blocked, a decision needed, done.
-- With no organizer, or on "full send", you also hold the PR: load `pr-watcher` and take it on from there.
+- An organizer's lane never merges. With no organizer, or on "full send", you also hold the PR: load `pr-watcher` and take it on from there.

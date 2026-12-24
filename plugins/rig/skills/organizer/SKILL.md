@@ -45,7 +45,7 @@ A symptom the operator reports is one case of something: find the class before y
 
 ## 3. Launching a lane
 
-The first line of every brief names the role: "Load the `lane` skill first", or `pr-watcher`, or `judge`. A thread that is not told its role does not load it.
+The first line of every brief names the role: "Load the `lane` skill first", or `pr-watcher`. Threads that are not told their role often never load it.
 
 The brief is one page and restates no rule. It carries:
 
@@ -54,15 +54,16 @@ The brief is one page and restates no rule. It carries:
 - the decisions already made, and the project's `LANES.md`;
 - the verify commands.
 
-Settle an open design or product question before the launch, not inside it. After it, write to a lane only to answer it or to pass on a decision that changes its work.
+Settle an open design or product question before the launch, not inside it. When the operator hands over design work of their own, the lane keeps the chosen direction, rebuilds every fact from the code, and takes a `judge` round before it builds. After it, write to a lane only to answer it or to pass on a decision that changes its work.
 
 ## 4. Landing
 
 1. When two or more finished drafts on one surface wait for a place, a fresh lane makes them one PR, runs the checks once on the result, and lists each draft with its proof.
-   - The batched drafts are labelled `blocked`, "carried by #n", and close when the batch merges.
+   - The batched drafts are labelled `blocked`, "carried by #n", and the watcher closes them when the batch merges.
    - A draft that turns the batch red is taken out and goes on alone.
+   - The batch stays under the reviewer's 100 files. A finished draft never waits for an unfinished one.
    - A blocker and a migration travel alone; a reviewed PR never joins a batch.
-2. Read the diff against the Done-when, then `merge-line.py clear <n> <full sha>`. Add `--review-again` when it holds behaviour no review saw. Only you clear, or the lane of a "full send" task.
+2. Read the diff against the Done-when, and on a UI change its "Frontend gate" section, then `merge-line.py clear <n> <full sha>`. Add `--review-again` when it holds behaviour no review saw. Only you clear, or the lane of a "full send" task.
 3. The watcher takes it from ready to merged (`pr-watcher`). With one PR in flight and no watcher, load that skill yourself.
 4. Settle a lane once its worktree has nothing uncommitted or unpushed.
 

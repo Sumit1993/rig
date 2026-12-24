@@ -447,5 +447,82 @@ class Tick(Base):
             except M.Refused: rc = 1
             self.assertNotEqual(rc, 0); self.assertEqual(M.STATE.read_text(), text); self.assertEqual(self.asked(), [])
 
+class Load(Base):
+    def line(self, head, *prs, s=S, queue=(), not_before=None):
+        out = M.load("o/r", list(prs), s, "me", list(queue), not_before)
+        got = [l for l in out if l.startswith(head)]
+        self.assertEqual(len(got), 1, (head, out)); return got[0]
+    def nums(self, text): return [int(n) for n in re.findall(r"#(\d+)", text)]
+    def last(self, *prs, places=2):
+        return M.load("o/r", list(prs), {**S, "ready_prs": places}, "me", [])[-1]
+    def test_ready_is_non_drafts_ascending_with_places(self):
+        got = self.line("ready:", pr(7), pr(2), pr(3, isDraft=True), s={**S, "ready_prs": 4})
+        self.assertEqual(self.nums(got), [2, 7]); self.assertIn("of 4 places", got)
+        self.assertIn("no limit set", self.line("ready:", pr(2)))
+    def test_release_and_bot_prs_are_left_out_of_everything(self):
+        bad = {"checks": checks(run("FAILURE"))}
+        auto = [fresh(8, headRefName="release-please--x", **bad), fresh(9, author={"__typename": "Bot", "login": "b"}, **bad),
+                fresh(10, isDraft=True, headRefName="release-please--y"), fresh(11, isDraft=True, author={"__typename": "Bot", "login": "b"})]
+        out = M.load("o/r", [pr(1), *auto], {**S, "ready_prs": 2}, "me", [])
+        self.assertEqual(self.nums("\n".join(out)), [1], out); self.assertTrue(out[-1].startswith("room"), out)
+    def test_drafts_waiting_and_held_by_a_label(self):
+        held = [pr(n, isDraft=True, labels=labels(l)) for n, l in ((3, "needs-operator"), (4, "blocked"), (5, "parked"))]
+        got = self.line("drafts waiting for a place:", pr(6, isDraft=True, labels=labels("p0")), *held, pr(2, isDraft=True), pr(1))
+        waiting, _, rest = got.partition("held by a label")
+        self.assertEqual(self.nums(waiting), [2, 6]); self.assertIn("3", rest)
+    def test_red_or_open_thread(self):
+        prs = (pr(1), pr(2, checks=checks(run("FAILURE"))), pr(3, reviewThreads={"nodes": [{"isResolved": False}]}),
+               pr(4, checks=checks(run("FAILURE", "pr-state"))), pr(5, reviewThreads={"nodes": [{"isResolved": True}]}),
+               pr(6, isDraft=True, checks=checks(run("FAILURE"))))
+        head = "ready but red or with an open thread:"
+        self.assertEqual(self.nums(self.line(head, *prs, s={**S, "ignore_checks": "^pr-state"})), [2, 3])
+        self.assertEqual(self.nums(self.line(head, *prs)), [2, 3, 4])
+    def test_not_cleared_is_by_the_current_user(self):
+        other = pr(3, commits={"nodes": [commit("3" * 40, status(desc(3), who="other"))]})
+        self.assertEqual(self.nums(self.line("ready but not cleared:", pr(1), fresh(2), other, fresh(4, isDraft=True))), [2, 3])
+    def test_queue_counts_this_repo_and_names_a_future_request_time_only(self):
+        q = ["o/r#1", "o/s#2", "o/r#3", "o/rr#4"]
+        got = self.line("review queue:", queue=q, not_before=z(30))
+        self.assertTrue(got.startswith("review queue: 2"), got); self.assertIn(z(30), got)
+        for t in (z(-30), None):
+            self.assertEqual(self.line("review queue:", queue=q, not_before=t), "review queue: 2")
+    def test_build_lanes(self):
+        self.assertIn("at most 3", self.line("build lanes:", s={**S, "build_lanes": 3}))
+        self.assertIn("at most 0", self.line("build lanes:", s={**S, "build_lanes": 0}))
+        self.assertIn("no limit set", self.line("build lanes:"))
+    def test_land_first_at_twice_the_places(self):
+        d = lambda n, **kw: pr(n, isDraft=True, **kw)
+        self.assertTrue(self.last(pr(1), pr(2), d(3)).startswith("room"))
+        self.assertTrue(self.last(pr(1), pr(2), d(3), d(4)).startswith("land first"))
+        self.assertTrue(self.last(d(1), d(2), d(3), d(4)).startswith("land first"))
+        self.assertTrue(self.last(pr(1), pr(2), pr(3), pr(4), pr(5)).startswith("land first"))
+        held = [d(n, labels=labels(l)) for n, l in ((4, "needs-operator"), (5, "blocked"), (6, "parked"))]
+        self.assertTrue(self.last(pr(1), pr(2), d(3), *held).startswith("room"))
+        self.assertTrue(self.last(places=0).startswith("land first"))
+    def test_no_verdict_without_ready_prs(self):
+        out = M.load("o/r", [pr(n) for n in range(1, 9)], {**S, "build_lanes": 1}, "me", [])
+        self.assertFalse([l for l in out if l.startswith(("room", "land first"))], out)
+    def test_limits_must_be_whole_numbers_from_zero(self):
+        for k in ("ready_prs", "build_lanes"):
+            for v in (True, False, "5", -1, 2.5):
+                with self.subTest(k=k, v=v), self.assertRaises(M.Refused): M.load("o/r", [], {**S, k: v}, "me", [])
+            self.assertIsInstance(M.load("o/r", [], {**S, k: 0}, "me", []), list)
+    def test_command_prints_and_writes_nothing(self):
+        def command():
+            out, keep = io.StringIO(), sys.argv; sys.argv = ["merge-line.py", "--repo", "o/r", "load"]
+            try:
+                with contextlib.redirect_stdout(out): rc = M.main()
+            finally: sys.argv = keep
+            return rc, out.getvalue()
+        moved_ = moved(3, autoMergeRequest={"enabledAt": z()}); self.diffs[moved_["headRefOid"]] = CHANGED
+        self.flow(**S, ready_prs=2); self.add(pr(1), fresh(2), moved_)
+        rc, out = command()
+        self.assertEqual((rc, self.writes), (0, [])); self.assertFalse(M.STATE.exists())
+        self.assertIn("ready: 3 (#1, #2, #3) of 2 places", out); self.assertIn("review queue: 0", out)
+        text = json.dumps({"queue": ["o/r#9"], "not_before": z(30)}); M.STATE.parent.mkdir(parents=True, exist_ok=True); M.STATE.write_text(text)
+        rc, out = command()
+        self.assertEqual((rc, self.writes, M.STATE.read_text()), (0, [], text))
+        self.assertIn("review queue: 1", out); self.assertIn(z(30), out)
+
 if __name__ == "__main__":
     with contextlib.redirect_stdout(io.StringIO()): unittest.main()

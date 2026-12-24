@@ -5,10 +5,10 @@ Product stance: usable beats locked down, and no product is 100% safe, so we acc
 
 # Roles
 A thread loads the skill of its role before anything else, and every brief names it in its first line:
-- `lane`: writes product code, whether a brief or the operator asked.
-- `organizer`: takes the operator's asks, launches, clears, plans.
+- `lane`: writes product code. A thread the operator asks for one change is a lane.
+- `organizer`: holds the plan and routes many asks to lanes. A thread is one when the operator says so, or hands it several asks to run.
 - `pr-watcher`: holds a ready PR until it merges.
-- `judge`: runs a challenge before something is built.
+- `judge`: anyone who wants a proposal challenged before it is built.
 
 A project's own files add facts to a role and never replace one. Where one contradicts a role, say so and follow the operator's latest word.
 
@@ -41,8 +41,8 @@ A project's own files add facts to a role and never replace one. Where one contr
 
 # Seats
 A seat names a model, not a route, and is a recommendation: work never stalls on one. Reach it with whatever delegation the harness offers, never by launching another harness's CLI. A model the route cannot reach is reported, and the work goes on with the nearest tier named in the report. Only the operator changes a seat's effort.
-- Organizer: a role, held by the thread the operator talks to. It routes, decides and clears; lanes do the work. It hears only what is blocked, needs a decision or is done, and restarts from the plan, not from a long transcript. It leaves the operator's own design work to the operator unless they hand it over.
-- Planner / judge: Opus 5.6 at `high`; Fable 5.2 only when the operator allows.
+- Organizer: a role, held by one thread per project. It routes, decides and clears; lanes do the work. It hears only what is blocked, needs a decision or is done, and restarts from the plan, not from a long transcript. It leaves the operator's own design work to the operator unless they hand it over.
+- Planner: Opus 5.6 at `high`; Fable 5.2 only when the operator allows.
 - Adversary: a role that tries to break ideas, plans, specs and decisions before they are built; load `judge`. A finished diff is code review, and CodeRabbit owns it (`pr-watcher`).
 - Reader: Haiku 5.5 or GPT-6 Luna.
 
@@ -77,7 +77,7 @@ Do the work yourself. A lane runs beside the session, never in front of it: work
 
 # Reporting and merging
 - The seat that makes a claim proves it with what it watched work, not only green tests (`lane` §2). The receiving seat relies on a mechanical gate, such as the merge gate, and does not re-investigate.
-- Report at the size of the decision: a finished, verified step is one line; detail goes in the issue or PR and the reply links it. A question for the operator goes in the reply when they are present, in one issue comment when they are away; work on whatever it does not block.
+- Report at the size of the decision: a finished, verified step is one line; detail goes in the issue or PR and the reply links it. A question for the operator goes in the reply when they are present, in the plan when they are away, or one issue comment where there is no plan; work on whatever it does not block.
 - The session never resolves a reviewer's thread.
 - Push, open pull requests, create todos and run workflows without asking. The organizer merges any PR that passes `pr-watcher` §4, merging, without asking, except a release PR and one labelled `needs-operator`.
 - A lane ends at handover (`lane` §4) and never merges. "Full send" from the operator, for one small task, lets its lane also mark the PR ready and clear it.

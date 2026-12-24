@@ -10,7 +10,7 @@ A feature, a new surface or a decision other work will build on is researched on
 
 ## 2. Decide and record
 
-The decision goes in the umbrella issue, in one comment the body links:
+The decision goes in the surface file; in a project without one, in the umbrella issue, in one comment the body links:
 
 - the choice, and what it replaces;
 - the options weighed, one line each with its verdict;
@@ -20,4 +20,4 @@ The PR body carries a `Libraries considered` section: the options, the URLs read
 
 ## 3. Later work reads the decision
 
-A later lane on the same surface reads the recorded decision and builds on it. It researches again only when a `Revisit when` condition fires, or when it meets a blocker big enough to change the choice; it then says which one in the umbrella issue before any code. Otherwise the decision stands, even when the lane would have chosen differently.
+A later lane on the same surface reads the recorded decision and builds on it. It researches again only when a `Revisit when` condition fires, or when it meets a blocker big enough to change the choice; it then says which one in the same place before any code. Otherwise the decision stands, even when the lane would have chosen differently.

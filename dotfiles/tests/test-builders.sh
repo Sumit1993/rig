@@ -36,8 +36,8 @@ check "every codex hooks.json command has its script" \
   '[ -z "$(jq -r ".hooks[][].hooks[].command" "$T/codex/hooks/hooks.json" | sed -E "s#.*hooks/([^\"]+)\".*#\1#" | while read -r h; do [ -f "$T/codex/hooks/$h" ] || echo "$h"; done)" ]'
 check "no agents cross to codex or agy" '[ ! -e "$T/codex/agents" ] && [ ! -e "$T/agy/agents" ]'
 check "agy gets no hooks" '[ ! -e "$T/agy/hooks" ]'
-check "claude-windows drops autopilot" \
-  '[ ! -e "$T/cw/plugins/rig/skills/autopilot" ]'
+check "claude-windows drops hill-climb" \
+  '[ ! -e "$T/cw/plugins/rig/skills/hill-climb" ]'
 check "no SKILL.md keeps a metadata.harnesses tag" '! grep -lE "^[[:space:]]+harnesses:" "$ROOT"/plugins/rig/skills/*/SKILL.md'
 
 # --- the checks that fail a build (a manifest copy with one change each, all run side by side)
@@ -48,20 +48,24 @@ manifest unlisted '.targets |= with_entries(.value.skills -= ["tweet"])' &
 manifest unshipped '(.targets |= with_entries(.value.skills -= ["tweet"])) | .unshipped.skills.tweet = "test"' &
 manifest nosuch '.targets.codex.skills += ["no-such-skill"]' &
 manifest hooks '.targets.claude.hooks -= ["safe-stash.sh"] | .targets.codex.hooks -= ["safe-stash.sh"] | .unshipped.hooks["safe-stash.sh"] = "test"' &
-built babysit codex '.targets.codex.skills -= ["babysit-pr"]' codex &
+built watcher codex '.targets.codex.skills -= ["pr-watcher"]' codex &
 built meta codex '.targets.codex.runtime -= ["scripts/rig-meta.sh"]' codex &
 built json codex '.targets.codex.runtime -= ["hooks/lib/json.sh"]' codex &
-built allow claude '.targets["claude-windows"].allow_refs = {}' claude-windows &
+# every codex skill that names pr-watcher, each allowed to
+ALLOW='.targets.codex.skills -= ["pr-watcher"] | .targets.codex.allow_refs = ([("hill-climb", "judge", "lane", "organizer", "rig-skill") | {key: ., value: {"pr-watcher": "test"}}] | from_entries)'
+built allowed codex "$ALLOW" codex &
+built unallowed codex "$ALLOW | del(.targets.codex.allow_refs.lane)" codex &
 wait
 rc() { cat "$T/$1.rc"; }
 check "a skill in no target and not unshipped fails" '[ "$(rc unlisted)" != 0 ]'
 check "the same skill under unshipped passes" '[ "$(rc unshipped)" = 0 ]'
 check "a declared skill that does not exist fails" '[ "$(rc nosuch)" != 0 ]'
 check "claude hooks must match hooks.json" '[ "$(rc hooks)" != 0 ]'
-check "codex without babysit-pr fails closure (compass names it)" 'grep -q "names skill babysit-pr" "$T/babysit.out"'
+check "codex without pr-watcher fails closure (lane names it)" 'grep -q "skill:lane .*names skill pr-watcher" "$T/watcher.out"'
 check "codex without rig-meta.sh fails closure" 'grep -q "uses scripts/rig-meta.sh" "$T/meta.out"'
 check "codex without json.sh fails closure" 'grep -q "uses hooks/lib/json.sh" "$T/json.out"'
-check "an allow_refs entry is what lets why-first point at hill-climb" 'grep -q "why-first.*names skill hill-climb" "$T/allow.out"'
+check "allow_refs entries let pointers at a skill the target lacks pass" '[ -d "$T/allowed/skills/lane" ] && ! grep -q "names skill" "$T/allowed.out"'
+check "without its allow_refs entry that pointer fails the build" 'grep -q "skill:lane .*names skill pr-watcher" "$T/unallowed.out" && ! grep -q "skill:organizer" "$T/unallowed.out" && [ ! -d "$T/unallowed/skills" ]'
 
 # --- shipped hooks run from the built Codex plugin, Codex payload shape
 mkdir -p "$T/home" "$T/bin" "$T/repo"
