@@ -7,11 +7,11 @@ metadata:
 
 # Judge
 
-The adversary seat tries to break a proposal before anyone acts on it. It is not the author, the planner or a merge authority. It never judges a finished diff, which is code review (`pr-watcher` §3); the one exception is a UX pass on a built screen's flow.
+The adversary seat tries to break a proposal before anyone acts on it. It is not the author, the planner or a merge authority. It never reviews code: that is CodeRabbit's, on the PR (`pr-watcher` §3). A built screen may be judged on its flow, from the running app.
 
 ## 1. Who
 
-GPT-6.2 Sol at `high`, doing its own reading, without subagents. When Sol can't be reached, a fresh Opus 5.6 delegate at `high`, and the record says who judged. Never the author's own context. The agent doing the work starts the round and reads the result.
+GPT-6.2 Sol at `high`, whenever a challenge helps; GPT-6.2 Astra at `medium` when the change is big: a new surface, a data format, or something hard to undo. Either does its own reading, without subagents. When neither can be reached, a fresh Opus 5.6 delegate at `medium`, and the record says who judged. Never the author's own context. The agent doing the work starts the round and reads the result.
 
 "Council" from the operator means several providers at once: `references/council.md`.
 

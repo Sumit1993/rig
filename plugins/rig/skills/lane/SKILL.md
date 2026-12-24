@@ -18,7 +18,7 @@ Read the project's surface file and `LANES.md` where they exist, then the refere
 | starting a feature, a new surface, or a decision others will build on | `references/feature-start.md` | readers and researchers; you alone write the code |
 | fixing an issue, a bug, a red check or a finding | `references/issue-work.md` | no builder and no tester: write your own tests, each failing first |
 | choosing a library, a design or a quality bar | `references/scale-and-standards.md` | as the case above |
-| changing anything a person sees | `references/frontend-gate.md` as well | its two reviews |
+| changing anything a person sees | `references/frontend-gate.md` as well | its reviews |
 
 A judge (`judge`, or the planner seat) may be asked in every case.
 

@@ -29,9 +29,8 @@ Generate the bar tables, judge prompts and lane briefs from that file; never ret
 
 | Judge | Who | What it does |
 | --- | --- | --- |
-| Strict | adversary seat (`judge`) | Scores each category. |
-| Lenient | A side judge | Scores each category. Check its claims on screen, because it invents evidence. |
-| Third | Another model family | Scores, so the merge rule has a median. |
+| First | Opus 5.6 at `medium`, fresh | Scores each category from the running app. |
+| Second | GPT-6.2 Astra at `medium`, fresh | The same, without seeing the first one's scores. |
 | Cold-start tester | A fresh agent | Reports what was odd, misleading or confusing, and whether a new user would try the product. |
 | Stranger | A fresh agent | Plays freely for 5 minutes, then answers "what is this app for?". |
 
@@ -51,7 +50,11 @@ Also include:
 
 Each score has a "vs reference: behind / at par / ahead" column. 8.5 needs at par, and 10 needs ahead. Credit only what was seen working, never what was read in source. Rebuild the prompt from the climb file every time, never by copying the last one.
 
-The default merge is the median of the judges, plus a fix-list entry for each flaw below the bar that is backed by a screenshot. The default stop is every category at the bar on two checkpoints in a row.
+Judges read screens, never the diff: code review is CodeRabbit's, on the PRs.
+
+The default merge is the average of the two judges, plus a fix-list entry for each flaw below the bar that is backed by a screenshot; check a flaw on screen before acting on it.
+
+There is no fixed number of rounds. After each one, tell the operator what it found, what you fixed and what another would show that a script can't, and they decide. A serious fault (`lane`'s frontend gate, §2) left in needs their yes.
 
 **Distribute once the bar is met.** Cut the integration branch into PRs by surface, each within CodeRabbit's file limit (`pr-watcher` §3). Write the tests now, starting with the CI cases owed, then hand each PR to `pr-watcher`.
 

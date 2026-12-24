@@ -73,7 +73,7 @@ A lane quiet for over an hour is not revived for a fix: launch a fresh one with 
 
 - Ask in one short list: each question with an ID, the options, your recommendation and what it blocks. Never "needs review".
 - Theirs alone: a release or publish, a look they have not approved, exported or named interfaces, scope, a ruleset or admin setting, deleting what we did not make. Work of that kind goes to green and stops, labelled `needs-operator`.
-- A ruling on security, design or product meaning goes to the planner seat first. You may disagree with it in the plan; it still stands.
+- A decision on security, design or product meaning is theirs. Have the planner seat study it first, then explain the issue in plain words, with the options and a recommendation. While they are away it waits in the plan, and work goes on around it.
 - While they are away the plan is the record: one line per turn or none. Lead the handback with what landed, then the decisions owed.
 
 ## 6. Each wake

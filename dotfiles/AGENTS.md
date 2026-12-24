@@ -42,8 +42,8 @@ A project's own files add facts to a role and never replace one. Where one contr
 # Seats
 A seat names a model, not a route, and is a recommendation: work never stalls on one. Reach it with whatever delegation the harness offers, never by launching another harness's CLI. A model the route cannot reach is reported, and the work goes on with the nearest tier named in the report. Only the operator changes a seat's effort.
 - Organizer: a role, held by one thread per project. It routes, decides and clears; lanes do the work. It hears only what is blocked, needs a decision or is done, and restarts from the plan, not from a long transcript. It leaves the operator's own design work to the operator unless they hand it over.
-- Planner: Opus 5.6 at `high`; Fable 5.2 only when the operator allows.
-- Adversary: a role that tries to break ideas, plans, specs and decisions before they are built; load `judge`. A finished diff is code review, and CodeRabbit owns it (`pr-watcher`).
+- Planner: Opus 5.6 at `medium`, with GPT-6.2 Astra at `medium` beside it or instead where a second view helps; Fable 5.2 only when the operator allows.
+- Adversary: a role that tries to break ideas, plans, specs and decisions before they are built; load `judge`. No agent reviews code: that is CodeRabbit's, on the PR (`pr-watcher`).
 - Reader: Haiku 5.5 or GPT-6 Luna.
 
 # Models
@@ -52,7 +52,7 @@ Ranked by tier, strongest first. Code goes to Claude; the GPT models are cheaper
 | Model | Effort | Use for |
 | :--- | :-: | :--- |
 | Fable 5.2 | high | Planner seat when allowed: judgement calls, plan-hard problems, taste-critical output |
-| GPT-6.2 Astra | high | Judge tier, sparingly: rulings and plan-hard bugs where a second provider helps; no code |
+| GPT-6.2 Astra | medium | Judge tier: big challenges, hill-climb scores, a second view on a decision, plan-hard bugs; no code |
 | Opus 5.6 (1M) | session | Session and organizer, planner seat, every build lane. `low` for mechanical edits across files |
 | GPT-6.2 Sol | medium | The adversary seat (`high`), research and verification; no code |
 | Sonnet 5.6 | medium | Relating many items: issue and PR queue review, cross-issue mapping, PR comment fixes. Lookups, logs, well-scoped drafts |
@@ -62,7 +62,7 @@ Ranked by tier, strongest first. Code goes to Claude; the GPT models are cheaper
 | Gemini 4 Hydrogen | medium | Low-stakes side work, mechanical tests and the council's jester; check its output |
 
 Within a tier, outside code, pick the provider by quota. Sub-par output is redone one tier up unasked.
-- Every dispatch names its effort: `medium` by default, `high` only for a reason the brief states (a ruling, a stall at medium). Lower effort before downgrading a model (`#121 - Name an effort level on every dispatch surface, not just one Workflow line`). A coordinator that only routes work runs at `low`.
+- Every dispatch names its effort: `medium` by default, `high` only for a reason the brief states (a stall at medium). Lower effort before downgrading a model (`#121 - Name an effort level on every dispatch surface, not just one Workflow line`). A coordinator that only routes work runs at `low`.
 - Ask a delegate for evidence: "mark anything you couldn't confirm, and say where you looked". Every model below Opus needs explicit verification steps.
 - A wait is keyed on evidence with a deadline; never poll with model turns.
 
@@ -73,7 +73,7 @@ Do the work yourself. A lane runs beside the session, never in front of it: work
 - Build wide, merge narrow: `build_lanes` caps the lanes that write code, `ready_prs` the pull requests out of draft (`ready-limit` refuses one more); without a `flow.json`, two lanes.
 - Lanes that run together touch different files, and the release critical path picks the next one.
 - Threads the operator asked for don't count.
-- Rulings (security, design surface, product semantics) go to the planner seat; unresolved material disagreements go to the operator.
+- Decisions on security, design and product meaning are the operator's, after the planner seat has explained the issue and the options. Unresolved material disagreements go to the operator too.
 
 # Reporting and merging
 - The seat that makes a claim proves it with what it watched work, not only green tests (`lane` §2). The receiving seat relies on a mechanical gate, such as the merge gate, and does not re-investigate.

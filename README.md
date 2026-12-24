@@ -15,7 +15,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
-| `agents/planner` | The planner seat: specs and rulings on Opus 5.6 at effort high |
+| `agents/planner` | The planner seat: specs and advice on Opus 5.6 at effort medium |
 The rig plugin ships only the gates that stop real harm: `no-thread-resolve`, `safe-stash` and `ready-limit`.
 
 `dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader) and actions, and each harness reaches them with what it already exposes. `dotfiles/host/t3.md` holds the few facts a host does not tell an agent itself.
@@ -131,4 +131,4 @@ Run `plugins/rig/scripts/ai-context-sweep.sh` (`--delete`) to list or prune `~/a
 
 Any agent loads `judge` for adversarial scrutiny of an idea, plan, spec, approach or disputed decision before it is built. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
 
-GPT-6.2 Sol holds the seat at effort `high`; when Sol is unreachable, a fresh Opus 5.6 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by the proposal. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`judge` §3).
+GPT-6.2 Sol holds the seat at effort `high`, or GPT-6.2 Astra at `medium` for a big change; when neither is reachable, a fresh Opus 5.6 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by the proposal. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`judge` §3).
