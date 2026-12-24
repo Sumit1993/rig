@@ -1,6 +1,6 @@
 #!/bin/bash
 # wsl-ci.sh: build, clean and remove a dedicated WSL distro that runs Linux CI jobs locally under act.
-# Run from Git Bash on Windows. Story: the `work` skill §3, local first.
+# Run from Git Bash on Windows. Story: the `lane` skill §3, local first.
 set -euo pipefail
 
 usage() {

@@ -116,18 +116,34 @@ swap_in() ( # <built dir> <root>. Only this run may clean its stage.
   rm -rf "$stage"; return 1
 )
 
+strays() { # <group> <root>: standalone copies rig installed of skills that now live in the group; a personal copy has no stamp
+  local m
+  for m in $(jq -r --arg g "$1" '.groups[$g].members | keys[]' "$MANIFEST"); do
+    [ -f "$2/$m/$STAMP" ] && [ "$(jq -r --arg m "$m" '.skills // {} | has($m)' "$MANIFEST")" = false ] && echo "$2/$m"
+  done
+  return 0
+}
+
+retire() { # <group> <root>: only after the group is in place, so a skill is never in neither
+  local stray old
+  for stray in $(strays "$1" "$2"); do
+    old=$(backup "$stray") || { echo "  ERROR: cannot move $stray aside" >&2; return 1; }
+    echo "  moved $stray to $old, now part of $1"
+  done
+}
+
 install_groups() {
   local g key root work failed=0
   for g in $(groups); do
     work=""
     for key in claude agents; do
       root=$(root_of "$key"); echo "→ $g (group) into $root"
-      if [ -z "$(group_drift "$g" "$root/$g")" ]; then echo "  current"; continue; fi
+      if [ -z "$(group_drift "$g" "$root/$g")" ]; then echo "  current"; retire "$g" "$root" || failed=1; continue; fi
       if [ -z "$work" ]; then
         work=$(mktemp -d) || return 1
         build_group "$g" "$work" || { echo "  ERROR: group $g failed to build; the installed copies are unchanged" >&2; failed=1; break; }
       fi
-      if swap_in "$work/$g" "$root"; then echo "  installed"; else echo "  ERROR: cannot install $g into $root" >&2; failed=1; fi
+      if swap_in "$work/$g" "$root"; then echo "  installed"; retire "$g" "$root" || failed=1; else echo "  ERROR: cannot install $g into $root" >&2; failed=1; fi
     done
     [ -z "$work" ] || rm -rf "$work"
   done
@@ -183,6 +199,7 @@ check_all() {
       dest="$(root_of "$key")/$s"; managed="$managed$dest "
       out=$(group_drift "$s" "$dest")
       [ -z "$out" ] || { sed 's/^/  DRIFT: /' <<<"$out"; drift=1; }
+      for old in $(strays "$s" "$(root_of "$key")"); do echo "  DRIFT: $old now belongs to the group $s; run install"; drift=1; managed="$managed$old "; done
     done
   done
   for key in claude agents; do

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Remove the loose ~/.claude copies that rig's plugin now provides.
-# Run ONCE, after the plugin is confirmed loaded (skills show as rig:babysit-pr etc.).
+# Run ONCE, after the plugin is confirmed loaded (skills show as rig:lane etc.).
 set -euo pipefail
 CLAUDE="$HOME/.claude"
 for s in pr-babysit babysit-pr farm-out autofix code-review; do

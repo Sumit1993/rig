@@ -12,11 +12,11 @@ is scoped to the ticket alone, which is how a ruling lands that contradicts work
 committed, or that has to be reopened the moment the next issue starts.
 
 - The issues this ticket links, and the open issues and the version milestone around it.
-  Load the `compass` skill and read them with it rather than by recency. Direction the
+  Read them by milestone and priority rather than by recency, and the project's `PLAN.md` and surface file where they exist. Direction the
   product has already written down is a constraint on your ruling, not a hypothetical.
   Where your ruling forecloses one of them, say so and say what it costs.
 - How comparable tools solved the same problem, and where they ended up regretting it.
-  Follow the `why-first` skill: forces first, then what changed, reception, implications.
+  Follow `references/why-first.md` of the `lane` skill: forces first, then what changed, reception, implications.
 
 Knowing the direction is not licence to build for it. Having read it, still choose the
 simplest design that works for the ticket in front of you. No adjacent cleanup, no extra

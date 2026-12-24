@@ -8,21 +8,15 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 
 | Piece | One line |
 |---|---|
-| `skills/triage` | Before any issue write: search open and closed, fold or file, Goal / Done when / Pointers, link and close right |
-| `skills/compass` | Where the estate stands and what is next: goals are numbered milestones, `p0` orders inside one, the pick is one command |
-| `skills/autopilot` | Hold a long unattended run: the wake-up first (the organizer's own PR watches, or an hourly fresh-session tick where nothing else wakes the run), lane threads and briefs, stall rule, green is not evidence, park what needs a human |
-| `skills/prove-it` | Observed evidence before "done": reproduce first, prove it where the user touches it, never buy green, report each proof |
-| `skills/council` | "council": GPT Sol and a fresh Opus judge in parallel rounds, Gemini as an unscored jester; verdicts land in the PR body |
-| `skills/babysit-pr` | A PR after it is raised: reviews (CodeRabbit, Claude lane), reading and answering findings, resolving, merging |
-| `skills/adversary` | The adversary seat challenges ideas, plans, specs, approaches and decisions before they are built; Sol, or a fresh Opus when Sol is unreachable; evidence-backed objections survive rebuttal rounds |
-| `skills/work` | Before a feature or an issue: research once and record the decision, the re-explore check before patching, the repo's scale doc, Done when, local first, the frontend gate routed by what a change touches, slip-proofing, UI checks |
-| `skills/why-first` | Doing something new that may have a standard: research why it exists (forces with sources), then what, reception, implications; no reference persona |
+| `skills/organizer` | Role: takes the operator's asks and places each by the current load, launches lanes, clears and batches PRs, keeps the plan; issues, releases and gates in `references/` |
+| `skills/lane` | Role: builds one change to a pushed draft PR with proof; feature, issue, scale, research and frontend-gate detail in `references/` |
+| `skills/pr-watcher` | Role: takes a ready PR to merged: reviews, red checks, the merge gate |
+| `skills/judge` | Role: the adversary seat tries to break a proposal before it is built; "council" puts several providers on it |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
-| `skills/docs-drift` | Before a release: find docs that no longer match the code, fix them in one PR |
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
 | `agents/planner` | The planner seat: specs and rulings on Opus 5.6 at effort high |
-The rig plugin ships only the gates that stop real harm: `no-thread-resolve` and `safe-stash`.
+The rig plugin ships only the gates that stop real harm: `no-thread-resolve`, `safe-stash` and `ready-limit`.
 
 `dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader) and actions, and each harness reaches them with what it already exposes. `dotfiles/host/t3.md` holds the few facts a host does not tell an agent itself.
 
@@ -43,6 +37,7 @@ A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits 
 - `ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together.
 - `plugins/rig/scripts/merge-line.py` keeps the review queue, records what the organizer cleared, and, where `auto_merge` is true, merges a cleared pull request at the exact commit it checked.
 - `merge-line.py tick` runs from the machine's scheduler every 2 minutes, without a model; try it first with `tick --dry-run --repo <owner/name>`.
+- `merge-line.py load` shows the ready places taken, the drafts waiting for one, the review queue, and whether to land what is waiting before starting more.
 - Above `review_over` changed lines the `coderabbit_skip` label does not count.
 - A new numbered entry in an `ordered_paths` folder, such as a migration, must sort after the newest on the base branch, and is always reviewed.
 - Nothing holds `build_lanes` but the organizer.
@@ -134,6 +129,6 @@ Run `plugins/rig/scripts/ai-context-sweep.sh` (`--delete`) to list or prune `~/a
 
 ## The adversary seat
 
-Any agent loads `adversary` for adversarial scrutiny of an idea, plan, spec, approach or disputed decision before it is built. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
+Any agent loads `judge` for adversarial scrutiny of an idea, plan, spec, approach or disputed decision before it is built. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
 
-GPT-6.2 Sol holds the seat at effort `high`; when Sol is unreachable, a fresh Opus 5.6 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by the proposal. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`adversary` §3).
+GPT-6.2 Sol holds the seat at effort `high`; when Sol is unreachable, a fresh Opus 5.6 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by the proposal. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`judge` §3).

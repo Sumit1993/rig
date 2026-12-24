@@ -1,10 +1,3 @@
----
-name: council
-description: "Load when the operator says \"council\": judges on different providers try to break an idea, plan, decision or implementation, in rounds until none holds a material objection."
-metadata:
-  version: "1.0.0"
----
-
 # Council
 
 The council judges whatever the operator puts to it: an idea, a plan, a decision, an implementation. When it is code, first answer open PR comments, fix known issues and run the relevant checks: the council judges the current implementation, not one with fixes still owed. When the operator wants the implementation discarded for new ideas, skip fixes to code being replaced.
@@ -13,11 +6,11 @@ The council judges whatever the operator puts to it: an idea, a plan, a decision
 
 Unless the operator names others, the council is the three below, each reached the way `AGENTS.md` §Seats says.
 
-- **GPT Sol**, the adversary seat (`adversary` §2, running a round).
+- **GPT Sol**, the adversary seat (`judge` §2, a round).
 - **Opus 5.6**, a fresh delegate with the same contract and proposal.
 - **Gemini**, the jester: a read-only delegate on the same proposal. It is non-blocking and unscored. Its points are checked like any finding, but it never gates a round and a late answer is plain feedback.
 
-Start all three in parallel. A member that cannot run (quota exhausted, provider down) is reported as missing, never replaced: the council exists for different providers, so `adversary`'s fallback to Opus does not apply here.
+Start all three in parallel. A member that cannot run (quota exhausted, provider down) is reported as missing, never replaced: the council exists for different providers, so the fallback to Opus does not apply here.
 
 ## A round
 
@@ -25,7 +18,7 @@ Every member gets the same proposal. Do not idle while they run: check each resu
 
 Each scored member returns a validated verdict: `blocked`, `risks`, `survived` or `incomplete`. Record it per round; a run that failed is `failed`, never a guess. A fresh review after fixes starts a new round, carrying the previous result so objection IDs persist.
 
-Fix what you accept, then run the next round on the changed target. The budget is `adversary` §3's: one round plus a rebuttal; stop when no material objection is open, and take one still open after the rebuttal to the operator. An objection outside the request is declined in one line.
+Fix what you accept, then run the next round on the changed target. The budget is `judge` §3's: one round plus a rebuttal; stop when no material objection is open, and take one still open after the rebuttal to the operator. An objection outside the request is declined in one line.
 
 ## Record
 

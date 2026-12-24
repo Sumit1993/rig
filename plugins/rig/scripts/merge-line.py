@@ -3,6 +3,7 @@
 
   merge-line.py clear <pr> <full sha> [--review-again]   record that this content was read and may merge
   merge-line.py why <pr>                                 what still holds it, or "ready"
+  merge-line.py load                                     how full the line is, and whether to land before starting more
   merge-line.py add <pr> [--first] | drop <pr> | list    the review queue
   merge-line.py tick [--dry-run]                         merge one PR that is ready, then ask for the next review
 
@@ -376,6 +377,29 @@ class Queue:
     def __exit__(self, *_): self.lock.unlink(missing_ok=True)
 
 
+def load(repo, prs, s, who, queue, not_before=None):
+    """The line at a glance, as text. Drafts nothing holds count as finished: a lane opens its draft at handover. Once the line
+    holds twice the ready places, one more build only makes it longer."""
+    limits = {k: s.get(k) for k in ("ready_prs", "build_lanes")}
+    for k, v in limits.items():
+        if v is not None and (type(v) is not int or v < 0): raise Refused(f"{k} in flow.json is not a whole number")
+    places, lanes = limits["ready_prs"], limits["build_lanes"]
+    prs = sorted((p for p in prs if not automatic(p)), key=lambda p: p["number"])
+    ready, drafts = [p for p in prs if not p["isDraft"]], [p for p in prs if p["isDraft"]]
+    waiting = [p for p in drafts if not labels(p) & HOLD]
+    names = lambda ps: f"{len(ps)}" + (" (" + ", ".join(f"#{p['number']}" for p in ps) + ")" if ps else "")
+    stuck = [p for p in ready if red(p, s.get("ignore_checks")) or not all(t["isResolved"] for t in nodes(p["reviewThreads"]))]
+    mine = [k for k in queue if k.startswith(repo + "#")]
+    out = [f"ready: {names(ready)}" + (f" of {places} places" if places is not None else ", no limit set"),
+           f"drafts waiting for a place: {names(waiting)}; held by a label: {names([p for p in drafts if p not in waiting])}",
+           f"ready but red or with an open thread: {names(stuck)}",
+           f"ready but not cleared: {names([p for p in ready if not clearance(p, who)])}",
+           f"review queue: {len(mine)}" + (f", next request after {not_before}" if not_before and ts(not_before) > now() else ""),
+           "build lanes: " + (f"at most {lanes}" if lanes is not None else "no limit set") + "; count the running ones in the plan"]
+    if places is not None: out.append("land first: start nothing that opens a new PR" if len(ready) + len(waiting) >= 2 * places else "room: a new lane may start")
+    return out
+
+
 def tick(repo, dry):
     prs, who, s = every(repo), me(), settings(repo)
     bad = flag_changed(repo, prs, s, who, dry) + merge_one(repo, prs, s, who, dry)
@@ -397,7 +421,7 @@ def origin():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["clear", "why", "add", "drop", "list", "tick"])
+    p.add_argument("cmd", choices=["clear", "why", "load", "add", "drop", "list", "tick"])
     p.add_argument("pr", nargs="?", type=int); p.add_argument("sha", nargs="?")
     p.add_argument("--repo"); p.add_argument("--first", action="store_true"); p.add_argument("--dry-run", action="store_true"); p.add_argument("--review-again", action="store_true")
     a = p.parse_args()
@@ -410,6 +434,10 @@ def main():
         if pr["state"] == "OPEN" and (h := base_hold(repo, pr, s)): out.append(h)
         print(f"#{a.pr}:", "; ".join(out) or "ready"); return 1 if out else 0
     if a.cmd == "tick": return tick(repo, a.dry_run)
+    if a.cmd == "load":
+        prs, who, s = every(repo), me(), settings(repo)
+        with Queue() as q: line, after = q.data["queue"], q.data.get("not_before")
+        print("\n".join(load(repo, prs, s, who, line, after))); return 0
     with Queue() as q:
         k, line = f"{repo}#{a.pr}", q.data["queue"]
         if k in line and (a.cmd == "drop" or a.first): line.remove(k)

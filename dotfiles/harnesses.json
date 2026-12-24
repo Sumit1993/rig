@@ -4,7 +4,7 @@
     "claude": {
       "$comment": "Claude Code, on WSL or native Windows (hooks run under Git Bash there). The plugin loads from the GitHub marketplace as a whole directory, so this target lists everything; nothing is built.",
       "install": "marketplace",
-      "skills": ["adversary", "autopilot", "compass", "council", "docs-drift", "hill-climb", "babysit-pr", "prove-it", "rig-skill", "triage", "tweet", "why-first", "work"],
+      "skills": ["hill-climb", "judge", "lane", "organizer", "pr-watcher", "rig-skill", "tweet"],
       "hooks": ["no-thread-resolve.sh", "ready-limit.sh", "safe-stash.sh"],
       "agents": ["planner"],
       "runtime": ["hooks/lib/gh-command.sh", "hooks/lib/json.sh", "hooks/lib/report-guard.sh", "scripts/ai-context-sweep.sh", "scripts/lint-skill-docs.sh", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json"],
@@ -13,7 +13,7 @@
     "codex": {
       "$comment": "WSL Codex CLI, the adversary seat, and an organizer when the operator runs it directly.",
       "install": "codex-plugin",
-      "skills": ["adversary", "autopilot", "compass", "council", "docs-drift", "hill-climb", "babysit-pr", "prove-it", "rig-skill", "triage", "tweet", "why-first", "work"],
+      "skills": ["hill-climb", "judge", "lane", "organizer", "pr-watcher", "rig-skill", "tweet"],
       "hooks": ["no-thread-resolve.sh", "ready-limit.sh", "safe-stash.sh"],
       "hook_events": {"PreToolUse": {}},
       "agents": [],
@@ -21,13 +21,12 @@
       "doctrine": {"mode": "generate", "overlay": ["host/t3.md"]}
     },
     "claude-windows": {
-      "$comment": "Windows Claude Code: autopilot stays out since nothing on this target holds an unattended run; no hooks, being bash scripts that read WSL paths.",
+      "$comment": "Windows Claude Code: hill-climb stays out, since a climb runs inside a host; no hooks, being bash scripts that read WSL paths.",
       "install": "claude-directory-marketplace",
-      "skills": ["adversary", "compass", "docs-drift", "babysit-pr", "prove-it", "rig-skill", "triage", "tweet", "why-first", "work"],
+      "skills": ["judge", "lane", "organizer", "pr-watcher", "rig-skill", "tweet"],
       "hooks": [],
       "agents": ["planner"],
       "runtime": ["scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json"],
-      "allow_refs": {"why-first": {"hill-climb": "a plug-in point; a climb runs inside a host"}},
       "doctrine": {"mode": "none"}
     },
     "agy": {

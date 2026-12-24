@@ -5,7 +5,7 @@ A feature, a new surface or a decision other work will build on is researched on
 ## 1. Research
 
 - Read the repo's scale doc first (`scale-and-standards.md`); every option is judged against it.
-- Run `why-first` on every subject the feature touches: comparables, standards and libraries, in one sweep up front. A brief that sets product scope reads the comparables before it goes out.
+- Run `why-first.md` on every subject the feature touches: comparables, standards and libraries, in one sweep up front. A brief that sets product scope reads the comparables before it goes out.
 - Survey maintained libraries for every surface the feature touches, including handwritten code it is about to change. Read their primary docs. Handwritten code is accepted only for the product's own logic, or when no library fits.
 
 ## 2. Decide and record
