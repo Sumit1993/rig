@@ -172,6 +172,11 @@ class Holds(Base):
             with self.subTest(kw=kw): self.assertEqual(self.holds(pr(**kw)), [])
         red = pr(checks=checks(run("FAILURE", "pr-state"), legacy("FAILURE", "pr-state/x")))
         self.assertEqual(self.holds(red, {**S, "ignore_checks": "^pr-state"}), []); self.assertTrue(self.holds(red, {**S, "ignore_checks": "^lint"}))
+    def test_d_a_cancelled_run_counts_until_a_newer_one_has_the_check(self):
+        old, new = run("FAILURE", suite="CANCELLED"), {**run("SUCCESS"), "startedAt": z(-1)}
+        self.assertEqual(self.holds(pr(checks=checks(old, new))), [])
+        for c in ([old], [old, {**new, "name": "other"}], [old, {**new, "conclusion": "FAILURE"}], [run("FAILURE"), new]):  # the last passed only on a rerun
+            self.assertTrue(self.holds(pr(checks=checks(*c))), c)
     def test_d_review_again_needs_a_review_of_that_commit_or_later(self):
         old, later = "c" * 40, "1" * 40
         def held(r=None, c=None):

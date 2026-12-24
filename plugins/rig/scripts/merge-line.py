@@ -194,8 +194,12 @@ def contexts(commit): return nodes((commit.get("statusCheckRollup") or {}).get("
 
 def red(pr, ignore=None):
     """Failed checks. `ignore` is `ignore_checks` in flow.json: a regex for checks that aren't about the code."""
-    names = [c.get("name") or c["context"] for n in nodes(pr["checks"]) for c in contexts(n["commit"])
-             if c.get("conclusion") in ("FAILURE", "TIMED_OUT") or c.get("state") in ("FAILURE", "ERROR")]
+    all_ = [c for n in nodes(pr["checks"]) for c in contexts(n["commit"])]
+    cancelled = lambda c: (c.get("checkSuite") or {}).get("conclusion") == "CANCELLED"
+    # A cancelled run fails its gate job too; the newer run of that check answers for it. A check that passed only on a rerun stays red.
+    replaced = lambda c: cancelled(c) and any(x.get("name") == c["name"] and not cancelled(x) and (x.get("startedAt") or "") > (c.get("startedAt") or "") for x in all_)
+    names = [c.get("name") or c["context"] for c in all_
+             if (c.get("conclusion") in ("FAILURE", "TIMED_OUT") or c.get("state") in ("FAILURE", "ERROR")) and not replaced(c)]
     return [n for n in names if n not in (CONTEXT, "CodeRabbit") and not (ignore and re.match(ignore, n))]
 
 
