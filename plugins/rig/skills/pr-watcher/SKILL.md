@@ -13,7 +13,7 @@ One watcher takes every ready PR to merged. In a run with several lanes it is a 
 
 ## 1. Each wake
 
-First fill the free ready places: the next finished drafts in the board's order, never one labelled `blocked`, marked ready and watched. A fresh watcher starts with the live state of every open PR, since a watch reports only what comes after it. Then, for each PR, the first that fits:
+First mark finished drafts ready and watch them, never one labelled `blocked`: every one that needs no place, then the next in the board's order while a ready place is free. A fresh watcher starts with the live state of every open PR, since a watch reports only what comes after it. Then, for each PR, the first that fits:
 
 | The PR | You |
 | --- | --- |
@@ -33,7 +33,7 @@ First fill the free ready places: the next finished drafts in the board's order,
 
 ## 2. Draft, then ready once
 
-- A PR leaves draft once, when its work is complete and `ready_prs` in `flow.json` has a place; `ready-limit` refuses one more. A blocker takes a place by turning another PR back to draft.
+- A PR leaves draft once, when its work is complete and `ready_prs` in `flow.json` has a place, or its type needs none (`limited_types`); `ready-limit` refuses one more. A blocker takes a place by turning another PR back to draft.
 - Batch pushes: a push on a ready PR runs all of CI and can cancel a review under way.
 - A stack keeps one PR in CI. The layers above stay pushed branches until the one below merges.
 

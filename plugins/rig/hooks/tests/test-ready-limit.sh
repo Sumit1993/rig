@@ -1,12 +1,13 @@
 #!/bin/bash
 # Regression suite for ready-limit.sh (PreToolUse). Refuses one ready PR past flow.json's ready_prs.
-# gh is a fake: it logs its arguments and prints FAKE_PRS, or runs the hook's own --jq over FAKE_JSON.
+# gh is a fake: it logs its arguments and answers with the --json fields of FAKE_JSON, or of ready `feat:` PRs
+# numbered FAKE_PRS, raw or through the hook's own --jq.
 set -u
 . "$(dirname "$0")/shim.sh"
 HOOK="${READY_LIMIT_HOOK:-$(cd "$(dirname "$0")/.." && pwd)/ready-limit.sh}"
 n=0
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-bin=$tmp/bin; mkdir -p "$bin" "$tmp/home" "$tmp/out" "$tmp/ctx/r" "$tmp/ctx/s" "$tmp/ctx/nolimit" "$tmp/ctx/bad"{1..4}
+bin=$tmp/bin; mkdir -p "$bin" "$tmp/home" "$tmp/out" "$tmp/ctx/r" "$tmp/ctx/s" "$tmp/ctx/nolimit" "$tmp/ctx/bad"{1..4} "$tmp/ctx/"{t,e,lt}{,1,2,3,4,5}
 shim_dir "$bin" "$(command -v jq)"
 cat > "$bin/gh" <<'GH'
 #!/bin/bash
@@ -17,12 +18,14 @@ while [ $# -gt 0 ]; do
   case $1 in --jq|-q) filter=$2; shift ;; --jq=*) filter=${1#*=} ;; --json) fields=$2; shift ;; --json=*) fields=${1#*=} ;; esac
   shift
 done
-if [ -n "${FAKE_JSON:-}" ]; then
-  # Like real gh, hand the filter only the fields --json asked for.
-  jq "map({$fields})" "$FAKE_JSON" | jq -r "$filter" | tr -d '\r'
+# Like real gh, hand out only the fields --json asked for, and filter only when told to.
+if [ -n "${FAKE_JSON:-}" ]; then all=$(cat "$FAKE_JSON")
 else
-  for n in ${FAKE_PRS:-}; do echo "$n"; done
+  all=$(for n in ${FAKE_PRS:-}; do echo "$n"; done |
+    jq -s 'map({number:.,isDraft:false,author:{login:"x",is_bot:false},headRefName:"feat/\(.)",title:"feat: x"})')
 fi
+out=$(jq -c "map({$fields})" <<<"$all") || exit 1
+if [ -n "$filter" ]; then jq -r "$filter" <<<"$out" | tr -d '\r'; else printf '%s\n' "$out" | tr -d '\r'; fi
 GH
 chmod +x "$bin/gh"; require_shims "$bin" jq gh
 for r in r s nolimit none bad{1..4}; do
@@ -40,6 +43,7 @@ one_case() { # name expected_rc payload [log assertion]
   err=$(printf '%s' "$3" | run_hook 2>&1 >/dev/null); got=$?
   if [ "$got" != "$2" ]; then echo "FAIL: $1 (want rc=$2, got rc=$got) $err"
   elif [ "$2" = 2 ] && [ -z "$err" ]; then echo "FAIL: $1 (refused with no message)"
+  elif [ -n "${WANT_ERR:-}" ] && ! tr '\n' ' ' <<<"$err" | grep -qiE "$WANT_ERR"; then echo "FAIL: $1 (message lacks /$WANT_ERR/) $err"
   else echo "PASS: $1"; fi
   [ -z "${4:-}" ] || "$4"
 }
@@ -144,6 +148,94 @@ cmd "countable PR 1 is already ready" 0 'gh pr ready 1'
 { pr 1 false false feat/a; pr 5 false false feat/c; pr 2 true false feat/b; } | jq -s . > "$tmp/prs2.json"
 export FAKE_JSON="$tmp/prs2.json"
 cmd "two countable PRs reach 2" 2 'gh pr create --fill'
+
+typed_list_call() {
+  if [ "$(grep -c . "$log")" = 1 ] && grep -q '^pr list .*-R o/t' "$log" && grep -q -- '--json number,isDraft,author,headRefName,title' "$log"; then
+    echo "PASS: one gh pr list with titles"
+  else echo "FAIL: gh calls were: $(cat "$log")"; fi
+}
+section "-- limited_types: only listed types count and can be refused"
+typed() { git init -q "$tmp/repo-$1" && git -C "$tmp/repo-$1" remote add origin "https://github.com/o/$1.git" &&
+  git -C "$tmp/repo-$1" checkout -q -b work && git -C "$tmp/repo-$1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --allow-empty -m i ||
+  { echo "FAIL: git setup"; exit 1; }; echo "$2" > "$tmp/ctx/$1/flow.json"; }
+typed t '{"ready_prs": 2, "limited_types": ["feat","refactor","perf"]}'
+p() { jq -nc --argjson n "$1" --arg t "$2" --argjson d "${3:-false}" --arg h "${4:-b$1}" --argjson b "${5:-false}" \
+  '{number:$n,title:$t,isDraft:$d,headRefName:$h,author:{login:"x",is_bot:$b}}'; }
+prs() { local f=$tmp/$1.json; shift; jq -s . <<<"$*" > "$f"; }
+full=("$(p 1 'feat: a')" "$(p 2 'refactor(ui): b')")
+prs full "${full[@]}" "$(p 7 'fix: bug' true)" "$(p 8 'feat: more' true)"
+prs curfix "${full[@]}" "$(p 7 'fix: bug' true work)" "$(p 8 'feat: more' true)"
+prs curfeat "${full[@]}" "$(p 7 'fix: bug' true)" "$(p 8 'feat: more' true work)"
+prs fixes "$(p 1 'fix: a')" "$(p 2 'chore: b')" "$(p 3 'docs(x)!: c')" "$(p 8 'feat: more' true work)"
+
+export FAKE_JSON="$tmp/full.json"
+cmd "typed: fix by -t" 0 'gh pr create -t "fix: x" --body y' t
+cmd "typed: feat by -t" 2 'gh pr create -t "feat: x" --body y' t
+cmd "typed: fix by --title" 0 'gh pr create --title "fix: x" --body y' t
+cmd "typed: feat by --title=" 2 'gh pr create --title="feat: x" --body y' t
+cmd "typed: fix by --title=" 0 'gh pr create --title="fix: x" --body y' t
+mcp "typed: mcp create fix" 0 mcp__t3-code__pull_request_create '{"title":"fix: x"}' t
+mcp "typed: mcp create feat" 2 mcp__t3-code__pull_request_create '{"title":"feat: x"}' t
+cmd "typed: fix by number" 0 'gh pr ready 7' t
+cmd "typed: feat by number" 2 'gh pr ready 8' t
+mcp "typed: mcp fix by number" 0 ${gh}mark_pull_request_ready_for_review '{"pullNumber":7}' t
+mcp "typed: mcp feat by number" 2 ${gh}mark_pull_request_ready_for_review '{"pullNumber":8}' t
+mcp "typed: update+ready, new title fix wins" 0 mcp__t3-code__pull_request_update '{"number":8,"title":"fix: x","ready":true}' t
+mcp "typed: update+ready, new title feat wins" 2 mcp__t3-code__pull_request_update '{"number":7,"title":"feat: x","ready":true}' t
+FAKE_JSON="$tmp/curfix.json" cmd "typed: fix by current branch" 0 'gh pr ready' t
+FAKE_JSON="$tmp/curfeat.json" cmd "typed: feat by current branch" 2 'gh pr ready' t
+WANT_ERR=title cmd "typed: no PR on the branch is unknown" 2 'gh pr ready' t
+WANT_ERR=title cmd "typed: --fill is unknown, told to type the title" 2 'gh pr create --fill' t
+cmd "typed: one list call asks for titles" 0 'gh pr ready 7' t Bash typed_list_call
+
+i=0
+while IFS='|' read -r rc title; do
+  i=$((i + 1)); cmd "typed: new title '$title'" "$rc" "gh pr create --title '$title' --body y" t
+done <<'TITLES'
+0|fix(ui): x
+0|fix!: x
+0|Fix(ui)!: x
+0|feature: x
+2|feat(ui): x
+2|feat!: x
+2|FEAT(ui)!: x
+2|Refactor: x
+2|perf(db): x
+2|fixture work
+2|handle the fix: case
+TITLES
+
+fixed=$tmp/fixes.json
+FAKE_JSON=$fixed cmd "typed: full of fixes, feat by title" 0 'gh pr create --title "feat: x" --body y' t
+FAKE_JSON=$fixed cmd "typed: full of fixes, feat by number" 0 'gh pr ready 8' t
+FAKE_JSON=$fixed cmd "typed: full of fixes, feat by branch" 0 'gh pr ready' t
+FAKE_JSON=$fixed cmd "typed: full of fixes, unknown type" 0 'gh pr create --fill' t
+# One listed ready PR plus the row's: the row's counts (2) or not (0).
+i=0
+while IFS='|' read -r rc title; do
+  i=$((i + 1)); prs "n$i" "$(p 1 'feat: a')" "$(p 2 "$title")"
+  FAKE_JSON=$tmp/n$i.json cmd "typed: ready '$title' counted=$rc" "$rc" 'gh pr create --title "feat: y" --body y' t
+done <<'TITLES'
+2|Feat(ui)!: b
+2|PERF: b
+2|fixture work
+2|handle the fix: case
+0|fix: b
+0|Fix(ui)!: b
+0|feature: b
+TITLES
+prs auto "$(p 1 'feat: a')" "$(p 2 'feat: b' false dependabot/x true)" "$(p 3 'feat: c' false release-please--branches--main)" "$(p 4 'feat: d' true)"
+FAKE_JSON=$tmp/auto.json cmd "typed: bot, release and draft feats don't count" 0 'gh pr create --title "feat: y" --body y' t
+
+typed e '{"ready_prs": 2, "limited_types": []}'
+prs under "$(p 1 'feat: a')"
+cmd "empty list: feat allowed" 0 'gh pr create --title "feat: x" --body y' e
+cmd "empty list: unknown allowed" 0 'gh pr create --fill' e
+cmd "unset list: fix refused" 2 'gh pr create --title "fix: x" --body y' r
+i=0
+for bad in '"limited_types": "feat"' '"limited_types": 3' '"limited_types": ["feat", 3]' '"limited_types": {}' '"limited_types": ['; do
+  i=$((i + 1)); typed "lt$i" "{\"ready_prs\": 2, $bad}"; FAKE_JSON=$tmp/under.json cmd "refused: $bad" 2 'gh pr create --title "fix: x" --body y' "lt$i"
+done
 
 wait
 cat "$tmp"/out/*[0-9]

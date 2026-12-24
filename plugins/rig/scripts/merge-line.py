@@ -318,8 +318,8 @@ def limited_for(pr, since):
 
 
 def ready_for_review(pr, ignore=None):
-    """Reviews are scarcer than runners, so a running check doesn't hold one; a red check or an open thread does."""
-    return not pr["isDraft"] and not red(pr, ignore) and all(t["isResolved"] for t in nodes(pr["reviewThreads"]))
+    """Reviews are scarcer than runners, so a running check doesn't hold one; a red check or an open thread does, and so does a PR put aside."""
+    return not pr["isDraft"] and not labels(pr) & {"blocked", "parked"} and not red(pr, ignore) and all(t["isResolved"] for t in nodes(pr["reviewThreads"]))
 
 
 def next_review(repo, prs, state, t, ignore=None, who="", limit=None):
@@ -377,6 +377,12 @@ class Queue:
     def __exit__(self, *_): self.lock.unlink(missing_ok=True)
 
 
+def limited(pr, types):
+    """Whether this PR needs one of the ready places: `types` is `limited_types` in flow.json, read from the title."""
+    m = re.match(r"\s*([A-Za-z]+)(\([^)]*\))?!?:", pr["title"])
+    return types is None or not m or m[1].lower() in types
+
+
 def load(repo, prs, s, who, queue, not_before=None):
     """The line at a glance, as text. Drafts nothing holds count as finished: a lane opens its draft at handover. Once the line
     holds twice the ready places, one more build only makes it longer."""
@@ -384,19 +390,25 @@ def load(repo, prs, s, who, queue, not_before=None):
     for k, v in limits.items():
         if v is not None and (type(v) is not int or v < 0): raise Refused(f"{k} in flow.json is not a whole number")
     places, lanes = limits["ready_prs"], limits["build_lanes"]
+    types = s.get("limited_types")
+    if types is not None:
+        if not isinstance(types, list) or not all(isinstance(t, str) and re.fullmatch("[A-Za-z]+", t) for t in types): raise Refused("limited_types in flow.json is not a list of words")
+        types = [t.lower() for t in types]
     prs = sorted((p for p in prs if not automatic(p)), key=lambda p: p["number"])
     ready, drafts = [p for p in prs if not p["isDraft"]], [p for p in prs if p["isDraft"]]
     waiting = [p for p in drafts if not labels(p) & HOLD]
     names = lambda ps: f"{len(ps)}" + (" (" + ", ".join(f"#{p['number']}" for p in ps) + ")" if ps else "")
     stuck = [p for p in ready if red(p, s.get("ignore_checks")) or not all(t["isResolved"] for t in nodes(p["reviewThreads"]))]
     mine = [k for k in queue if k.startswith(repo + "#")]
-    out = [f"ready: {names(ready)}" + (f" of {places} places" if places is not None else ", no limit set"),
+    held, free = [p for p in ready if limited(p, types)], [p for p in ready if not limited(p, types)]
+    out = [f"ready: {names(held)}" + (f" of {places} places" if places is not None else ", no limit set"),
+           *([f"ready, no limit: {names(free)}"] if types is not None else []),
            f"drafts waiting for a place: {names(waiting)}; held by a label: {names([p for p in drafts if p not in waiting])}",
            f"ready but red or with an open thread: {names(stuck)}",
            f"ready but not cleared: {names([p for p in ready if not clearance(p, who)])}",
            f"review queue: {len(mine)}" + (f", next request after {not_before}" if not_before and ts(not_before) > now() else ""),
            "build lanes: " + (f"at most {lanes}" if lanes is not None else "no limit set") + "; count the running ones on the board"]
-    if places is not None: out.append("land first: start nothing that opens a new PR" if len(ready) + len(waiting) >= 2 * places else "room: a new lane may start")
+    if places is not None: out.append("land first: start nothing that opens a new PR" if types != [] and len(held) + sum(limited(p, types) for p in waiting) >= 2 * places else "room: a new lane may start")
     return out
 
 

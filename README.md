@@ -31,10 +31,11 @@ One source, several harnesses. `dotfiles/harnesses.json` declares what each targ
 A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits it, and a change needs no restart:
 
 ```json
-{"build_lanes": 0, "ready_prs": 0, "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "review_over": 0, "ordered_paths": [], "plan": "<board folder>"}
+{"build_lanes": 0, "ready_prs": 0, "limited_types": ["feat", "refactor", "perf"], "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "review_over": 0, "ordered_paths": [], "plan": "<board folder>"}
 ```
 
 - `ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together.
+- `limited_types` narrows that to pull requests whose title has one of those types, so a `fix:` never waits. Without it every pull request counts; a title without a type always does.
 - `plugins/rig/scripts/merge-line.py` keeps the review queue, records what the organizer cleared, and, where `auto_merge` is true, merges a cleared pull request at the exact commit it checked.
 - `merge-line.py tick` runs from the machine's scheduler every 2 minutes, without a model; try it first with `tick --dry-run --repo <owner/name>`.
 - `merge-line.py load` shows the ready places taken, the drafts waiting for one, the review queue, and whether to land what is waiting before starting more.

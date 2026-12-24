@@ -67,7 +67,7 @@ Within a tier, outside code, pick the provider by quota. Sub-par output is redon
 Do the work yourself. A lane runs beside the session, never in front of it: work the session would stop and wait on is done by the session, or by the reader seat when it is reading.
 
 - What a lane may start beside itself depends on its case (`lane` §1).
-- Build wide, merge narrow: `build_lanes` caps the lanes that write code, `ready_prs` the pull requests out of draft (`ready-limit` refuses one more); without a `flow.json`, two lanes.
+- Build wide, merge narrow: `flow.json` may cap the lanes that write code (`build_lanes`) and the pull requests out of draft (`ready_prs`; `ready-limit` refuses one more). `limited_types` names the title types that need a place, so give every PR its true type: `fix:` for a fix, never to get past the limit. Without a `flow.json`, two lanes.
 - Lanes that run together touch different files, and the release critical path picks the next one.
 - Threads the operator asked for don't count.
 - Decisions on security, design and product meaning are the operator's, after the planner seat has explained the issue and the options. Unresolved material disagreements go to the operator too.

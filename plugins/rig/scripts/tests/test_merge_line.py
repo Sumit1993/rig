@@ -377,6 +377,12 @@ class Reviews(Base):
                 s = state(); self.assertIsNone(self.next(s, 0, fresh(checks=checks(run("FAILURE")))))
                 self.assertEqual(self.next(s, 1, fresh(**kw), fresh(2)), 2)
                 self.assertEqual(self.next(s, 40, fresh(), pr(2)), 1)
+    def test_g_blocked_or_parked_is_not_asked_needs_operator_is(self):
+        for label, asked in (("blocked", 2), ("parked", 2), ("needs-operator", 1)):
+            with self.subTest(label=label):
+                s = {"queue": ["o/r#1", "o/r#2"]}
+                self.assertEqual(self.next(s, 0, fresh(labels=labels(label)), fresh(2)), asked)
+                if asked == 2: self.assertEqual(self.next(s, 40, fresh(), pr(2)), 1)  # label gone
     def test_g_running_and_ignored_checks_do_not_hold(self):
         self.assertEqual(self.next(state(), 0, fresh(checks=checks(run(None)))), 1)
         red = fresh(checks=checks(run("FAILURE", "pr-state / Record")))
@@ -523,6 +529,48 @@ class Load(Base):
         rc, out = command()
         self.assertEqual((rc, self.writes, M.STATE.read_text()), (0, [], text))
         self.assertIn("review queue: 1", out); self.assertIn(z(30), out)
+
+class LimitedTypes(Base):
+    TYPES = {**S, "limited_types": ["feat", "refactor", "perf"]}
+    def out(self, *prs, places=5, s=TYPES): return M.load("o/r", list(prs), {**s, "ready_prs": places}, "me", [])
+    def line(self, out, head):
+        got = [l for l in out if l.startswith(head)]
+        self.assertEqual(len(got), 1, (head, out)); return got[0]
+    def nums(self, text): return [int(n) for n in re.findall(r"#(\d+)", text)]
+    def test_places_count_listed_and_untyped_the_rest_have_no_limit(self):
+        for title, limited in (("feat: x", True), ("feat(ui): x", True), ("FEAT(ui)!: x", True), ("Refactor!: x", True), ("perf: x", True),
+                               ("fixture work", True), ("handle the fix: case", True), ("fix: x", False), ("Fix(ui)!: x", False),
+                               ("chore: x", False), ("feature: x", False)):
+            with self.subTest(title=title):
+                out = self.out(pr(1, title=title))
+                ready = self.line(out, "ready:")
+                self.assertIn("of 5 places", ready); self.assertEqual(self.nums(ready), [1] if limited else [], out)
+                self.assertEqual(self.nums("".join(l for l in out if l.startswith("ready, no limit:"))), [] if limited else [1], out)
+    def test_mixed_line_and_the_other_lines_keep_every_pr(self):
+        out = self.out(pr(1, title="feat: a"), fresh(2, title="fix: b"), pr(3, title="untyped"), fresh(4, title="docs: d"))
+        self.assertTrue(self.line(out, "ready:").startswith("ready: 2 (#1, #3) of 5 places"), out)
+        self.assertEqual(self.nums(self.line(out, "ready, no limit:")), [2, 4])
+        self.assertEqual(self.nums(self.line(out, "ready but not cleared:")), [2, 4])
+    def test_land_first_counts_limited_ready_and_waiting_drafts(self):
+        def p(n, title, draft=False): return pr(n, title=title, isDraft=draft)
+        two = (p(1, "feat: a"), p(2, "feat: b"))
+        for verdict, prs in (("room", (*two, p(3, "feat: c", True), p(4, "fix: d"), p(5, "fix: e", True), p(6, "chore: f", True))),
+                             ("room", tuple(p(n, "fix: x", n > 4) for n in range(1, 9))),
+                             ("land first", (*two, p(3, "feat: c", True), p(4, "perf: d", True))),
+                             ("land first", (*two, p(3, "untyped", True), p(4, "untyped too", True)))):
+            with self.subTest(prs=[x["title"] for x in prs]): self.assertTrue(self.out(*prs, places=2)[-1].startswith(verdict))
+    def test_empty_list_limits_nothing(self):
+        out = self.out(*(pr(n, title="feat: x") for n in range(1, 6)), places=2, s={**S, "limited_types": []})
+        self.assertEqual(self.nums(self.line(out, "ready:")), [], out)
+        self.assertEqual(self.nums(self.line(out, "ready, no limit:")), [1, 2, 3, 4, 5]); self.assertTrue(out[-1].startswith("room"), out)
+    def test_unset_is_todays_output(self):
+        self.assertEqual(self.out(pr(1, title="fix: a"), pr(2, title="feat: b"), pr(3, title="fix: c", isDraft=True), places=2, s=S),
+                         ["ready: 2 (#1, #2) of 2 places", "drafts waiting for a place: 1 (#3); held by a label: 0",
+                          "ready but red or with an open thread: 0", "ready but not cleared: 0", "review queue: 0",
+                          "build lanes: no limit set; count the running ones on the board", "room: a new lane may start"])
+    def test_malformed_is_refused(self):
+        for v in ("feat", 3, True, {}, ["feat", 3], [None], [["feat"]]):
+            with self.subTest(v=v), self.assertRaises(M.Refused): self.out(s={**S, "limited_types": v})
 
 def link(n=7, repo="o/r", kind="pull"): return f"https://github.com/{repo}/{kind}/{n}"
 def card(i, status="In Progress", *refs, ticked=0, criteria=0, questions=0, updated=0, created=0):
