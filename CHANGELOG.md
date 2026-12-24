@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.28.0](https://github.com/Sumit1993/rig/compare/rig-v0.27.0...rig-v0.28.0) (2026-12-24)
+
+
+### Features
+
+* four role skills, a load command, one frontend skill ([c7086af](https://github.com/Sumit1993/rig/commit/c7086af6df0fb50f3eff1ec4ea9054886e212c4b))
+* four roles, many lanes, one merge line ([bc8a497](https://github.com/Sumit1993/rig/commit/bc8a4976ebd8e46441cf4633fec7b82231dd8b87))
+* many lanes, one merge line ([208254b](https://github.com/Sumit1993/rig/commit/208254b25e9731ba001da61c5d9972fb7f59c61a))
+* **merge-line:** hold a late migration and a large PR marked no-review ([b843c05](https://github.com/Sumit1993/rig/commit/b843c054a85428251510789e18d1fc168a4880b9))
+* one board instead of plan files, and cards that move with their pull requests ([7c7cbcf](https://github.com/Sumit1993/rig/commit/7c7cbcfd86b3947e45a6ad960b262953610a7b1b))
+* the operator decides, agents judge plans and screens, CodeRabbit reviews code ([ad65d0d](https://github.com/Sumit1993/rig/commit/ad65d0d0f1e815ec27f7ac16a754a477c994e5c4))
+
+
+### Bug Fixes
+
+* close the gaps a review of the roles found, and test load and the group move ([fc4dc74](https://github.com/Sumit1993/rig/commit/fc4dc74966877d61243b55d96215481b944be426))
+* **install:** --check asks Codex which hooks it runs ([09a8e99](https://github.com/Sumit1993/rig/commit/09a8e996e605185d83a7661a2836681a832b3ded))
+* **organizer:** a new ask goes to the end of its stage ([7015a27](https://github.com/Sumit1993/rig/commit/7015a273bbdbd3b0b0c9ff7c2ca725914d153f36))
+
+
+### Documentation
+
+* split packed rule paragraphs into bullets ([8e7404e](https://github.com/Sumit1993/rig/commit/8e7404eae190edca4c263bf347853307ae366246))
+
+
+### Code Refactoring
+
+* cut rules nobody used or that said it twice ([73b68c6](https://github.com/Sumit1993/rig/commit/73b68c69ef680195ff51a4772d7e32b01a548d14))
+
 ## [0.27.0](https://github.com/Sumit1993/rig/compare/rig-v0.26.0...rig-v0.27.0) (2026-12-22)
 
 
