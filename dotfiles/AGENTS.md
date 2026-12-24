@@ -18,7 +18,10 @@ Product stance: usable beats locked down, and no product is 100% safe, so we acc
 - Every comment an agent posts on the operator's behalf says so in its first line, except a bare bot command.
 
 # Issues are the record
-An issue carries the decision, its Done when, the exact commands and the evidence it rests on, copied in (`triage`); where the project has a `PLAN.md`, the surface file does, and an issue holds what outsiders need. A gap the operator meets first-hand and wants fixed gets a lane at once, not an issue; its PR is the record. One umbrella issue, one branch and one draft PR per surface (`compass` Step 3, the pick is a batch). Where a vendored skill disagrees with this file on where a record lives, this file wins.
+- An issue carries the decision, its Done when, the exact commands and the evidence it rests on, copied in (`triage`); where the project has a `PLAN.md`, the surface file does, and an issue holds what outsiders need.
+- A gap the operator meets first-hand and wants fixed gets a lane at once, not an issue; its PR is the record.
+- One umbrella issue, one branch and one draft PR per surface (`compass` Step 3, the pick is a batch).
+- Where a vendored skill disagrees with this file on where a record lives, this file wins.
 
 # Code
 - Feature and issue work follows `work`.
@@ -56,7 +59,14 @@ Within a tier, outside code, pick the provider by quota. Sub-par output is redon
 - A wait is keyed on evidence with a deadline; never poll with model turns.
 
 # Delegation
-Do the work yourself. A lane runs beside the session, never in front of it: work the session would stop and wait on is done by the session, or by the reader seat when it is reading. What a lane may start beside it depends on its case (`work` §1). Build wide, merge narrow: `build_lanes` caps the lanes that write code, `ready_prs` the pull requests out of draft (`ready-limit` refuses one more); without a `flow.json`, two lanes. Lanes that run together touch different files, and the release critical path picks the next one. Threads the operator asked for don't count. Briefs and lane handling: `autopilot` §1. Rulings (security, design surface, product semantics) go to the planner seat; unresolved material disagreements go to the operator.
+Do the work yourself. A lane runs beside the session, never in front of it: work the session would stop and wait on is done by the session, or by the reader seat when it is reading.
+
+- What a lane may start beside itself depends on its case (`work` §1).
+- Build wide, merge narrow: `build_lanes` caps the lanes that write code, `ready_prs` the pull requests out of draft (`ready-limit` refuses one more); without a `flow.json`, two lanes.
+- Lanes that run together touch different files, and the release critical path picks the next one.
+- Threads the operator asked for don't count.
+- Briefs and lane handling: `autopilot` §1.
+- Rulings (security, design surface, product semantics) go to the planner seat; unresolved material disagreements go to the operator.
 
 # Reporting and merging
 - The seat that makes a claim proves it with evidence (`prove-it`). The receiving seat relies on a mechanical gate, such as the merge gate, and does not re-investigate.

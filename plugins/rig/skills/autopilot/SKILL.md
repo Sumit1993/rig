@@ -42,13 +42,21 @@ It never restates what the launch already set: the thread's name, model, effort 
 
 ### Handover
 
-A build lane ends when its branch is pushed, a draft PR is open, every Done-when line is proven or blocked by name (`work` §2), and the PR body carries a resume note: what is done, what is left, the traps, the checks run. It updates its surface file, reports done, and stops. It never waits for CI, a review or a merge. The organizer checks that nothing in its worktree is uncommitted or unpushed, then settles the thread.
+A build lane ends when its branch is pushed, a draft PR is open, every Done-when line is proven or blocked by name (`work` §2), and the PR body carries a resume note: what is done, what is left, the traps, the checks run.
+
+- The lane updates its surface file, reports done, and stops.
+- A lane never waits for CI, a review or a merge.
+- The organizer checks that nothing in the lane's worktree is uncommitted or unpushed, then settles the thread.
 
 A lane writes to the organizer three times at most: blocked, a decision needed, done. Nobody sends an acknowledgement or a progress report.
 
 ### From draft to merged
 
-1. When two or more finished drafts on one surface are waiting for a place, a fresh lane makes them one PR: it merges their branches, runs the checks once on the result, and lists each draft with its proof. Its drafts are labelled `blocked`, "carried by #n", from the start. A finished draft never waits for an unfinished one, and the batch stays under the reviewer's file limit. A draft that turns the batch red is taken out, loses the label and goes on alone, so the drafts close only when the batch merges. A blocker and a migration travel alone; a reviewed PR never joins a batch.
+1. When two or more finished drafts on one surface are waiting for a place, a fresh lane makes them one PR: it merges their branches, runs the checks once on the result, and lists each draft with its proof.
+   - The batch's drafts are labelled `blocked`, "carried by #n", from the start.
+   - A finished draft never waits for an unfinished one, and the batch stays under the reviewer's file limit.
+   - A draft that turns the batch red is taken out, loses the label and goes on alone, so the drafts close only when the batch merges.
+   - A blocker and a migration travel alone; a reviewed PR never joins a batch.
 2. The organizer reads the diff against the Done-when and clears it (`babysit-pr` §Merging).
 3. The watcher takes it from ready to merged (`babysit-pr` §Waiting), in the plan's order.
 
