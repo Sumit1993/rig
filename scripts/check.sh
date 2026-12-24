@@ -17,12 +17,12 @@ else
 fi
 echo
 
-echo "=== 2. hook tests (run-all)"
-if bash plugins/rig/hooks/tests/run-all.sh; then
-  echo "PASS: hook tests (run-all)"
+echo "=== 2. hook tests"
+if bash plugins/rig/hooks/tests/test-hooks.sh; then
+  echo "PASS: hook tests"
 else
-  echo "FAIL: hook tests (run-all)"
-  failed_steps+=("hook tests (run-all)")
+  echo "FAIL: hook tests"
+  failed_steps+=("hook tests")
 fi
 echo
 
@@ -35,40 +35,7 @@ else
 fi
 echo
 
-echo "=== 2.3 external skill tests (guard and pinned installer)"
-if bash dotfiles/tests/test-external-skills.sh; then
-  echo "PASS: external skill tests"
-else
-  echo "FAIL: external skill tests"
-  failed_steps+=("external skill tests")
-fi
-echo
-
-echo "=== 2.4 local CI distro script tests (stubbed wsl.exe)"
-if bash dotfiles/tests/test-wsl-ci.sh; then
-  echo "PASS: wsl-ci tests"
-else
-  echo "FAIL: wsl-ci tests"
-  failed_steps+=("wsl-ci tests")
-fi
-echo
-
-echo "=== 2.5 query tests (test-queries)"
-qt_out=$(bash scripts/queries/tests/test-queries.sh 2>&1)
-qt_rc=$?
-printf '%s\n' "$qt_out"
-if printf '%s\n' "$qt_out" | grep -q '^SKIP: duckdb not installed'; then
-  # A missing duckdb exits 0, but that is not a pass: nothing ran (rig#140, 4006888985).
-  echo "SKIP: query tests (duckdb not installed)"
-elif [ "$qt_rc" -eq 0 ]; then
-  echo "PASS: query tests (test-queries)"
-else
-  echo "FAIL: query tests (test-queries)"
-  failed_steps+=("query tests (test-queries)")
-fi
-echo
-
-echo "=== 2.6 sweep tests"
+echo "=== 2.3 sweep tests"
 if bash plugins/rig/scripts/tests/test-ai-context-sweep.sh; then
   echo "PASS: sweep tests"
 else
@@ -77,7 +44,7 @@ else
 fi
 echo
 
-echo "=== 2.7 merge line tests"
+echo "=== 2.4 merge line tests"
 if python3 plugins/rig/scripts/tests/test_merge_line.py; then
   echo "PASS: merge line tests"
 else

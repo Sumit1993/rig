@@ -35,6 +35,7 @@ A project whose `flow.json` names a `plan` keeps its work on that Backlog.md boa
 - Match the repo's stack. Greenfield: Next.js + Postgres. Scripts: Google Apps Script.
 - Comment budget: one non-obvious constraint in 3 lines or fewer, plus a pointer to the PR or doc holding the story. It overrides matching the surrounding density. Same rule in every spec handed to a delegate.
 - The agent that writes the code never writes or edits its tests while a tester seat is reachable. The tester gets the evidence and the interface, never the diff, and shows each test failing first; a test that needs judgement goes to a Claude model other than the author's. With no tester reachable, the author writes its own tests, failing first, rather than stall; issue work always does (`lane` §1).
+- A repo of the operator's own tooling, rig included, takes almost no tests, whatever a role says: only where a silent failure could lose work, merge the wrong thing or block the operator. Anything else is tried once by hand.
 
 # Seats
 A seat names a model, not a route, and is a recommendation: work never stalls on one. Reach it with whatever delegation the harness offers, never by launching another harness's CLI. A model the route cannot reach is reported, and the work goes on with the nearest tier named in the report. Only the operator changes a seat's effort.

@@ -94,7 +94,7 @@ Run `install.sh` from Git Bash, the shell Claude Code on Windows runs hooks in. 
 
 ### Local CI distro
 
-`dotfiles/local-ci/wsl-ci.sh setup` builds a WSL distro that runs Linux CI jobs under act (Ubuntu 24.04, user `lane`, Node 24, pnpm through corepack, docker CLI, act pinned and checksum-verified); running it again reprovisions in place. `clean <lane>` deletes a lane's clone and prunes stopped containers; `teardown --yes` unregisters the distro. `--distro` or `RIG_CI_DISTRO` names it, `RIG_CI_LANES_DIR` the clone folder. Docker comes from Rancher Desktop: enable the distro under Preferences > WSL > Integrations. `dotfiles/tests/test-wsl-ci.sh` covers the script against a stubbed `wsl.exe`.
+`dotfiles/local-ci/wsl-ci.sh setup` builds a WSL distro that runs Linux CI jobs under act (Ubuntu 24.04, user `lane`, Node 24, pnpm through corepack, docker CLI, act pinned and checksum-verified); running it again reprovisions in place. `clean <lane>` deletes a lane's clone and prunes stopped containers; `teardown --yes` unregisters the distro. `--distro` or `RIG_CI_DISTRO` names it, `RIG_CI_LANES_DIR` the clone folder. Docker comes from Rancher Desktop: enable the distro under Preferences > WSL > Integrations.
 
 ## Vendored skills and their updates
 
