@@ -35,6 +35,7 @@ A project whose `flow.json` names a `plan` keeps its work on that Backlog.md boa
 - Match the repo's stack. Greenfield: Next.js + Postgres. Scripts: Google Apps Script.
 - Comment budget: one non-obvious constraint in 3 lines or fewer, plus a pointer to the PR or doc holding the story. It overrides matching the surrounding density. Same rule in every spec handed to a delegate.
 - The agent that writes the code never writes or edits its tests while a tester seat is reachable. The tester gets the evidence and the interface, never the diff, and shows each test failing first; a test that needs judgement goes to a Claude model other than the author's. With no tester reachable, the author writes its own tests, failing first, rather than stall; issue work always does (`lane` §1).
+- A repo of the operator's own tooling, rig included, takes almost no tests, whatever a role says: only where a silent failure could lose work, merge the wrong thing or block the operator. Anything else is tried once by hand.
 
 # Seats
 A seat names a model, not a route, and is a recommendation: work never stalls on one. Reach it with whatever delegation the harness offers, never by launching another harness's CLI. A model the route cannot reach is reported, and the work goes on with the nearest tier named in the report. Only the operator changes a seat's effort.
@@ -67,7 +68,7 @@ Within a tier, outside code, pick the provider by quota. Sub-par output is redon
 Do the work yourself. A lane runs beside the session, never in front of it: work the session would stop and wait on is done by the session, or by the reader seat when it is reading.
 
 - What a lane may start beside itself depends on its case (`lane` §1).
-- Build wide, merge narrow: `build_lanes` caps the lanes that write code, `ready_prs` the pull requests out of draft (`ready-limit` refuses one more); without a `flow.json`, two lanes.
+- Build wide, merge narrow: `flow.json` may cap the lanes that write code (`build_lanes`) and the pull requests out of draft (`ready_prs`; `ready-limit` refuses one more). `limited_types` names the title types that need a place, so give every PR its true type: `fix:` for a fix, never to get past the limit. Without a `flow.json`, two lanes.
 - Lanes that run together touch different files, and the release critical path picks the next one.
 - Threads the operator asked for don't count.
 - Decisions on security, design and product meaning are the operator's, after the planner seat has explained the issue and the options. Unresolved material disagreements go to the operator too.

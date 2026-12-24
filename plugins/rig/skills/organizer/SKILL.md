@@ -39,8 +39,9 @@ Every ask is placed in the turn it arrives. Run `merge-line.py load`, count the 
 | --- | --- |
 | is a blocker: data loss, security, a red default branch, the operator can't work | start a lane now, over the limit if need be |
 | touches files a running lane or an open draft holds | add it to that lane's card and send it there |
+| is a fix whose type needs no ready place (`limited_types`) | launch it |
 | comes while `load` says land first | put it on the board, say so, and use lanes to batch and finish; launch it anyway if the operator wants it now |
-| fits while fewer than `build_lanes` run | launch it |
+| fits while fewer than `build_lanes` run, or no limit is set | launch it |
 | anything else | put it on the board |
 
 However roughly it was asked, answer in one line the operator can correct: "You get X, and you know it works when Y", then started, joined which card, or what is ahead of it. That line becomes the card. A screen is shown as a picture before it is built.

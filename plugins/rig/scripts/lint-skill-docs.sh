@@ -32,6 +32,14 @@ for f in "$root"/plugins/*/skills/*/SKILL.md; do
   done
 done
 
+# rig stays light on tests (`rig-skill` §4). Only the operator raises this cap.
+cap=600
+if [ -f "$root/plugins/rig/scripts/lint-skill-docs.sh" ]; then
+  n=$(cd "$root" && git ls-files -co --exclude-standard | grep -iE '(^|/)(tests?|fixtures)/|(^|/)test[-_]|[-_.]tests?\.' \
+    | while read -r f; do [ -f "$f" ] && cat "$f"; done | wc -l | tr -d ' ')
+  [ "$n" -le "$cap" ] || hits="${hits}tests: $n lines; $cap at most, so cut a case instead of raising it"$'\n'
+fi
+
 if [ -n "${hits// /}" ] && [ "$hits" != $'\n' ]; then
   echo "doc lint: state the constraint and leave provenance to git history; keep each skill small and its description a trigger:"
   printf '%s' "$hits"
