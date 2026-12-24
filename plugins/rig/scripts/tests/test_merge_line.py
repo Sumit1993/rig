@@ -47,14 +47,15 @@ class Base(unittest.TestCase):
     def setUp(self):
         for p in ROOT.iterdir(): shutil.rmtree(p) if p.is_dir() else p.unlink()
         self.prs, self.diffs, self.writes, self.broken, self.history, self.reads = {}, {}, [], set(), [], []
-        self.folders = {}
+        self.folders, self.stalls = {}, 0
         self.rules = [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": c} for c in ("CI", "lint", "never")]}}]
         M.gh = self.gh; self.flow(**S)
     def flow(self, **kw): (ROOT / "r").mkdir(exist_ok=True); (ROOT / "r" / "flow.json").write_text(json.dumps(kw))
     def add(self, *prs):
         for p in prs: self.prs[p["number"]] = p
         return prs[0]
-    def gh(self, *a, stdin=None):
+    def gh(self, *a, stdin=None, timeout=60):
+        if self.stalls and "graphql" in a: self.stalls -= 1; raise M.subprocess.TimeoutExpired("gh", timeout)
         text = " ".join(map(str, a)) + (stdin or "")
         if a[:2] == ("api", "user"): return "me\n"
         if "rules/branches/" in text:
@@ -337,6 +338,10 @@ class Reviews(Base):
         self.assertIsNone(self.next(s, 11, p, fresh(2))); self.assertIsNone(self.next(s, 23, p, fresh(2))); self.assertEqual(self.next(s, 25, p, fresh(2)), 1)
 
 class Tick(Base):
+    def test_a_stalled_read_is_tried_again(self):
+        self.add(pr(1)); self.stalls = 2; self.assertEqual(M.tick("o/r", False), 0); self.assertEqual(self.merged(), [1])
+        self.stalls = 9
+        with self.assertRaises(RuntimeError): M.tick("o/r", False)
     def test_tick_merges_flags_and_asks_once(self):
         self.flow(**S, ignore_checks="^pr-state"); p = moved(3); self.diffs[p["headRefOid"]] = CHANGED
         self.add(pr(1, checks=checks(run("FAILURE", "pr-state"))), fresh(2), p)

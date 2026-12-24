@@ -13,6 +13,7 @@ diff alone, so the clearance holds; any other change needs a new one. GitHub's a
 `tick` turns it off wherever it finds it and merges itself, at the exact commit it checked.
 """
 import argparse, datetime as dt, hashlib, json, os, re, shutil, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
 
@@ -24,8 +25,9 @@ STATE = HOME / "state" / "rig" / "review-queue.json"
 
 CLEARED = 'status{context(name:"rig/cleared"){state description createdAt creator{login}}}'
 CHECKS = "statusCheckRollup{contexts(first:100){nodes{...on CheckRun{name conclusion startedAt checkSuite{conclusion}} ...on StatusContext{context state description createdAt}}}}"
-FIELDS = """number title state isDraft mergeStateStatus headRefOid headRefName baseRefName changedFiles additions deletions author{__typename login}
- autoMergeRequest{enabledAt} labels(first:30){nodes{name}} reviews(last:50){nodes{author{login} submittedAt body commit{oid}}}
+LIGHT = """number title state isDraft headRefOid headRefName baseRefName changedFiles additions deletions author{__typename login}
+ autoMergeRequest{enabledAt} labels(first:30){nodes{name}} """
+FIELDS = LIGHT + """mergeStateStatus reviews(last:50){nodes{author{login} submittedAt body commit{oid}}}
  reviewThreads(first:100){nodes{isResolved}} comments(last:60){nodes{author{login} createdAt updatedAt body}}
  checks:commits(last:1){nodes{commit{%s}}} commits(last:50){nodes{commit{oid %s}}}
  timelineItems(last:20,itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT]){nodes{...on HeadRefForcePushedEvent{beforeCommit{oid %s}}}}
@@ -36,8 +38,8 @@ class Refused(Exception):
     pass
 
 
-def gh(*args, stdin=None):
-    r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", timeout=60, input=stdin,
+def gh(*args, stdin=None, timeout=60):
+    r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", timeout=timeout, input=stdin,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if r.returncode:
         raise RuntimeError(f"gh {' '.join(args[:3])}: {r.stderr.strip()[:300]}")
@@ -69,7 +71,12 @@ def query(repo, what, **ints):
     q = "query($o:String!,$r:String!%s){repository(owner:$o,name:$r){%s}}" % ("".join(f",${k}:Int!" for k in ints), what)
     args = ["api", "graphql", "-f", "query=" + q, "-f", "o=" + o, "-f", "r=" + r]
     for k, v in ints.items(): args += ["-F", f"{k}={v}"]
-    return json.loads(gh(*args))["data"]["repository"]
+    for left in (2, 1, 0):  # an answer takes seconds, so a read that stalls is dropped early and asked again
+        try: return json.loads(gh(*args, timeout=30))["data"]["repository"]
+        except (RuntimeError, subprocess.TimeoutExpired) as e:
+            stalled = isinstance(e, subprocess.TimeoutExpired)
+            if not stalled and not re.search(r"HTTP 5\d\d", str(e)): raise
+            if not left: raise RuntimeError(f"GitHub gave no answer in three tries: {'30 seconds each' if stalled else e}")
 
 
 def one(repo, n):
@@ -79,13 +86,16 @@ def one(repo, n):
 
 
 def every(repo):
-    """All open PRs. A page at a time: one page of 25 with these fields is what GitHub answers without timing out."""
+    """All open PRs. Only one that could merge or be reviewed is read in full; a draft, release or bot PR has empty details."""
     out, after = [], "null"
     while True:
-        page = query(repo, "pullRequests(states:OPEN,first:25,after:%s){pageInfo{hasNextPage endCursor} nodes{%s}}" % (after, FIELDS))["pullRequests"]
+        page = query(repo, "pullRequests(states:OPEN,first:50,after:%s){pageInfo{hasNextPage endCursor} nodes{%s}}" % (after, LIGHT))["pullRequests"]
         out += nodes(page)
-        if not page["pageInfo"]["hasNextPage"]: return out
+        if not page["pageInfo"]["hasNextPage"]: break
         after = json.dumps(page["pageInfo"]["endCursor"])
+    empty = dict.fromkeys(("reviews", "reviewThreads", "comments", "checks", "commits", "timelineItems"), {})
+    with ThreadPoolExecutor(4) as pool:
+        return list(pool.map(lambda p: {**empty, **p} if p["isDraft"] or automatic(p) else one(repo, p["number"]), out))
 
 
 # --- clearance follows content ---
@@ -540,4 +550,4 @@ def main():
 
 if __name__ == "__main__":
     try: sys.exit(main())
-    except (Refused, RuntimeError, subprocess.TimeoutExpired) as e: print(e, file=sys.stderr); sys.exit(1)
+    except (Refused, RuntimeError, subprocess.TimeoutExpired) as e: print(f"{now():%Y-%m-%dT%H:%MZ} {e}", file=sys.stderr); sys.exit(1)
