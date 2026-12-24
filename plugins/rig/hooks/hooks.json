@@ -22,6 +22,17 @@
             "statusMessage": "no-thread-resolve"
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell|mcp__.+__pull_request_create|mcp__.+__pull_request_update|mcp__.+__create_pull_request|mcp__.+__update_pull_request|mcp__.+__mark_pull_request_ready_for_review",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/ready-limit.sh\"",
+            "timeout": 20,
+            "statusMessage": "ready-limit"
+          }
+        ]
       }
     ]
   }

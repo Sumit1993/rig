@@ -8,23 +8,15 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 
 | Piece | One line |
 |---|---|
-| `skills/triage` | Before any issue write: search open and closed, fold or file, Goal / Done when / Pointers, link and close right |
-| `skills/compass` | Where the estate stands and what is next: goals are numbered milestones, `p0` orders inside one, the pick is one command |
-| `skills/autopilot` | Hold a long unattended run: the wake-up first (the organizer's own PR watches, or an hourly fresh-session tick where nothing else wakes the run), lane threads and briefs, stall rule, green is not evidence, park what needs a human |
-| `skills/prove-it` | Observed evidence before "done": reproduce first, prove it where the user touches it, never buy green, report each proof |
-| `skills/council` | "council": GPT Sol and a fresh Opus judge in parallel rounds, Gemini as an unscored jester; verdicts land in the PR body |
-| `skills/babysit-pr` | A PR after it is raised: reviews (CodeRabbit, Claude lane), reading and answering findings, resolving, merging |
-| `skills/adversary` | The adversary seat challenges ideas, plans, specs, approaches and decisions before they are built; Sol, or a fresh Opus when Sol is unreachable; evidence-backed objections survive rebuttal rounds |
-| `skills/work` | Before a feature or an issue: research once and record the decision, the re-explore check before patching, the repo's scale doc, Done when, local first, the frontend gate routed by what a change touches, slip-proofing, UI checks |
-| `skills/why-first` | Doing something new that may have a standard: research why it exists (forces with sources), then what, reception, implications; no reference persona |
+| `skills/organizer` | Role: takes the operator's asks and places each by the current load, launches lanes, clears and batches PRs, keeps the board; issues, releases and gates in `references/` |
+| `skills/lane` | Role: builds one change to a pushed draft PR with proof; feature, issue, scale, research and frontend-gate detail in `references/` |
+| `skills/pr-watcher` | Role: takes a ready PR to merged: reviews, red checks, the merge gate |
+| `skills/judge` | Role: the adversary seat tries to break a proposal before it is built; "council" puts several providers on it |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
-| `skills/docs-drift` | Four-phase docs-drift playbook plus the illustration standard |
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
-| `skills/no-comments` | Enforce the comment budget on a diff via `agents/comment-sicko`. Vendored from pstack, patched 2026-08-22 |
-| `agents/comment-sicko` | The subagent `no-comments` spawns. Deletes comments, never code |
-| `agents/planner` | The planner seat: specs and rulings on Opus 5.6 at effort high |
-The rig plugin ships only the gates that stop real harm: `no-thread-resolve` and `safe-stash`.
+| `agents/planner` | The planner seat: specs and advice on Opus 5.6 at effort medium |
+The rig plugin ships only the gates that stop real harm: `no-thread-resolve`, `safe-stash` and `ready-limit`.
 
 `dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader) and actions, and each harness reaches them with what it already exposes. `dotfiles/host/t3.md` holds the few facts a host does not tell an agent itself.
 
@@ -33,6 +25,24 @@ Each harness's global instructions are generated from the same two pieces, the c
 Dotfiles, what a plugin cannot carry: `AGENTS.md`, `host/t3.md`, `harnesses.json`, `settings.fragment.json` (registers this repo as a marketplace and enables the plugin), `GEMINI.md`, `install.sh`, `install-windows.sh`, `external-skills.json` with `install-external-skills.sh`, the `build-*-plugin.sh` builders and `dedupe.sh`.
 
 One source, several harnesses. `dotfiles/harnesses.json` declares what each target gets: `claude` (Claude Code on WSL or native Windows, the whole plugin from the marketplace), `codex` (WSL CLI), `claude-windows` and `agy` (lane-first). Per target it lists skills, hooks, agents, runtime files and the doctrine overlay. The builders read it, and a build fails on an artifact no target names, on a shipped skill that points at a skill the target lacks, and on a missing runtime file. `install.sh --check` reports drift per target, including Codex hooks still waiting for trust in `/hooks`. `dotfiles/tests/test-builders.sh` covers the builders.
+
+## The merge line
+
+A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits it, and a change needs no restart:
+
+```json
+{"build_lanes": 0, "ready_prs": 0, "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "review_over": 0, "ordered_paths": [], "plan": "<board folder>"}
+```
+
+- `ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together.
+- `plugins/rig/scripts/merge-line.py` keeps the review queue, records what the organizer cleared, and, where `auto_merge` is true, merges a cleared pull request at the exact commit it checked.
+- `merge-line.py tick` runs from the machine's scheduler every 2 minutes, without a model; try it first with `tick --dry-run --repo <owner/name>`.
+- `merge-line.py load` shows the ready places taken, the drafts waiting for one, the review queue, and whether to land what is waiting before starting more.
+- `plan` is the folder of a [Backlog.md](https://github.com/MrLesk/Backlog.md) board (`npm i -g backlog.md`) with the columns To Do, In Progress, In Review and Done. `tick` moves a card that links a pull request: ready is In Review, merged with every check ticked is Done, merged with checks open goes back to In Progress. `load` adds what the board needs from a person.
+- Above `review_over` changed lines the `coderabbit_skip` label does not count.
+- A new numbered entry in an `ordered_paths` folder, such as a migration, must sort after the newest on the base branch, and is always reviewed.
+- Nothing holds `build_lanes` but the organizer.
+- Without the file, neither limit applies.
 
 ## Guard observation
 
@@ -44,6 +54,7 @@ Hooks that block or rewrite tool calls report their firing to `mage observe`. Th
 |---|---|
 | `plugins/rig/hooks/safe-stash.sh` | `rig/guard/safe-stash` |
 | `plugins/rig/hooks/no-thread-resolve.sh` | `rig/guard/no-thread-resolve` |
+| `plugins/rig/hooks/ready-limit.sh` | `rig/guard/ready-limit` |
 
 ### Header convention and reporting
 
@@ -119,6 +130,6 @@ Run `plugins/rig/scripts/ai-context-sweep.sh` (`--delete`) to list or prune `~/a
 
 ## The adversary seat
 
-Any agent loads `adversary` for adversarial scrutiny of an idea, plan, spec, approach or disputed decision before it is built. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
+Any agent loads `judge` for adversarial scrutiny of an idea, plan, spec, approach or disputed decision before it is built. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
 
-GPT-6.2 Sol holds the seat at effort `high`; when Sol is unreachable, a fresh Opus 5.6 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by the proposal. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`adversary` §3).
+GPT-6.2 Sol holds the seat at effort `high`, or GPT-6.2 Astra at `medium` for a big change; when neither is reachable, a fresh Opus 5.6 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by the proposal. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`judge` §3).

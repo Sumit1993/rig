@@ -77,6 +77,15 @@ else
 fi
 echo
 
+echo "=== 2.7 merge line tests"
+if python3 plugins/rig/scripts/tests/test_merge_line.py; then
+  echo "PASS: merge line tests"
+else
+  echo "FAIL: merge line tests"
+  failed_steps+=("merge line tests")
+fi
+echo
+
 echo "=== 4. rule load (report-only)"
 # Lines, and story lines (a date, a PR number, "tonight", "we learned") per always-loaded file
 # and per skill. Information, not a gate: length has no measured effect on compliance, rule

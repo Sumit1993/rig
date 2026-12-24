@@ -239,4 +239,44 @@ else
   echo "SKIP: symlinks unsupported here"
 fi
 
+# --- a skill that moved from "skills" into a group: rig's standalone copy leaves, a person's own stays
+mkmoved() { # <skills: none|fixture> <group commit>: the standalone "fixture" at G1, then grouped
+  jq -n --arg k "$1" --arg s "$G1" --arg c "$2" '{skills:(if $k == "fixture" then {fixture:{repo:"owner/repo",commit:$s,path:"grouped/fixture"}} else {} end),
+    groups:{"home-design":{members:{fixture:{repo:"owner/repo",commit:$c,path:"grouped/fixture"}}}}}' > "$M"
+}
+standalone() { jq -n --arg c "$G1" '{skills:{fixture:{repo:"owner/repo",commit:$c,path:"grouped/fixture"}}}' > "$M"; inst; }
+roots() { local r; for r in "$SH/.claude/skills" "$SH/.agents/skills"; do R=$r; G=$r/home-design; eval "$1" || return 1; done; }
+kept_copies() { find "$DD/external-backups" -type f -name .rig-skill.json 2>/dev/null | wc -l; }
+
+newenv moved; standalone; mktpl; was=$(snap "$SH/.claude/skills/fixture"); mkmoved none "$G1"
+before=$(snap "$E"); inst --check; after=$(snap "$E")
+check "moved: --check before install reports the leftover in both roots" '[ $RC -eq 1 ] && roots "grep -q \"DRIFT:.*\$R/fixture \" <<<\"\$OUT\""'
+check "moved: --check before install changes nothing" '[ "$before" = "$after" ]'
+inst
+check "moved: install exits 0 with the group in place" '[ $RC -eq 0 ] && roots "[ -f \"\$G/references/fixture/guide.md\" ]"'
+check "moved: the standalone copy is gone from both roots" 'roots "[ ! -e \"\$R/fixture\" ]"'
+check "moved: both copies sit in external-backups, content intact" '[ $(kept_copies) -eq 2 ] && for d in "$DD"/external-backups/*/fixture; do [ "$(snap "$d")" = "$was" ] || exit 1; done'
+before=$(snap "$E"); inst; after=$(snap "$E")
+check "moved: a second install changes nothing" '[ $RC -eq 0 ] && [ $(kept_copies) -eq 2 ] && [ "$before" = "$after" ]'
+inst --check; check "moved: --check is clean afterwards" '[ $RC -eq 0 ] && ! grep -q "DRIFT:" <<<"$OUT"'
+
+newenv leftover; standalone; cp -a "$SH/.claude/skills/fixture" "$E/copy"; mktpl; mkmoved none "$G1"; inst
+cp -a "$E/copy" "$SH/.claude/skills/fixture"
+inst --check; check "moved: a leftover beside a current group is DRIFT" '[ $RC -eq 1 ] && grep -q "DRIFT:.*\.claude/skills/fixture " <<<"$OUT"'
+inst; check "moved: install retires a leftover beside a current group" '[ $RC -eq 0 ] && [ ! -e "$SH/.claude/skills/fixture" ]'
+
+newenv own; mktpl; mkmoved none "$G1"; roots 'mkgood "$R/fixture"'; was=$(snap "$SH/.claude/skills/fixture"); inst
+check "moved: an unstamped copy is never moved" '[ $RC -eq 0 ] && [ $(kept_copies) -eq 0 ] && roots "[ \"\$(snap \"\$R/fixture\")\" = \"\$was\" ]"'
+inst --check; check "moved: an unstamped copy is no DRIFT" '[ $RC -eq 0 ] && ! grep -q "DRIFT:" <<<"$OUT"'
+
+newenv both; standalone; mktpl; mkmoved fixture "$G1"; inst
+check "moved: a member still listed under skills keeps its standalone copy" '[ $RC -eq 0 ] && [ $(kept_copies) -eq 0 ] && roots "[ -f \"\$R/fixture/.rig-skill.json\" ] && [ -f \"\$G/SKILL.md\" ]"'
+inst --check; check "moved: and --check is clean with both" '[ $RC -eq 0 ] && ! grep -q "DRIFT:" <<<"$OUT"'
+
+newenv nobuild; standalone; mktpl; mkmoved none "$G3"; before=$(snap "$SH"); inst; after=$(snap "$SH")
+check "moved: a group that fails to build leaves the standalone copy" '[ $RC -eq 1 ] && [ "$before" = "$after" ] && [ $(kept_copies) -eq 0 ]'
+
+newenv noswap; standalone; mktpl; mkmoved none "$G1"; roots 'mkdir "$R/.rig-lock-home-design"'; inst
+check "moved: a group that cannot be put in place leaves the standalone copy" '[ $RC -eq 1 ] && [ $(kept_copies) -eq 0 ] && roots "[ -f \"\$R/fixture/SKILL.md\" ] && [ ! -e \"\$G\" ]"'
+
 [ "$fails" -eq 0 ] && echo "all external-skills tests passed"; exit "$fails"

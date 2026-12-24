@@ -1,12 +1,12 @@
 # The frontend gate: route by what the change affects
 
-A frontend change loads the skills its rows name, not one fixed list. Each skill holds its own detail, so this file only routes. Load each as a skill, since reading its files skips its workflows; a skill only the user can invoke is read from its folder instead.
+A frontend change loads the skills its rows name, not one fixed list. Each skill holds its own detail, so this file only routes. `impeccable` loads as a skill, since reading its files skips its workflows. The others are guides of the `frontend` skill: load it once, then read the guides your rows name.
 
 ## 1. Routing
 
 A row matches on what the change affects: the surfaces it renders, the platform, the library and the behaviour, not the files it edits or the PR's title. A shared token, component or API reaches every screen that renders it. Copy alone matches only the first row.
 
-| The change affects | The author loads |
+| The change affects | The author uses |
 | --- | --- |
 | Any rendered screen, web or native | impeccable `clarify` on its copy; `slip-proofing.md`; `ui-checks.md` |
 | A screen's look or behaviour, beyond copy | impeccable `audit`, every dimension (its native variant on native), then `polish` |
@@ -24,8 +24,10 @@ The author runs its rows before the repo's UI check. The repo's own design rules
 
 ## 2. Review, before the PR leaves draft
 
-1. **Design review.** Opus at `high`, a fresh context that did not write the change. It runs impeccable `critique` by critique's own method for the platform and the harness, including its declared degraded mode, against a runnable build where one exists. Its input also includes screenshots at each size and theme, plus the empty, error and loading states. It runs `ui-checks.md` itself, judges against `slip-proofing.md`, and adds a lens only where the change affects its subject: `apple-design` for motion, gestures, materials or typography, `emil-design-eng` for a component's interactions and polish. Where Opus can't be reached, the nearest tier runs, and the record names it.
-2. **UX adversary.** The `adversary` seat on the flow, judging against `slip-proofing.md`; its fallback and round budget are `adversary`'s.
+1. **Design review.** Opus at `medium`, a fresh context that did not write the change. It judges the running screens and reads no diff: code review is CodeRabbit's. It runs impeccable `critique` by critique's own method for the platform and the harness, including its declared degraded mode, against a runnable build where one exists. Its input also includes screenshots at each size and theme, plus the empty, error and loading states. It runs `ui-checks.md` itself, judges against `slip-proofing.md`, and adds a lens only where the change affects its subject: `apple-design` for motion, gestures, materials or typography, `emil-design-eng` for a component's interactions and polish. Where Opus can't be reached, the nearest tier runs, and the record names it.
+2. **UX adversary, only for a new or changed flow.** The adversary seat on the flow (`judge`), judging against `slip-proofing.md`, with its fallback and budget.
+
+Run scripts before judges: walk each changed thing by script and look at the shots. A serious fault blocks or loses someone's work, tells them something wrong, or can't be done by keyboard or on a phone. One left in needs the operator's yes; small faults alone don't call for another round.
 
 ## 3. The record
 
@@ -37,7 +39,7 @@ The PR body has a "Frontend gate" section with one entry per matched row and per
 - for a shared token, component or API, every screen it reaches;
 - every open material finding and what was done about it.
 
-A commit after that SHA that changes a reviewed surface reopens that entry. A PR with auto-merge armed disarms it before pushing such a commit and re-arms it only after the gate passes again. The gate fails on any of these:
+A commit after that SHA that changes a reviewed surface reopens that entry. The gate fails on any of these:
 
 - a matched row with no entry;
 - a step with no artifact of its finished output;

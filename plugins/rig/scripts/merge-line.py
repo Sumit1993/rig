@@ -1,0 +1,531 @@
+#!/usr/bin/env python3
+"""The merge line: the parts of landing a pull request that neither GitHub nor the harness does.
+
+  merge-line.py clear <pr> <full sha> [--review-again]   record that this content was read and may merge
+  merge-line.py why <pr>                                 what still holds it, or "ready"
+  merge-line.py load                                     how full the line is, and whether to land before starting more
+  merge-line.py add <pr> [--first] | drop <pr> | list    the review queue
+  merge-line.py tick [--dry-run]                         merge one PR that is ready, ask for the next review, move the board's cards
+
+All take --repo owner/name (default: the checkout's origin). `tick` is for a scheduler, every 2 minutes; no model runs.
+A clearance is the commit status `rig/cleared`, holding a hash of the PR's own diff. Merging the base in leaves that
+diff alone, so the clearance holds; any other change needs a new one. GitHub's auto-merge stays on after a push, so
+`tick` turns it off wherever it finds it and merges itself, at the exact commit it checked.
+"""
+import argparse, datetime as dt, hashlib, json, os, re, shutil, subprocess, sys, time
+from pathlib import Path
+from urllib.parse import quote
+
+CONTEXT, HOLD = "rig/cleared", {"needs-operator", "blocked", "parked"}
+BOT, ASK, SKIP = "coderabbitai", "@coderabbitai review", "coderabbit_skip"
+GAP, UNANSWERED = dt.timedelta(minutes=10), dt.timedelta(hours=1)  # a request nobody answered is asked once more
+HOME = Path(os.environ.get("AI_CONTEXT_ROOT") or Path.home() / "ai-context")
+STATE = HOME / "state" / "rig" / "review-queue.json"
+
+CLEARED = 'status{context(name:"rig/cleared"){state description createdAt creator{login}}}'
+CHECKS = "statusCheckRollup{contexts(first:100){nodes{...on CheckRun{name conclusion startedAt checkSuite{conclusion}} ...on StatusContext{context state description createdAt}}}}"
+FIELDS = """number title state isDraft mergeStateStatus headRefOid headRefName baseRefName changedFiles additions deletions author{__typename login}
+ autoMergeRequest{enabledAt} labels(first:30){nodes{name}} reviews(last:50){nodes{author{login} submittedAt body commit{oid}}}
+ reviewThreads(first:100){nodes{isResolved}} comments(last:60){nodes{author{login} createdAt updatedAt body}}
+ checks:commits(last:1){nodes{commit{%s}}} commits(last:50){nodes{commit{oid %s}}}
+ timelineItems(last:20,itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT]){nodes{...on HeadRefForcePushedEvent{beforeCommit{oid %s}}}}
+""" % (CHECKS, CLEARED, CLEARED)
+
+
+class Refused(Exception):
+    pass
+
+
+def gh(*args, stdin=None):
+    r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", timeout=60, input=stdin,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if r.returncode:
+        raise RuntimeError(f"gh {' '.join(args[:3])}: {r.stderr.strip()[:300]}")
+    return r.stdout
+
+
+def now(): return dt.datetime.now(dt.timezone.utc)
+def ts(s): return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+def say(m): print(f"{now():%Y-%m-%dT%H:%MZ} {m}", flush=True)
+def nodes(x): return [n for n in (x or {}).get("nodes") or [] if n]
+def login(x): return ((x or {}).get("author") or {}).get("login") or ""
+
+
+def settings(repo):
+    """flow.json of the project. Missing is an unmanaged project ({}); unreadable is an error, never a default."""
+    f = HOME / repo.split("/")[1] / "flow.json"
+    try: s = json.loads(f.read_text("utf-8"))
+    except FileNotFoundError: return {}
+    except (OSError, ValueError) as e: raise Refused(f"cannot read {f}: {e}")
+    if not isinstance(s, dict): raise Refused(f"{f} is not a JSON object")
+    return s
+
+
+def me(): return gh("api", "user", "--jq", ".login").strip()
+
+
+def query(repo, what, **ints):
+    o, r = repo.split("/")
+    q = "query($o:String!,$r:String!%s){repository(owner:$o,name:$r){%s}}" % ("".join(f",${k}:Int!" for k in ints), what)
+    args = ["api", "graphql", "-f", "query=" + q, "-f", "o=" + o, "-f", "r=" + r]
+    for k, v in ints.items(): args += ["-F", f"{k}={v}"]
+    return json.loads(gh(*args))["data"]["repository"]
+
+
+def one(repo, n):
+    pr = query(repo, "pullRequest(number:$n){%s}" % FIELDS, n=n)["pullRequest"]
+    if not pr: raise Refused(f"#{n} not found in {repo}")
+    return pr
+
+
+def every(repo):
+    """All open PRs. A page at a time: one page of 25 with these fields is what GitHub answers without timing out."""
+    out, after = [], "null"
+    while True:
+        page = query(repo, "pullRequests(states:OPEN,first:25,after:%s){pageInfo{hasNextPage endCursor} nodes{%s}}" % (after, FIELDS))["pullRequests"]
+        out += nodes(page)
+        if not page["pageInfo"]["hasNextPage"]: return out
+        after = json.dumps(page["pageInfo"]["endCursor"])
+
+
+# --- clearance follows content ---
+
+def fingerprint(diff):
+    """Hash of a unified diff without line numbers, so a hunk the base only moved reads the same. The routine named
+    in a hunk's header counts, so an edit moved between two look-alike routines does not. So does whitespace."""
+    out, index = [], ""
+    for line in diff.split("\n"):
+        if line.startswith("index "): index = line; continue
+        if line.startswith("@@"): line = "@@" + line.split("@@", 2)[-1]
+        elif line.startswith("Binary files "): line += index
+        out.append(line)
+    return hashlib.sha256("\n".join(out).encode("utf-8", "surrogatepass")).hexdigest()[:40]
+
+
+def diff_of(repo, pr, sha=None):
+    """The PR's own change against its base, or None when GitHub can't give the whole diff."""
+    if pr["changedFiles"] >= 300: return None  # GitHub cuts the diff there
+    try: diff = gh("api", "-H", "Accept: application/vnd.github.diff", f"repos/{repo}/compare/{quote(pr['baseRefName'], safe='')}...{sha or pr['headRefOid']}")
+    except (RuntimeError, subprocess.TimeoutExpired): return None
+    return diff if diff.strip() else None
+
+
+def moved_only(old, new):
+    """Whether every file the base left alone is byte for byte what was cleared. The fingerprint can't see an edit
+    moved between two identical blocks of one routine; the file's own hash can."""
+    def blobs(diff):
+        out, name = {}, ""
+        for line in diff.split("\n"):
+            if line.startswith("diff --git "): name = line
+            elif line.startswith("index "): out[name] = [h[:7] for h in line.split()[1].split("..")]
+        return out
+    a, b = blobs(old), blobs(new)
+    return all(a[n][0] != b[n][0] or a[n][1] == b[n][1] for n in a.keys() & b.keys())
+
+
+def clearance(pr, who):
+    """The newest clearance `who` gave this PR, also from before a force-push: {sha, hash, at, again}, or None.
+    The number is in the text because one commit can be the head of two PRs."""
+    commits = [n["commit"] for n in nodes(pr["commits"])] + [n.get("beforeCommit") for n in nodes(pr["timelineItems"])]
+    found = []
+    for c in commits:
+        x = ((c or {}).get("status") or {}).get("context") or {}
+        m = re.match(rf"#{pr['number']} content ([0-9a-f]{{40}}|unhashed)", x.get("description") or "")
+        if x.get("state") == "SUCCESS" and m and (x.get("creator") or {}).get("login") == who:
+            found.append({"at": x["createdAt"], "sha": c["oid"], "hash": m[1], "again": "review again" in x["description"]})
+    return max(found, key=lambda f: f["at"], default=None)
+
+
+def still_cleared(repo, pr, c):
+    """True or False; None when the diff could not be read just now."""
+    if c["hash"] == "unhashed": return c["sha"] == pr["headRefOid"]
+    diff = diff_of(repo, pr)
+    if diff is None: return None if pr["changedFiles"] < 300 else False
+    if fingerprint(diff) != c["hash"]: return False
+    if c["sha"] == pr["headRefOid"]: return True
+    old = diff_of(repo, pr, c["sha"])
+    return None if old is None else moved_only(old, diff)
+
+
+def mark(repo, sha, state, text):
+    gh("api", f"repos/{repo}/statuses/{sha}", "-f", "state=" + state, "-f", "context=" + CONTEXT, "-f", "description=" + text)
+
+
+def automatic(pr):
+    """Release and bot PRs: the operator's or a workflow's, never this script's."""
+    return pr["headRefName"].startswith("release-please--") or (pr.get("author") or {}).get("__typename") == "Bot"
+
+
+def labels(pr): return {l["name"] for l in nodes(pr["labels"])}
+
+
+def reviews(pr, since=None):
+    """CodeRabbit's reviews as (time, body, commit), newest last. Its summary comment is edited in place and names the
+    commit it read up to."""
+    out = [(r["submittedAt"], r["body"] or "", (r.get("commit") or {}).get("oid")) for r in nodes(pr["reviews"]) if login(r) == BOT and r["submittedAt"]]
+    for c in nodes(pr["comments"]):
+        if login(c) == BOT and "No actionable comments" in c["body"]:
+            m = re.search(r"between [0-9a-f]{40} and ([0-9a-f]{40})", c["body"])
+            out.append((c["updatedAt"], "", m and m[1]))
+    return sorted((x for x in out if not since or ts(x[0]) > ts(since)), key=lambda x: ts(x[0]))
+
+
+def needs_review(pr, c, limit=None):
+    """`limit` is `review_over` in flow.json: above that many changed lines the skip label does not count. After `--review-again` only a review of the cleared commit or a later one counts, not a late answer about an older."""
+    if SKIP in labels(pr) and not (limit and pr["additions"] + pr["deletions"] > limit): return False
+    if not (c and c["again"]): return not reviews(pr)
+    line = [n["commit"]["oid"] for n in nodes(pr["commits"])]
+    fresh = line[line.index(c["sha"]):] if c["sha"] in line else line
+    return not any(sha in fresh for _, _, sha in reviews(pr, c["at"]))
+
+
+def contexts(commit): return nodes((commit.get("statusCheckRollup") or {}).get("contexts"))
+
+
+def red(pr, ignore=None):
+    """Failed checks. `ignore` is `ignore_checks` in flow.json: a regex for checks that aren't about the code."""
+    names = [c.get("name") or c["context"] for n in nodes(pr["checks"]) for c in contexts(n["commit"])
+             if c.get("conclusion") in ("FAILURE", "TIMED_OUT") or c.get("state") in ("FAILURE", "ERROR")]
+    return [n for n in names if n not in (CONTEXT, "CodeRabbit") and not (ignore and re.match(ignore, n))]
+
+
+def order_hold(repo, pr, s):
+    """`ordered_paths` in flow.json: folders whose numbered entries run in order, such as migrations. A new one must sort
+    after the newest on the base as it is now; the PR's own checks ran against an older base."""
+    if not s.get("ordered_paths"): return ""
+    diff = diff_of(repo, pr)
+    if diff is None: return "its diff could not be read, so the order of its migrations is unknown"
+    added = re.findall(r"^diff --git a/.* b/(.*)\nnew file mode", diff, re.M) + re.findall(r"^rename to (.*)$", diff, re.M)
+    number = lambda n: int(re.match(r"\d+", n)[0])
+    for folder in s["ordered_paths"]:
+        folder = folder.strip("/") + "/"
+        new = {p[len(folder):].split("/")[0] for p in added if p.startswith(folder)}
+        new = {n for n in new if n[:1].isdigit()}
+        if not new: continue
+        try: there = {e["name"] for e in json.loads(gh("api", f"repos/{repo}/contents/{quote(folder[:-1])}?ref={quote(pr['baseRefName'], safe='')}"))}
+        except RuntimeError as e:
+            if "HTTP 404" not in str(e): raise
+            there = set()  # the PR adds the folder
+        new -= there; last = max((n for n in there if n[:1].isdigit()), key=number, default=None)
+        late = sorted((n for n in new if last and number(n) <= number(last)), key=number)
+        if late: return f"{late[0]} sorts before {last} on {pr['baseRefName']}: rename it after taking the base in"
+        if new and SKIP in labels(pr) and not reviews(pr): return f"a migration is always reviewed: remove {SKIP}"
+    return ""
+
+
+def base_hold(repo, pr, s):
+    """What the base branch holds this PR for, or "". Each required check counts at its newest finished run, so a
+    commit still in CI can't hide a failure before it."""
+    base = pr["baseRefName"]
+    rules = json.loads(gh("api", f"repos/{repo}/rules/branches/{quote(base, safe='')}"))
+    if any(x["type"] == "merge_queue" for x in rules): return f"{base} has a merge queue: enqueue it there"
+    if late := order_hold(repo, pr, s): return late
+    if "p0" in labels(pr): return ""
+    need = {c["context"] for x in rules if x["type"] == "required_status_checks" for c in x["parameters"]["required_status_checks"]}
+    ref = query(repo, 'ref(qualifiedName:%s){target{...on Commit{history(first:15){nodes{%s}}}}}' % (json.dumps("refs/heads/" + base), CHECKS))["ref"]
+    for commit in nodes(ref["target"]["history"]):
+        for c in contexts(commit):
+            name, end = c.get("name") or c.get("context"), c.get("conclusion") or c.get("state")
+            # A run a newer push cancelled fails its gate job too, and says nothing about the code.
+            if name not in need or (c.get("checkSuite") or {}).get("conclusion") == "CANCELLED": continue
+            if end in ("FAILURE", "TIMED_OUT", "ERROR"): return f"{base} is red ({name}): only p0 merges"
+            if end == "SUCCESS": need = need - {name}
+    return ""
+
+
+def holds(repo, pr, s, who):
+    """Everything between this PR and a merge, as text. Required checks and open threads are GitHub's to refuse too."""
+    held, c, out = labels(pr) & HOLD, clearance(pr, who), []
+    if s.get("auto_merge") is not True: out.append("auto_merge is not true in flow.json")
+    if s.get("merge_method", "merge") not in ("merge", "squash", "rebase"): out.append(f"merge_method {s['merge_method']!r} in flow.json is unknown")
+    if pr["state"] != "OPEN": out.append("not open")
+    if pr["isDraft"]: out.append("a draft")
+    if automatic(pr): out.append("a release or bot PR")
+    if held: out.append("labelled " + ", ".join(sorted(held)))
+    if needs_review(pr, c, s.get("review_over")): out.append("not reviewed yet" + (f", and too large for {SKIP}" if SKIP in labels(pr) else ""))
+    if failed := red(pr, s.get("ignore_checks")): out.append("red: " + ", ".join(sorted(set(failed))))
+    if not all(t["isResolved"] for t in nodes(pr["reviewThreads"])): out.append("an open review thread")
+    if not c: out.append("not cleared")
+    else:
+        same = still_cleared(repo, pr, c)
+        if not same: out.append("its diff could not be read" if same is None else "changed since it was cleared")
+        # A finding outside the diff has no thread, so nothing on GitHub holds the merge for it.
+        if any(re.search(r'alt="outside diff"|outside diff range', body, re.I) for _, body, _ in reviews(pr, c["at"])): out.append("a finding outside the diff: read it, then clear again")
+    if not out and pr["mergeStateStatus"] not in ("CLEAN", "UNSTABLE", "HAS_HOOKS"): out.append(f"GitHub says {pr['mergeStateStatus']}")
+    return out
+
+
+def clear(repo, n, sha, again):
+    pr = one(repo, n)
+    if pr["headRefOid"] != sha: raise Refused(f"#{n} is at {pr['headRefOid']}, not {sha}: read the new head first")
+    if automatic(pr): raise Refused(f"#{n} is a release or bot PR")
+    diff = diff_of(repo, pr); h = diff and fingerprint(diff)
+    if h is None and pr["changedFiles"] < 300: raise Refused(f"could not read the diff of #{n}, try again")
+    mark(repo, sha, "success", f"#{n} content {h or 'unhashed'}{', review again' if again else ''}")
+    say(f"#{n} cleared at {sha[:9]}{'' if h else ', for this commit only: too large to hash'}")
+
+
+def flag_changed(repo, prs, s, who, dry):
+    """Turn GitHub's auto-merge off, and `rig/cleared` red where the content changed since, which wakes whoever watches
+    the PR. Returns errors."""
+    bad = 0
+    for pr in prs:
+        c, n, head = clearance(pr, who), pr["number"], pr["headRefOid"]
+        try:
+            if pr["autoMergeRequest"] and s.get("auto_merge") is True and not automatic(pr):
+                say(f"#{n} GitHub's auto-merge turned off{' (dry run)' if dry else ''}: this script merges it")
+                if not dry: gh("pr", "merge", str(n), "-R", repo, "--disable-auto")
+            if not c or still_cleared(repo, pr, c) is not False: continue
+            here = [x["commit"]["status"]["context"] for x in nodes(pr["commits"]) if x["commit"]["oid"] == head and (x["commit"].get("status") or {}).get("context")]
+            if here and here[0]["state"] != "SUCCESS": continue
+            say(f"#{n} changed since it was cleared at {c['sha'][:9]}{' (dry run)' if dry else ''}")
+            if not dry: mark(repo, head, "failure", f"#{n} changed since it was cleared at {c['sha'][:9]}")
+        except (RuntimeError, subprocess.TimeoutExpired) as e: bad += 1; say(f"error: #{n}: {e}")
+    return bad
+
+
+def merge_one(repo, prs, s, who, dry):
+    """Merge the first PR nothing holds; returns errors. One a pass, so each merge is judged against the default branch it lands on."""
+    bad = 0
+    for pr in sorted(prs, key=lambda p: ("p0" not in labels(p), p["number"])):
+        n = pr["number"]
+        try:
+            if holds(repo, pr, s, who): continue
+            pr = one(repo, n)  # the list is seconds old: a hold or a push may have come since
+            if held := holds(repo, pr, s, who) or [h for h in [base_hold(repo, pr, s)] if h]: say(f"#{n} waits: {'; '.join(held)}"); continue
+            say(f"#{n} {'would be merged' if dry else 'merging'} at {pr['headRefOid'][:9]}")
+            if not dry: gh("pr", "merge", str(n), "-R", repo, "--" + s.get("merge_method", "merge"), "--match-head-commit", pr["headRefOid"], "--subject", f"{pr['title']} (#{n})")
+            break
+        except (RuntimeError, subprocess.TimeoutExpired) as e: bad += 1; say(f"error: #{n}: {e}")  # the next one may still go
+    return bad
+
+
+# --- one review request at a time ---
+
+def is_request(c): return c["body"].strip().lower() in (ASK, "@coderabbitai full review")
+
+
+def limited_for(pr, since):
+    """Minutes to wait if CodeRabbit answered the last request with a rate limit, else None."""
+    texts = [c["body"] for c in nodes(pr["comments"]) if login(c) == BOT and ts(c["updatedAt"]) >= since and "## Walkthrough" not in c["body"]]
+    texts += [f"{c.get('name') or c.get('context')} {c.get('description') or ''}" for n in nodes(pr["checks"]) for c in contexts(n["commit"])
+              if (at := c.get("startedAt") or c.get("createdAt")) and ts(at) >= since]
+    for text in texts:
+        if re.search(r"review rate limited|rate limited by coderabbit|rate limit exceeded|review limit reached", text, re.I):
+            h, m = re.search(r"(\d+)\s*hours?", text, re.I), re.search(r"(\d+)\s*minutes?", text, re.I)
+            return max(5, (int(h[1]) * 60 if h else 0) + (int(m[1]) + 1 if m else 0)) if h or m else 15
+    return None
+
+
+def ready_for_review(pr, ignore=None):
+    """Reviews are scarcer than runners, so a running check doesn't hold one; a red check or an open thread does."""
+    return not pr["isDraft"] and not red(pr, ignore) and all(t["isResolved"] for t in nodes(pr["reviewThreads"]))
+
+
+def next_review(repo, prs, state, t, ignore=None, who="", limit=None):
+    """One pass over the queue; changes `state`. Returns (number to ask on or None, log lines)."""
+    log, q, open_ = [], state["queue"], {pr["number"]: pr for pr in prs}
+    mine = lambda k: k.startswith(repo + "#")
+    num = lambda k: int(k.split("#")[1])
+    for k in [k for k in q if mine(k) and num(k) not in open_]: q.remove(k); log.append(f"{k} is no longer open, dropped")
+    for pr in prs:  # PR state is the trigger, not a message from whoever built it
+        c = clearance(pr, who); since = ts(c["at"]) if c and c["again"] else None
+        k, before = f"{repo}#{pr['number']}", [at for at in (ts(x["createdAt"]) for x in nodes(pr["comments"]) if is_request(x)) if not since or at > since]
+        if k not in q and not pr["isDraft"] and not automatic(pr) and needs_review(pr, c, limit) \
+                and (not before or len(before) == 1 and t - before[0] > UNANSWERED): q.append(k); log.append(f"{k} queued")
+    fly = state.get("inflight")
+    if fly and mine(fly["key"]):
+        pr = open_.get(num(fly["key"]))
+        wait = limited_for(pr, ts(fly["at"])) if pr else None
+        if wait is not None:
+            state.update(not_before=(t + dt.timedelta(minutes=wait)).isoformat(), inflight=None)
+            if fly["key"] not in q: q.insert(0, fly["key"])
+            log.append(f"{fly['key']} rate limited, back in front, next try in {wait} min")
+        elif not pr or reviews(pr, fly["at"]) or t - ts(fly["at"]) > 3 * GAP: state["inflight"] = None
+        else: return None, log  # one review at a time: wait for its answer, half an hour at most
+    elif fly and t - ts(fly["at"]) <= 3 * GAP: return None, log  # another repo's, and its own pass reads the answer
+    if state.get("not_before") and t < ts(state["not_before"]): return None, log
+    asked = [ts(c["createdAt"]) for pr in prs for c in nodes(pr["comments"]) if is_request(c)]
+    if any(t - a < GAP for a in asked): state["not_before"] = (max(asked) + GAP).isoformat(); return None, log
+    for k in q:
+        if mine(k) and ready_for_review(open_[num(k)], ignore):
+            q.remove(k); state.update(inflight={"key": k, "at": t.isoformat()}, not_before=(t + GAP).isoformat())
+            return num(k), log
+    return None, log
+
+
+class Queue:
+    """The queue file under a lock. A lock older than 30 seconds belongs to a run that was stopped."""
+    def __init__(self): self.lock = STATE.with_suffix(".lock")
+    def __enter__(self):
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        for _ in range(100):
+            try: os.close(os.open(self.lock, os.O_CREAT | os.O_EXCL)); break
+            except FileExistsError:
+                try:
+                    if time.time() - self.lock.stat().st_mtime > 30: self.lock.unlink(missing_ok=True); continue
+                except FileNotFoundError: continue
+                time.sleep(0.3)
+        else: raise Refused("the review queue is locked")
+        try:
+            self.data = json.loads(STATE.read_text("utf-8")) if STATE.exists() else {"queue": []}
+            if not isinstance(self.data, dict) or not isinstance(self.data.get("queue"), list): raise ValueError("it holds no queue")
+        except ValueError as e: self.lock.unlink(missing_ok=True); raise Refused(f"cannot read {STATE}: {e}")
+        return self
+    def save(self):
+        tmp = STATE.with_suffix(".tmp"); tmp.write_text(json.dumps(self.data, indent=1), "utf-8"); tmp.replace(STATE)
+    def __exit__(self, *_): self.lock.unlink(missing_ok=True)
+
+
+def load(repo, prs, s, who, queue, not_before=None):
+    """The line at a glance, as text. Drafts nothing holds count as finished: a lane opens its draft at handover. Once the line
+    holds twice the ready places, one more build only makes it longer."""
+    limits = {k: s.get(k) for k in ("ready_prs", "build_lanes")}
+    for k, v in limits.items():
+        if v is not None and (type(v) is not int or v < 0): raise Refused(f"{k} in flow.json is not a whole number")
+    places, lanes = limits["ready_prs"], limits["build_lanes"]
+    prs = sorted((p for p in prs if not automatic(p)), key=lambda p: p["number"])
+    ready, drafts = [p for p in prs if not p["isDraft"]], [p for p in prs if p["isDraft"]]
+    waiting = [p for p in drafts if not labels(p) & HOLD]
+    names = lambda ps: f"{len(ps)}" + (" (" + ", ".join(f"#{p['number']}" for p in ps) + ")" if ps else "")
+    stuck = [p for p in ready if red(p, s.get("ignore_checks")) or not all(t["isResolved"] for t in nodes(p["reviewThreads"]))]
+    mine = [k for k in queue if k.startswith(repo + "#")]
+    out = [f"ready: {names(ready)}" + (f" of {places} places" if places is not None else ", no limit set"),
+           f"drafts waiting for a place: {names(waiting)}; held by a label: {names([p for p in drafts if p not in waiting])}",
+           f"ready but red or with an open thread: {names(stuck)}",
+           f"ready but not cleared: {names([p for p in ready if not clearance(p, who)])}",
+           f"review queue: {len(mine)}" + (f", next request after {not_before}" if not_before and ts(not_before) > now() else ""),
+           "build lanes: " + (f"at most {lanes}" if lanes is not None else "no limit set") + "; count the running ones on the board"]
+    if places is not None: out.append("land first: start nothing that opens a new PR" if len(ready) + len(waiting) >= 2 * places else "room: a new lane may start")
+    return out
+
+
+# --- the board: a card follows its pull requests ---
+
+def board(plan, *args):
+    """Run Backlog.md in the project's board folder, `plan` in flow.json."""
+    exe = shutil.which("backlog")
+    if not exe: raise RuntimeError("the backlog command is not installed")
+    r = subprocess.run([exe, *args], capture_output=True, text=True, encoding="utf-8", timeout=30, stdin=subprocess.DEVNULL,
+                       env={**os.environ, "BACKLOG_CWD": str(Path(plan).expanduser()), "NO_COLOR": "1"}, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if r.returncode: raise RuntimeError(f"backlog {' '.join(args[:3])}: {(r.stderr or r.stdout).strip()[:300]}")
+    return r.stdout
+
+
+def pr_states(repo, numbers):
+    """One call each, so a link to a PR that doesn't exist can't hide the others."""
+    out = {}
+    for n in numbers:
+        try: p = json.loads(gh("api", f"repos/{repo}/pulls/{n}"))
+        except RuntimeError as e:
+            if "HTTP 404" not in str(e): raise
+            continue
+        out[n] = "MERGED" if p["merged_at"] else p["state"].upper()
+    return out
+
+
+def cards(repo, prs, s):
+    """Every card that isn't done, as (card, state). State is what its PRs say: "review", "draft", "done", why it needs a
+    person, or None when it links no PR or one can't be read."""
+    plan = s["plan"]
+    if not isinstance(plan, str) or not plan.strip(): raise RuntimeError("plan in flow.json is not a folder")
+    try: found = json.loads(board(plan, "task", "list", "--json", "--exclude-status", "Done"))["tasks"]
+    except (ValueError, KeyError, TypeError) as e: raise RuntimeError(f"cannot read the board in {plan}: {e!r}")
+    link = re.compile(rf"https://github\.com/{re.escape(repo)}/pull/(\d+)", re.I)
+    linked = {c["id"]: {int(m[1]) for r in c.get("references") or [] if (m := link.match(r))} for c in found}
+    open_ = {p["number"]: p for p in prs}
+    ask = sorted({n for ns in linked.values() if not ns & open_.keys() for n in ns})
+    ended = pr_states(repo, ask) if ask else {}
+    def state(c):
+        ns = linked[c["id"]]
+        if here := ns & open_.keys(): return "draft" if all(open_[n]["isDraft"] for n in here) else "review"
+        if not ns or any(ended.get(n) not in ("MERGED", "CLOSED") for n in ns): return None
+        if not any(ended[n] == "MERGED" for n in ns): return "its PR was closed without merging"
+        left = (c.get("acceptanceCriteriaCount") or 0) - (c.get("acceptanceCriteriaCompleted") or 0)
+        return f"its PR has merged, with {left} checks still open" if left > 0 else "done"
+    return [(c, state(c)) for c in found]
+
+
+def move_cards(repo, prs, s, dry):
+    """Move each card to where its PRs are; returns errors. A merge doesn't finish a card with open checks: that goes back to
+    In Progress, once, for a person to look at."""
+    if "plan" not in s: return 0
+    try: all_ = cards(repo, prs, s)
+    except (RuntimeError, subprocess.TimeoutExpired) as e: say(f"error: board: {e}"); return 1
+    bad = 0
+    for c, state in all_:
+        to, why = {"review": "In Review", "done": "Done"}.get(state), []
+        if state in (None, "draft"): continue
+        if not to:
+            if c["status"] != "In Review": continue
+            to, why = "In Progress", ["--append-notes", state[0].upper() + state[1:] + "."]
+        if to == c["status"]: continue
+        say(f"{c['id']} {'would move' if dry else 'moves'} to {to}{': ' + state if why else ''}")
+        try: dry or board(s["plan"], "task", "edit", c["id"], "-s", to, *why)
+        except (RuntimeError, subprocess.TimeoutExpired) as e: bad += 1; say(f"error: {c['id']}: {e}")
+    return bad
+
+
+def board_lines(repo, prs, s):
+    """The board at a glance. It warns and never refuses: what gets built is the operator's choice."""
+    if "plan" not in s: return []
+    try: all_ = cards(repo, prs, s)
+    except (RuntimeError, subprocess.TimeoutExpired) as e: return [f"the board could not be read: {e}"]
+    names = lambda cs: f"{len(cs)}" + (" (" + ", ".join(c["id"] for c in cs) + ")" if cs else "")
+    old = lambda c: now() - ts(c.get("updatedAt") or c["createdAt"]) > dt.timedelta(days=30)
+    return [f"cards in progress: {names([c for c, _ in all_ if c['status'] == 'In Progress'])}",
+            f"in progress, but every PR has ended: {names([c for c, x in all_ if c['status'] == 'In Progress' and x and x.startswith('its PR')])}",
+            f"questions for the operator: {sum(c.get('openQuestionCount') or 0 for c, _ in all_)}",
+            f"untouched for 30 days, to archive: {names([c for c, _ in all_ if c['status'] not in ('In Progress', 'In Review') and old(c)])}"]
+
+
+def tick(repo, dry):
+    prs, who, s = every(repo), me(), settings(repo)
+    bad = flag_changed(repo, prs, s, who, dry) + merge_one(repo, prs, s, who, dry)
+    with Queue() as q:
+        n, log = next_review(repo, prs, q.data, now(), s.get("ignore_checks"), who, s.get("review_over"))
+        if not dry: q.save()  # before asking, so a crash can never ask twice
+    for line in log: say(line)
+    if n: say(f"review {'would be ' if dry else ''}requested on #{n}")
+    if n and not dry: gh("pr", "comment", str(n), "-R", repo, "--body", ASK)
+    bad += move_cards(repo, prs, s, dry)  # last: a broken board stops no merge
+    return 1 if bad else 0
+
+
+def origin():
+    url = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+    m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?$", url)
+    if not m: raise Refused("no GitHub origin here: pass --repo owner/name")
+    return m[1]
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("cmd", choices=["clear", "why", "load", "add", "drop", "list", "tick"])
+    p.add_argument("pr", nargs="?", type=int); p.add_argument("sha", nargs="?")
+    p.add_argument("--repo"); p.add_argument("--first", action="store_true"); p.add_argument("--dry-run", action="store_true"); p.add_argument("--review-again", action="store_true")
+    a = p.parse_args()
+    if a.cmd in ("clear", "why", "add", "drop") and not a.pr: p.error("a PR number is needed")
+    if a.cmd == "clear" and not re.fullmatch(r"[0-9a-f]{40}", a.sha or ""): p.error("the full 40-character SHA you read is needed")
+    repo = a.repo or origin()
+    if a.cmd == "clear": return clear(repo, a.pr, a.sha, a.review_again)
+    if a.cmd == "why":
+        pr = one(repo, a.pr); out = holds(repo, pr, s := settings(repo), me())
+        if pr["state"] == "OPEN" and (h := base_hold(repo, pr, s)): out.append(h)
+        print(f"#{a.pr}:", "; ".join(out) or "ready"); return 1 if out else 0
+    if a.cmd == "tick": return tick(repo, a.dry_run)
+    if a.cmd == "load":
+        prs, who, s = every(repo), me(), settings(repo)
+        with Queue() as q: line, after = q.data["queue"], q.data.get("not_before")
+        print("\n".join(load(repo, prs, s, who, line, after) + board_lines(repo, prs, s))); return 0
+    with Queue() as q:
+        k, line = f"{repo}#{a.pr}", q.data["queue"]
+        if k in line and (a.cmd == "drop" or a.first): line.remove(k)
+        if a.cmd == "add" and k not in line: line.insert(0 if a.first else len(line), k)
+        if a.cmd != "list": q.save()
+        print("queue:", ", ".join(line) or "empty", "| not before:", q.data.get("not_before", "-"))
+
+
+if __name__ == "__main__":
+    try: sys.exit(main())
+    except (Refused, RuntimeError, subprocess.TimeoutExpired) as e: print(e, file=sys.stderr); sys.exit(1)

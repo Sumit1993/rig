@@ -156,20 +156,30 @@ check() {
   return "$drift"
 }
 
-# Codex keys hook trust by position (<plugin>:hooks/hooks.json:<event>:<group>:<hook>) with a hash of the
-# hook; the hash is not recomputed here, so a key present means "trusted at that position".
+# Codex itself says which hooks it runs (`hooks/list` of its app server): one changed since its approval is
+# skipped, and its hash format is Codex's own. No answer is drift, never "trusted".
 codex_trust() { # <installed-dir>
-  local f="$1/hooks/hooks.json" cfg="$CODEX_DIR/config.toml" key line pending=0
-  [ -f "$f" ] || return 0
-  while IFS=$'\t' read -r key line; do
-    if grep -qF "[hooks.state.\"rig@rig-local:hooks/hooks.json:$key\"]" "$cfg" 2>/dev/null; then
-      echo "  hook $line: trusted"
-    else
-      echo "  DRIFT: hook $line: pending-trust (open /hooks in Codex)"; pending=1
-    fi
-  done < <(jq -r '.hooks | to_entries[] | .key as $e | .value | to_entries[] | .key as $g | .value.hooks | to_entries[]
-                  | "\($e | gsub("(?<a>[a-z])(?<b>[A-Z])"; "\(.a)_\(.b)") | ascii_downcase):\($g):\(.key)\t\(.value.command | capture("hooks/(?<s>[^\"/ ]+)").s)"' "$f")
-  [ "$pending" -eq 0 ] || drift=1
+  local list name state
+  [ -f "$1/hooks/hooks.json" ] || return 0
+  # A subshell, so a Codex that dies at once cannot take the installer with it.
+  list=$(
+    trap '' PIPE
+    coproc CODEX_APP { CODEX_HOME="$CODEX_DIR" exec timeout 20 codex app-server 2>/dev/null; }
+    pid=$CODEX_APP_PID; exec {in}>&"${CODEX_APP[1]}" {out}<&"${CODEX_APP[0]}"
+    printf '%s\n' '{"id":1,"method":"initialize","params":{"clientInfo":{"name":"rig","version":"1"}}}' \
+      '{"method":"initialized"}' '{"id":2,"method":"hooks/list","params":{"cwds":["."]}}' >&"$in"
+    while IFS= read -r m <&"$out"; do
+      [ "$(jq -r '.id // empty' <<<"$m" | tr -d '\r')" != 2 ] || { echo "$m"; break; }
+    done
+    kill "$pid"
+  ) 2>/dev/null || true
+  list=$(jq -r '[.result.data[]?.hooks[]? | select(.pluginId == "rig@rig-local")] | unique_by(.key)[]
+    | [((.command // .key) | split("/")[-1] | gsub("\"";"")), (if .enabled then .trustStatus else "switched off" end)] | @tsv' <<<"$list" 2>/dev/null | tr -d '\r') || list=""
+  [ -n "$list" ] || { echo "  DRIFT: Codex did not say which rig hooks it runs (open /hooks in Codex)"; drift=1; return 0; }
+  while IFS=$'\t' read -r name state; do
+    if [ "$state" = trusted ]; then echo "  hook $name: trusted"
+    else echo "  DRIFT: hook $name: $state (open /hooks in Codex)"; drift=1; fi
+  done <<<"$list"
 }
 
 # json_edit <file> [jq args...] <filter>: rewrite a settings file in place, with a backup. A file jq cannot

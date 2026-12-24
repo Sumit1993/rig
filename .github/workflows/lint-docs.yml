@@ -31,6 +31,7 @@ jobs:
       # is a break in every session. replay-transcripts.sh finds no transcripts on a
       # runner and exits clean; it is the local pass that has real payloads to replay.
       - run: bash plugins/rig/hooks/tests/run-all.sh
+      - run: python plugins/rig/scripts/tests/test_merge_line.py
 
   builders:
     runs-on: ubuntu-latest

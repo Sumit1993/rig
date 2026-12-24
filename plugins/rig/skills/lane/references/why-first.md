@@ -1,10 +1,3 @@
----
-name: why-first
-description: "Use when starting something new that may already have a standard: a feature, surface, format, protocol, process or tool others have solved. Research why the standard exists before copying what it does."
-metadata:
-  version: "1.0.0"
----
-
 # Why first
 
 Before building something new, check whether others have already solved it. Then learn why their answer exists before copying what it does. A list of features tells you what they built, not whether you need it.
@@ -26,6 +19,4 @@ Keep the scope tight:
 - Mark what you could not confirm, and say where you looked.
 - Skip the research for a pure fix, or for later work on a subject that already has a note.
 
-Do not adopt the reference's persona. The bar is to be as good as or better than what the user would otherwise use, not to become it. Nothing you post names a competing product or links into `~/ai-context`: write "reference A, B, C". Never paste the research into a PR. A PR names the change, the force it answers and, for a library choice, one verdict line per option (`work`).
-
-This is how `AGENTS.md`'s "a question with an outside answer gets it read" is done. It applies to the planner seat, to work orders, to the feature decision in `work` and to the survey in `hill-climb`.
+Do not adopt the reference's persona. The bar is to be as good as or better than what the user would otherwise use, not to become it. Nothing you post names a competing product or links into `~/ai-context`: write "reference A, B, C". Never paste the research into a PR. A PR names the change, the force it answers and, for a library choice, one verdict line per option.

@@ -65,7 +65,7 @@
     "coderabbit_auto_review": false,
     "claude_lane": false,
     "fixer_lane": false,
-    "merge_queue": true,
+    "merge_queue": false,
     "enforced": true,
     "canon": "prismalens/gh-workflows",
     "docs": {
