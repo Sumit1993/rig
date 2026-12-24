@@ -23,7 +23,7 @@ STATE = HOME / "state" / "rig" / "review-queue.json"
 
 CLEARED = 'status{context(name:"rig/cleared"){state description createdAt creator{login}}}'
 CHECKS = "statusCheckRollup{contexts(first:100){nodes{...on CheckRun{name conclusion startedAt checkSuite{conclusion}} ...on StatusContext{context state description createdAt}}}}"
-FIELDS = """number title state isDraft mergeStateStatus headRefOid headRefName baseRefName changedFiles author{__typename login}
+FIELDS = """number title state isDraft mergeStateStatus headRefOid headRefName baseRefName changedFiles additions deletions author{__typename login}
  autoMergeRequest{enabledAt} labels(first:30){nodes{name}} reviews(last:50){nodes{author{login} submittedAt body commit{oid}}}
  reviewThreads(first:100){nodes{isResolved}} comments(last:60){nodes{author{login} createdAt updatedAt body}}
  checks:commits(last:1){nodes{commit{%s}}} commits(last:50){nodes{commit{oid %s}}}
@@ -169,9 +169,9 @@ def reviews(pr, since=None):
     return sorted((x for x in out if not since or ts(x[0]) > ts(since)), key=lambda x: ts(x[0]))
 
 
-def needs_review(pr, c):
-    """After `--review-again` only a review of the cleared commit or a later one counts, not a late answer about an older."""
-    if SKIP in labels(pr): return False
+def needs_review(pr, c, limit=None):
+    """`limit` is `review_over` in flow.json: above that many changed lines the skip label does not count. After `--review-again` only a review of the cleared commit or a later one counts, not a late answer about an older."""
+    if SKIP in labels(pr) and not (limit and pr["additions"] + pr["deletions"] > limit): return False
     if not (c and c["again"]): return not reviews(pr)
     line = [n["commit"]["oid"] for n in nodes(pr["commits"])]
     fresh = line[line.index(c["sha"]):] if c["sha"] in line else line
@@ -188,12 +188,37 @@ def red(pr, ignore=None):
     return [n for n in names if n not in (CONTEXT, "CodeRabbit") and not (ignore and re.match(ignore, n))]
 
 
-def base_hold(repo, pr):
+def order_hold(repo, pr, s):
+    """`ordered_paths` in flow.json: folders whose numbered entries run in order, such as migrations. A new one must sort
+    after the newest on the base as it is now; the PR's own checks ran against an older base."""
+    if not s.get("ordered_paths"): return ""
+    diff = diff_of(repo, pr)
+    if diff is None: return "its diff could not be read, so the order of its migrations is unknown"
+    added = re.findall(r"^diff --git a/.* b/(.*)\nnew file mode", diff, re.M) + re.findall(r"^rename to (.*)$", diff, re.M)
+    number = lambda n: int(re.match(r"\d+", n)[0])
+    for folder in s["ordered_paths"]:
+        folder = folder.strip("/") + "/"
+        new = {p[len(folder):].split("/")[0] for p in added if p.startswith(folder)}
+        new = {n for n in new if n[:1].isdigit()}
+        if not new: continue
+        try: there = {e["name"] for e in json.loads(gh("api", f"repos/{repo}/contents/{quote(folder[:-1])}?ref={quote(pr['baseRefName'], safe='')}"))}
+        except RuntimeError as e:
+            if "HTTP 404" not in str(e): raise
+            there = set()  # the PR adds the folder
+        new -= there; last = max((n for n in there if n[:1].isdigit()), key=number, default=None)
+        late = sorted((n for n in new if last and number(n) <= number(last)), key=number)
+        if late: return f"{late[0]} sorts before {last} on {pr['baseRefName']}: rename it after taking the base in"
+        if new and SKIP in labels(pr) and not reviews(pr): return f"a migration is always reviewed: remove {SKIP}"
+    return ""
+
+
+def base_hold(repo, pr, s):
     """What the base branch holds this PR for, or "". Each required check counts at its newest finished run, so a
     commit still in CI can't hide a failure before it."""
     base = pr["baseRefName"]
     rules = json.loads(gh("api", f"repos/{repo}/rules/branches/{quote(base, safe='')}"))
     if any(x["type"] == "merge_queue" for x in rules): return f"{base} has a merge queue: enqueue it there"
+    if late := order_hold(repo, pr, s): return late
     if "p0" in labels(pr): return ""
     need = {c["context"] for x in rules if x["type"] == "required_status_checks" for c in x["parameters"]["required_status_checks"]}
     ref = query(repo, 'ref(qualifiedName:%s){target{...on Commit{history(first:15){nodes{%s}}}}}' % (json.dumps("refs/heads/" + base), CHECKS))["ref"]
@@ -216,7 +241,7 @@ def holds(repo, pr, s, who):
     if pr["isDraft"]: out.append("a draft")
     if automatic(pr): out.append("a release or bot PR")
     if held: out.append("labelled " + ", ".join(sorted(held)))
-    if needs_review(pr, c): out.append("not reviewed yet")
+    if needs_review(pr, c, s.get("review_over")): out.append("not reviewed yet" + (f", and too large for {SKIP}" if SKIP in labels(pr) else ""))
     if failed := red(pr, s.get("ignore_checks")): out.append("red: " + ", ".join(sorted(set(failed))))
     if not all(t["isResolved"] for t in nodes(pr["reviewThreads"])): out.append("an open review thread")
     if not c: out.append("not cleared")
@@ -266,7 +291,7 @@ def merge_one(repo, prs, s, who, dry):
         try:
             if holds(repo, pr, s, who): continue
             pr = one(repo, n)  # the list is seconds old: a hold or a push may have come since
-            if held := holds(repo, pr, s, who) or [h for h in [base_hold(repo, pr)] if h]: say(f"#{n} waits: {'; '.join(held)}"); continue
+            if held := holds(repo, pr, s, who) or [h for h in [base_hold(repo, pr, s)] if h]: say(f"#{n} waits: {'; '.join(held)}"); continue
             say(f"#{n} {'would be merged' if dry else 'merging'} at {pr['headRefOid'][:9]}")
             if not dry: gh("pr", "merge", str(n), "-R", repo, "--" + s.get("merge_method", "merge"), "--match-head-commit", pr["headRefOid"], "--subject", f"{pr['title']} (#{n})")
             break
@@ -296,7 +321,7 @@ def ready_for_review(pr, ignore=None):
     return not pr["isDraft"] and not red(pr, ignore) and all(t["isResolved"] for t in nodes(pr["reviewThreads"]))
 
 
-def next_review(repo, prs, state, t, ignore=None, who=""):
+def next_review(repo, prs, state, t, ignore=None, who="", limit=None):
     """One pass over the queue; changes `state`. Returns (number to ask on or None, log lines)."""
     log, q, open_ = [], state["queue"], {pr["number"]: pr for pr in prs}
     mine = lambda k: k.startswith(repo + "#")
@@ -305,7 +330,7 @@ def next_review(repo, prs, state, t, ignore=None, who=""):
     for pr in prs:  # PR state is the trigger, not a message from whoever built it
         c = clearance(pr, who); since = ts(c["at"]) if c and c["again"] else None
         k, before = f"{repo}#{pr['number']}", [at for at in (ts(x["createdAt"]) for x in nodes(pr["comments"]) if is_request(x)) if not since or at > since]
-        if k not in q and not pr["isDraft"] and not automatic(pr) and needs_review(pr, c) \
+        if k not in q and not pr["isDraft"] and not automatic(pr) and needs_review(pr, c, limit) \
                 and (not before or len(before) == 1 and t - before[0] > UNANSWERED): q.append(k); log.append(f"{k} queued")
     fly = state.get("inflight")
     if fly and mine(fly["key"]):
@@ -355,7 +380,7 @@ def tick(repo, dry):
     prs, who, s = every(repo), me(), settings(repo)
     bad = flag_changed(repo, prs, s, who, dry) + merge_one(repo, prs, s, who, dry)
     with Queue() as q:
-        n, log = next_review(repo, prs, q.data, now(), s.get("ignore_checks"), who)
+        n, log = next_review(repo, prs, q.data, now(), s.get("ignore_checks"), who, s.get("review_over"))
         if not dry: q.save()  # before asking, so a crash can never ask twice
     for line in log: say(line)
     if n: say(f"review {'would be ' if dry else ''}requested on #{n}")
@@ -381,8 +406,8 @@ def main():
     repo = a.repo or origin()
     if a.cmd == "clear": return clear(repo, a.pr, a.sha, a.review_again)
     if a.cmd == "why":
-        pr = one(repo, a.pr); out = holds(repo, pr, settings(repo), me())
-        if pr["state"] == "OPEN" and (h := base_hold(repo, pr)): out.append(h)
+        pr = one(repo, a.pr); out = holds(repo, pr, s := settings(repo), me())
+        if pr["state"] == "OPEN" and (h := base_hold(repo, pr, s)): out.append(h)
         print(f"#{a.pr}:", "; ".join(out) or "ready"); return 1 if out else 0
     if a.cmd == "tick": return tick(repo, a.dry_run)
     with Queue() as q:

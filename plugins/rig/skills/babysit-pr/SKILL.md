@@ -56,7 +56,7 @@ The reviewer that opened a thread resolves it; the session never does (`no-threa
 
 ## Merging
 
-CodeRabbit reviews features, security, migrations and large PRs. Small, mechanical and routine ones (tests, docs, renames, dead code, config, a Dependabot minor or patch group), and any PR in a repo where `rig-meta.sh get <repo> review_free` is true, merge without it once read and green. The lane labels such a PR `coderabbit_skip` when it opens it; the organizer removes the label when the diff says otherwise.
+CodeRabbit reviews features, security, migrations and large PRs. Small, mechanical and routine ones (tests, docs, renames, dead code, config, a Dependabot minor or patch group), and any PR in a repo where `rig-meta.sh get <repo> review_free` is true, merge without it once read and green. A change to a permission or a limit an agent runs under is never routine. The lane labels such a PR `coderabbit_skip` when it opens it; the organizer removes the label when the diff says otherwise.
 
 A PR merges only when:
 

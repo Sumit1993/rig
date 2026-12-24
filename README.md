@@ -39,10 +39,10 @@ One source, several harnesses. `dotfiles/harnesses.json` declares what each targ
 A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits it, and a change needs no restart:
 
 ```json
-{"build_lanes": 0, "ready_prs": 0, "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "plan": "<folder>", "scratch": "<folder>"}
+{"build_lanes": 0, "ready_prs": 0, "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "review_over": 0, "ordered_paths": [], "plan": "<folder>", "scratch": "<folder>"}
 ```
 
-`ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together. `plugins/rig/scripts/merge-line.py` keeps the review queue, records what the organizer cleared, and, where `auto_merge` is true, merges a cleared pull request at the exact commit it checked. Its `tick` runs from the machine's scheduler every 2 minutes, without a model; try it first with `tick --dry-run --repo <owner/name>`. Nothing holds `build_lanes` but the organizer. Without the file, neither limit applies.
+`ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together. `plugins/rig/scripts/merge-line.py` keeps the review queue, records what the organizer cleared, and, where `auto_merge` is true, merges a cleared pull request at the exact commit it checked. Its `tick` runs from the machine's scheduler every 2 minutes, without a model; try it first with `tick --dry-run --repo <owner/name>`. Above `review_over` changed lines the `coderabbit_skip` label does not count. A new numbered entry in an `ordered_paths` folder, such as a migration, must sort after the newest on the base branch, and is always reviewed. Nothing holds `build_lanes` but the organizer. Without the file, neither limit applies.
 
 ## Guard observation
 

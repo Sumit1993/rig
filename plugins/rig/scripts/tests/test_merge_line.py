@@ -30,7 +30,7 @@ def pr(n=1, head=None, **kw):
     """A PR that may merge: reviewed, green, cleared at its head by `me`."""
     head = head or f"{n:x}" * 40
     return {"number": n, "title": f"t{n}", "state": "OPEN", "isDraft": False, "mergeStateStatus": "CLEAN", "headRefOid": head,
-        "headRefName": f"feat/{n}", "baseRefName": "main", "changedFiles": 1, "author": {"__typename": "User", "login": "me"},
+        "headRefName": f"feat/{n}", "baseRefName": "main", "changedFiles": 1, "additions": 1, "deletions": 1, "author": {"__typename": "User", "login": "me"},
         "autoMergeRequest": None, "labels": {"nodes": []}, "reviews": {"nodes": [review(-60)]}, "reviewThreads": {"nodes": []},
         "comments": {"nodes": []}, "checks": checks(run("SUCCESS")), "commits": {"nodes": [commit(head, status(desc(n)))]},
         "timelineItems": {"nodes": []}, **kw}
@@ -47,6 +47,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         for p in ROOT.iterdir(): shutil.rmtree(p) if p.is_dir() else p.unlink()
         self.prs, self.diffs, self.writes, self.broken, self.history, self.reads = {}, {}, [], set(), [], []
+        self.folders = {}
         self.rules = [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": c} for c in ("CI", "lint", "never")]}}]
         M.gh = self.gh; self.flow(**S)
     def flow(self, **kw): (ROOT / "r").mkdir(exist_ok=True); (ROOT / "r" / "flow.json").write_text(json.dumps(kw))
@@ -59,6 +60,9 @@ class Base(unittest.TestCase):
         if "rules/branches/" in text:
             if "rules" in self.broken: raise RuntimeError("no rules")
             return json.dumps(self.rules)
+        m = re.search(r"repos/o/r/contents/(.+?)\?ref=(\S+)", text)
+        if m:
+            self.reads.append(m[2]); return json.dumps([{"name": n} for n in self.folders[m[1]]])
         if "graphql" in a:
             if "qualifiedName" in text: got = {"ref": {"target": {"history": {"nodes": self.history}}}}
             elif "pullRequests(" in text: got = {"pullRequests": {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": list(self.prs.values())}}
@@ -220,12 +224,12 @@ class Merge(Base):
                               (True, [rollup(legacy("FAILURE", "CI"))]), (True, [rollup(run("SUCCESS"), lint(None)), rollup(lint("FAILURE"))]),
                               (True, [rollup(run("SUCCESS"), lint("FAILURE", suite="CANCELLED")), rollup(lint("FAILURE"))]),
                               (False, [rollup(run("SUCCESS")), rollup(run("FAILURE"), lint("SUCCESS"))])):
-            self.history = history; got = M.base_hold("o/r", pr())
+            self.history = history; got = M.base_hold("o/r", pr(), S)
             self.assertEqual(bool(got), held, history); self.assertIsInstance(got, str)
-            self.assertEqual(M.base_hold("o/r", pr(labels=labels("p0"))), "")
+            self.assertEqual(M.base_hold("o/r", pr(labels=labels("p0")), S), "")
     def test_2_merge_queue_holds_every_pr(self):
         self.rules.append({"type": "merge_queue", "parameters": {}})
-        for p in (pr(), pr(labels=labels("p0"))): self.assertTrue(M.base_hold("o/r", p))
+        for p in (pr(), pr(labels=labels("p0"))): self.assertTrue(M.base_hold("o/r", p, S))
         self.assertEqual(self.one(pr(1, labels=labels("p0"))), [])
     def stale(self, listed, current, broken=()):
         self.writes.clear(); self.prs = {}; self.add(*current); self.broken = set(broken)
@@ -249,7 +253,7 @@ class Merge(Base):
                 with contextlib.redirect_stdout(out): M.main()
             finally: sys.argv = keep
             return out.getvalue()
-        self.history = [rollup(run("FAILURE"))]; p = self.add(pr(1)); reason = M.base_hold("o/r", p)
+        self.history = [rollup(run("FAILURE"))]; p = self.add(pr(1)); reason = M.base_hold("o/r", p, S)
         self.assertIn(reason, why()); p["state"] = "MERGED"; self.assertNotIn(reason, why())
     def test_e_unreadable_base_merges_nothing_but_still_asks(self):
         self.add(pr(1), fresh(2)); self.broken.add("rules")
@@ -283,6 +287,80 @@ class Flag(Base):
     def test_f_one_error_does_not_stop_the_rest(self):
         for n in (1, 2): self.diffs[self.add(moved(n, autoMergeRequest={"enabledAt": z()}))["headRefOid"]] = CHANGED
         self.broken.add(("off", 1)); self.assertTrue(self.flag()); self.assertEqual(len(self.posted("2" * 40)), 1)
+
+def new_file(path):
+    return f"diff --git a/{path} b/{path}\nnew file mode 100644\nindex 0000000..abc1234\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1 @@\n+x\n"
+ORDER = {**S, "ordered_paths": ["db/migrations", "seeds"]}
+
+class Order(Base):
+    def setUp(self):
+        super().setUp(); self.folders = {"db/migrations": ["0004_d", "meta", "0002_b"], "seeds": []}
+    def adds(self, *paths, n=1, **kw):
+        """A cleared, reviewed PR whose diff adds these files."""
+        diff = "".join(map(new_file, paths)); p = pr(n, **kw); self.diffs[p["headRefOid"]] = diff
+        p["commits"]["nodes"][0]["commit"]["status"] = status(desc(n, diff)); return p
+    def held(self, p, s=ORDER): got = M.order_hold("o/r", p, s); self.assertIsInstance(got, str); return bool(got)
+    def test_entry_must_sort_after_the_newest_on_the_base(self):
+        for want, path in ((True, "0003_x.sql"), (True, "0004_x.sql"), (False, "0005_x.sql"), (True, "0003_x/migration.sql"),
+                           (False, "0005_x/migration.sql"), (False, "0002_b/extra.sql"), (False, "notes.sql"), (False, ".gitkeep"), (False, "archive/0001_x.sql")):
+            self.assertEqual(self.held(self.adds("db/migrations/" + path)), want, path)
+        self.assertIn("main", self.reads)  # the base as it is now
+    def test_what_does_not_count(self):
+        for path in ("other/0001_x.sql", "db/0001_x.sql", "seeds/0001_x.sql"): self.assertFalse(self.held(self.adds(path)), path)
+        self.diffs["1" * 40] = DIFF.replace("a/f b/f", "a/db/migrations/0001_a.sql b/db/migrations/0001_a.sql"); self.assertFalse(self.held(pr()))
+        for off in (S, {**S, "ordered_paths": []}): self.assertFalse(self.held(self.adds("db/migrations/0001_x.sql"), off))
+    def test_every_listed_folder_is_checked(self):
+        self.folders["seeds"] = ["0009_z"]; self.assertTrue(self.held(self.adds("seeds/0001_x.sql")))
+    def test_missing_folder_holds_nothing_other_failures_raise(self):
+        p = self.adds("db/migrations/0001_x.sql"); fake = M.gh
+        def failing(said):
+            def gh(*a, **kw):
+                if "/contents/" in " ".join(a): raise RuntimeError(said)
+                return fake(*a, **kw)
+            M.gh = gh
+        failing("gh: Not Found (HTTP 404)"); self.assertFalse(self.held(p))
+        for said in ("gh: Server Error (HTTP 500)", "gh: rate limit exceeded (HTTP 403)"):
+            failing(said)
+            with self.assertRaises(RuntimeError): M.order_hold("o/r", p, ORDER)
+    def test_leading_digits_compare_as_numbers(self):
+        self.folders["db/migrations"] = ["9_a.sql"]
+        for want, name in ((False, "10_b.sql"), (True, "09_x.sql"), (True, "8_x.sql")): self.assertEqual(self.held(self.adds("db/migrations/" + name)), want, name)
+        self.folders["db/migrations"] = ["9_a.sql", "10_b.sql"]; self.assertTrue(self.held(self.adds("db/migrations/10_c.sql")))
+    def test_a_renamed_file_counts_as_added(self):
+        for src in ("db/migrations/0005_e.sql", "drafts/x.sql"):
+            p = pr(); self.diffs["1" * 40] = f"diff --git a/{src} b/db/migrations/0003_x.sql\nsimilarity index 100%\nrename from {src}\nrename to db/migrations/0003_x.sql\n"
+            self.assertTrue(self.held(p), src)
+    def test_unreadable_diff_holds(self):
+        p = self.adds("db/migrations/0005_x.sql"); self.broken = {p["headRefOid"]}; self.assertTrue(self.held(p))
+    def test_skip_label_needs_a_review_for_a_new_entry(self):
+        bare = {"labels": labels("coderabbit_skip"), "reviews": {"nodes": []}}
+        self.assertTrue(self.held(self.adds("db/migrations/0005_x.sql", **bare)))
+        self.assertFalse(self.held(self.adds("db/migrations/0005_x.sql", labels=labels("coderabbit_skip"))))
+        self.assertFalse(self.held(self.adds("other/0005_x.sql", **bare)))
+    def test_base_hold_applies_it_to_p0(self):
+        p = self.adds("db/migrations/0003_x.sql", labels=labels("p0")); self.assertTrue(M.base_hold("o/r", p, ORDER))
+    def test_merge_stops_when_the_base_moved_and_the_next_goes(self):
+        prs = [self.adds("db/migrations/0005_x.sql"), pr(2)]; self.add(*prs)
+        M.merge_one("o/r", prs, ORDER, "me", False); self.assertEqual(self.merged(), [1])
+        self.writes.clear(); self.folders["db/migrations"].append("0006_f")
+        M.merge_one("o/r", prs, ORDER, "me", False); self.assertEqual(self.merged(), [2])
+
+class ReviewOver(Base):
+    S100 = {**S, "review_over": 100}
+    def skip(self, add, delete, fn=pr, **kw): return fn(labels=labels("coderabbit_skip"), additions=add, deletions=delete, **kw)
+    def test_skip_label_stops_counting_above_the_limit(self):
+        got = self.holds(self.skip(60, 41, reviews={"nodes": []}), self.S100)
+        self.assertEqual(len(got), 1, got); self.assertIn("coderabbit_skip", got[0])
+        self.assertEqual(self.holds(self.skip(60, 40, reviews={"nodes": []}), self.S100), [])
+        self.assertEqual(self.holds(self.skip(60, 41), self.S100), [])  # reviewed anyway
+        for s in (S, {**S, "review_over": 0}): self.assertEqual(self.holds(self.skip(9000, 9000, reviews={"nodes": []}), s), [])
+    def test_needs_review_and_queue(self):
+        for add, limit, want in ((101, 100, True), (100, 100, False), (101, None, False), (101, 0, False)):
+            p = self.skip(add, 0, fresh)
+            self.assertEqual(bool(M.needs_review(p, None, limit)), want, (add, limit))
+            self.assertEqual(M.next_review("o/r", [p], state(), at(0), limit=limit)[0], 1 if want else None, (add, limit))
+    def test_tick_reads_the_setting(self):
+        self.flow(**self.S100); self.add(self.skip(101, 0, fresh)); M.tick("o/r", False); self.assertEqual(self.asked(), [1])
 
 class Reviews(Base):
     def next(self, s, m, *prs, **kw): return M.next_review("o/r", list(prs), s, at(m), **kw)[0]
