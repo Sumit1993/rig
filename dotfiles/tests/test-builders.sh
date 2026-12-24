@@ -95,6 +95,25 @@ check "a missing overlay fails the doctrine" 'variant ".targets.codex.doctrine.o
 variant '.targets.agy.doctrine.overlay = ["host/none.md"]'
 check "a missing overlay on agy fails the doctrine" '! RIG_MANIFEST="$T/m.json" rig_doctrine agy "$D" >/dev/null 2>&1'
 
+# install.sh --check asks Codex which hooks are on; a fake codex answers here.
+mkdir -p "$T/trust/bin" "$T/trust/inst/hooks"; echo '{"hooks":{}}' > "$T/trust/inst/hooks/hooks.json"
+cat > "$T/trust/bin/codex" <<'FAKE'
+#!/bin/bash
+while IFS= read -r m; do case "$m" in
+  *'"id":1'*) echo '{"id":1,"result":{}}' ;;
+  *hooks/list*) [ -n "$REPLY_2" ] && echo "$REPLY_2"; [ -n "$REPLY_2" ] || exit 0 ;;
+esac; done
+FAKE
+chmod +x "$T/trust/bin/codex"
+trust() { # <trustStatus> <enabled>, or nothing for a codex that does not answer -> output and drift=<n>
+  local r=""; [ $# -eq 0 ] || r='{"id":2,"result":{"data":[{"hooks":[{"pluginId":null,"trustStatus":"modified","enabled":true,"key":"other","command":"x"},{"pluginId":"rig@rig-local","trustStatus":"'$1'","enabled":'$2',"key":"k","command":"/p/hooks/safe-stash.sh"}]}]}}'
+  ( eval "$(sed -n '/^codex_trust()/,/^}/p' "$D/install.sh")"; drift=0 CODEX_DIR="$T/trust"; export REPLY_2="$r"; PATH="$T/trust/bin:$PATH"; codex_trust "$T/trust/inst"; echo "drift=$drift" ) 2>&1
+}
+check "a trusted Codex hook is no drift" 'o=$(trust trusted true); grep -q "safe-stash.sh: trusted" <<<"$o" && grep -q "drift=0" <<<"$o"'
+check "a Codex hook changed since its approval is drift" 'o=$(trust modified true); grep -q "DRIFT: hook safe-stash.sh: modified" <<<"$o" && grep -q "drift=1" <<<"$o"'
+check "a Codex hook switched off is drift" 'trust trusted false | grep -q "drift=1"'
+check "a Codex that does not answer is drift" 'trust | grep -q "drift=1"'
+
 if command -v agy >/dev/null 2>&1; then
   out=$(HOME="$T/home" timeout 30 agy plugin validate "$T/agy" 2>&1)
   check "agy plugin validate passes" 'grep -qE "\[ok\]|Validation passed" <<<"$out" && ! grep -qi "error" <<<"$out"'
