@@ -39,7 +39,7 @@ Every ask is placed in the turn it arrives. Run `merge-line.py load`, count the 
 | fits while fewer than `build_lanes` run | launch it |
 | anything else | put it in the plan |
 
-Answer the operator in one line: started, joined `#n - title`, or its place in the order and what is ahead of it. Place a new ask by what it unblocks; the operator's word on order wins.
+Answer the operator in one line: started, joined `#n - title`, or its place in the order and what is ahead of it. A new ask goes to the end of its stage of the plan, and only a blocker jumps; the operator's word on order wins.
 
 A symptom the operator reports is one case of something: find the class before you write the brief.
 
