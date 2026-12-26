@@ -1,13 +1,13 @@
 ---
 name: lane
-description: "Load before you write product code: an issue, a bug, a red check, a review finding or the build of a designed feature, whether a brief launched you or the operator asked. A new feature or UI change loads `feature` first."
+description: "Load before you design a change or write product code: a feature, an issue, a bug, a red check or a review finding, whether a brief launched you or the operator asked."
 metadata:
   version: "1.0.0"
 ---
 
 # Lane
 
-You own one change from the brief to a pushed draft PR with proof. Agents default to patching the instance in front of them; this skill says when to look wider and when you are done.
+You own one job, from the brief to a pushed draft PR with proof. A lane that designs or builds a feature or a UI change loads `feature`; a wording or bug fix does not. Agents default to patching the instance in front of them; this skill says when to look wider and when you are done.
 
 ## 1. Before any code
 
@@ -15,10 +15,16 @@ Read your card, the decisions and documents it links, and the project's `LANES.m
 
 | You are | Read | Beside you |
 | --- | --- | --- |
-| building a feature or a UI change, or making a decision others will build on | the `feature` skill, from its next step | readers and researchers; you alone write the code |
-| fixing an issue, a bug, a red check or a finding | `references/issue-work.md` | no builder and no tester: write your own tests, each failing first |
+| designing or building a feature or a UI change, or making a decision others will build on | the `feature` skill, from its next step | readers and researchers; you alone write the code |
+| fixing an issue, a bug, a red check or a finding | `references/issue-work.md`, and for a finding `pr-watcher`, `references/reviews.md` | no builder and no tester |
 
-A judge (`judge`, or the planner seat) may be asked in every case.
+A judge (`judge`, or the planner seat) may be asked in every case. A lane runs beside the session, never in front of it: work you would stop and wait on you do yourself, or a reader does when it is reading (`organizer`, `references/models.md`).
+
+Tests:
+
+- The agent that writes the code never writes or edits its tests while a tester seat is reachable. The tester gets the evidence and the interface, never the diff, and shows each test failing first; a test that needs judgement goes to a Claude model other than the author's.
+- With no tester reachable, the author writes its own tests, failing first, rather than stall; issue work always does.
+- A repo of the operator's own tooling, rig included, takes almost no tests, whatever a role says: only where a silent failure could lose work, merge the wrong thing or block the operator. Anything else is tried once by hand.
 
 - Check each fact against the code or a primary source, the brief's included.
 - A failed read that decides a limit, a filter or a check fails closed, and its test tells an unset value apart from a read error.
@@ -39,13 +45,15 @@ A judge (`judge`, or the planner seat) may be asked in every case.
 - A red CI leg is reproduced and fixed locally, only that spec, under load. Never push to see whether it passes.
 - After a second red round (`references/issue-work.md` §2), every failure it showed gets its reproduction or disposition before the next push.
 - Interim pushes carry `[skip ci]`. One heavy local run at a time per machine.
+- Start a long run in the background and let its exit wake you. A wait is keyed on evidence with a deadline: never poll with model turns.
 
 ## 4. Handover
 
 The lane ends when its branch is pushed and a draft PR is open. The PR body carries the change, its root cause and fix level for a fix, the Done-when ticked with one proof line each, `closes #a, closes #b` with the keyword repeated, and a resume note: what is left, the traps, the checks run.
 
-- Label it `coderabbit_skip` when it is small, mechanical or routine (`pr-watcher` §3 says what counts).
-- On your card: tick the checks you proved, link the PR and add a picture of a changed screen. Hand the PR to the watcher and stop. Never wait for CI, a review or a merge.
-- A review finding sent to you later is fixed or declined, and answered in its thread (`pr-watcher` §3).
-- Answer the watcher. Write to the organizer only for a decision or picture for the operator, a change to what was agreed, or a major blocker neither you nor the watcher can clear.
-- A lane with a watcher never merges. With no watcher, or on "full send", you also hold the PR: load `pr-watcher` and take it on from there.
+- Give the PR its true title type: `fix:` for a fix, never to get past the ready limit.
+- Label it `coderabbit_skip` when it is small, mechanical or routine (`pr-watcher`, `references/reviews.md` says what counts).
+- On your card, and nowhere else on the board (`organizer`, `references/board.md`): tick the checks you proved, link the PR and add a picture of a changed screen.
+- Hand the PR to the watcher and stop. One lane, one job: never wait for CI, a review or a merge. A later finding or red check goes to a new lane.
+- Write to the organizer only for a decision or picture for the operator, a change to what was agreed, or a major blocker neither you nor the watcher can clear.
+- A lane with a watcher never merges. With no watcher, or on "full send" from the operator for one small task, you also hold the PR: load `pr-watcher`, mark it ready, clear it and take it on from there.

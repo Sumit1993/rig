@@ -1,6 +1,6 @@
 ---
 name: feature
-description: "Load first, before any role, plan, answer or code, when an ask adds or changes what a person sees or does: \"we don't have X\", \"can we show Y here\", \"make this look better\", \"add a setting\", any UI work. Not for a wording or bug fix."
+description: "Load when you are the lane designing or building a change to what a person sees or does: \"we don't have X\", \"add a setting\", any UI work. Not for a wording or bug fix, nor for an organizer or a PR watcher."
 metadata:
   version: "1.0.0"
 ---

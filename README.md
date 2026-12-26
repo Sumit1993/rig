@@ -8,16 +8,17 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 
 | Piece | One line |
 |---|---|
-| `skills/organizer` | Role: takes the operator's asks and places each by the current load, launches lanes, keeps the board; issues, releases and gates in `references/` |
+| `skills/organizer` | Role: takes the operator's asks and places each by the current load, launches lanes; models, board, issues, releases and gates in `references/` |
 | `skills/feature` | The door for a new feature or a UI change: define, why, facts and states, ways in, worst cases, playing page, the operator's look, build, real use; one file per step; research and frontend gate in `references/` |
-| `skills/lane` | Role: builds one change to a pushed draft PR with proof; issue detail in `references/` |
-| `skills/pr-watcher` | Role: takes a finished PR to merged: ready places, clearing, reviews, red checks, the merge gate |
+| `skills/lane` | Role: designs or builds one job to a pushed draft PR with proof; issue detail in `references/` |
+| `skills/pr-watcher` | Role: takes a finished PR to merged: ready places, clearing, red checks, the merge gate; reviews, merging and batching in `references/` |
 | `skills/judge` | Role: the adversary seat tries to break a proposal before it is built; "council" puts several providers on it |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
+| `scripts/drift.py` | Counts from session logs whether threads follow the rules; run at the weekly handoff |
 | `agents/planner` | The planner seat: specs and advice on Opus 5.6 at effort medium |
-The rig plugin ships only the gates that stop real harm: `no-thread-resolve`, `safe-stash` and `ready-limit`.
+The rig plugin ships only the gates that stop real harm: `no-thread-resolve`, `safe-stash` `ready-limit` and `model-reason` (a T3 launch or delegate names its model, and Opus carries an `Opus because:` line; quiet at level `best`).
 
 `dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader) and actions, and each harness reaches them with what it already exposes. `dotfiles/host/t3.md` holds the few facts a host does not tell an agent itself.
 
@@ -46,6 +47,10 @@ A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits 
 - Nothing holds `build_lanes` but the organizer.
 - Without the file, neither limit applies.
 
+### Model level
+
+`best`, `balanced` (the default) or `saving`, one word in `~/ai-context/models`; a project's `flow.json` overrides it with `"models"`. `echo saving > ~/ai-context/models` flips it for the next thread launched. The table is in `plugins/rig/skills/organizer/references/models.md`.
+
 ## Guard observation
 
 Hooks that block or rewrite tool calls report their firing to `mage observe`. This gives `mage why <id>` a key and records guard activations for learning.
@@ -57,6 +62,7 @@ Hooks that block or rewrite tool calls report their firing to `mage observe`. Th
 | `plugins/rig/hooks/safe-stash.sh` | `rig/guard/safe-stash` |
 | `plugins/rig/hooks/no-thread-resolve.sh` | `rig/guard/no-thread-resolve` |
 | `plugins/rig/hooks/ready-limit.sh` | `rig/guard/ready-limit` |
+| `plugins/rig/hooks/model-reason.sh` | `rig/guard/model-reason` |
 
 ### Header convention and reporting
 

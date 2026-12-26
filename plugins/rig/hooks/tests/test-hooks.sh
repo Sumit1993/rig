@@ -50,6 +50,12 @@ send "ready-limit: a PR tool" ready-limit 2 "$(jq -nc --arg d "$T/r" '{tool_name
 PRS=$T/room.json cmd ready-limit 0 'gh pr ready 8'
 FAKE_FAIL=1 cmd ready-limit 2 'gh pr create --title "feat: x" --body y'
 
+launch() { send "model-reason: $1" model-reason "$2" "$(jq -nc --argjson i "$3" '{tool_name:"mcp__a__t3_thread_launch",tool_input:$i}')"; }
+launch "no model" 2 '{"message":"x"}'
+launch "Opus, no reason" 2 '{"message":"x","modelSelection":{"model":"claude-opus-5-6"}}'
+launch "Opus with a reason" 0 '{"message":"Opus because: new screen","modelSelection":{"model":"claude-opus-5-6"}}'
+echo best > "$T/ctx/models"; launch "quiet at best" 0 '{"message":"x"}'; rm "$T/ctx/models"
+
 # Every hook script is registered, exists, runs, and survives input it cannot read.
 wired=$(jq -r '.hooks[][].hooks[].command' "$HOOKS/hooks.json" | tr -d '\r"' | sed -E 's#.*/([^/ ]+\.sh).*#\1#' | sort -u)
 [ "$wired" = "$(cd "$HOOKS" && ls ./*.sh | sed 's#^\./##' | sort)" ] && echo "PASS: hooks.json names every hook" || { echo "FAIL: hooks.json and the hook scripts differ"; fails=$((fails + 1)); }
