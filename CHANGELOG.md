@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.32.0](https://github.com/Sumit1993/rig/compare/rig-v0.31.1...rig-v0.32.0) (2026-12-26)
+
+
+### Features
+
+* rules load by role, and the organizer organizes ([340a931](https://github.com/Sumit1993/rig/commit/340a93165c81c58cad6fc82703a45270d554f3ad))
+* rules load by role, the model follows a level, and drift is counted ([64004c7](https://github.com/Sumit1993/rig/commit/64004c7160cd004218fa99a361a8d29354396715))
+* the organizer organizes, and lanes show the operator their own work ([1a28cab](https://github.com/Sumit1993/rig/commit/1a28cab092b0350efa75d5bbb054d1c9c259502d))
+
 ## [0.31.1](https://github.com/Sumit1993/rig/compare/rig-v0.31.0...rig-v0.31.1) (2026-12-26)
 
 
