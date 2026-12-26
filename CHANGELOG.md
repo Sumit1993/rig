@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.0](https://github.com/Sumit1993/rig/compare/rig-v0.30.0...rig-v0.31.0) (2026-12-26)
+
+
+### Features
+
+* one skill takes a feature or UI change from the ask to real use ([#269](https://github.com/Sumit1993/rig/issues/269)) ([bd04bd2](https://github.com/Sumit1993/rig/commit/bd04bd276cbd5772a483ae94df81200f064fdb96))
+
 ## [0.30.0](https://github.com/Sumit1993/rig/compare/rig-v0.29.0...rig-v0.30.0) (2026-12-26)
 
 
