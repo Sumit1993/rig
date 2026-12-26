@@ -29,7 +29,7 @@ First mark finished drafts ready and watch them, never one labelled `blocked`: e
 
 - Arm a watch on each PR and end your turn. Where no event can wake you, wait inside the turn with `gh pr checks <n> --required --watch`. Never poll with model turns.
 - You write no code and read no lane's transcript, unless you also hold the PR as its lane.
-- Write to the organizer only for a decision that is the operator's (a release PR, `needs-operator`, a migration or registry kind nobody expected) and for a major blocker: one message a wake.
+- Write to the organizer only one line a wake: what waits for the operator (a release PR, `needs-operator`, a migration or registry kind nobody expected) with its link, or a major blocker. Red checks, findings and conflicts stay with you and the lanes.
 
 ## 2. Ready to merge
 
@@ -50,4 +50,5 @@ Then `merge-line.py clear <n> <full sha>`. After review fixes, clear from the la
 
 - `references/reviews.md`: read this when a PR needs a review, has findings, or you must say whether it can skip one.
 - `references/merging.md`: read this when a PR is cleared and about to merge, or must be held.
+- `references/gates.md`: read this before touching a gate or a ruleset, or parking a PR.
 - `references/batching.md`: read this when two or more finished drafts wait for a place, or a stack is open.

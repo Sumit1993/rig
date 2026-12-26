@@ -55,5 +55,9 @@ The lane ends when its branch is pushed and a draft PR is open. The PR body carr
 - Label it `coderabbit_skip` when it is small, mechanical or routine (`pr-watcher`, `references/reviews.md` says what counts).
 - On your card, and nowhere else on the board (`organizer`, `references/board.md`): tick the checks you proved, link the PR and add a picture of a changed screen.
 - Hand the PR to the watcher and stop. One lane, one job: never wait for CI, a review or a merge. A later finding or red check goes to a new lane.
-- Write to the organizer only for a decision or picture for the operator, a change to what was agreed, or a major blocker neither you nor the watcher can clear.
+- Write to the organizer only to say what waits for the operator (§5, the operator), a change to what was agreed, or a major blocker neither you nor the watcher can clear.
 - A lane with a watcher never merges. With no watcher, or on "full send" from the operator for one small task, you also hold the PR: load `pr-watcher`, mark it ready, clear it and take it on from there.
+
+## 5. The operator
+
+When you need their input or want them to see something, put the question or the pictures in your own thread, complete and with your pick. Then send the organizer one line saying what waits there, with your thread's link. The operator looks and answers in your thread; nobody answers for them. Until then, go on with what isn't blocked.

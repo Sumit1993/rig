@@ -31,7 +31,7 @@ for path in glob.glob(os.path.expanduser('~/.claude/projects/**/*.jsonl'), recur
     if os.path.getmtime(path) < time.time() - a.days * 86400:
         continue
     t = dict(sub='subagents' in path, first=None, start=None, end=None, ctx=0, calls=C.Counter(),
-             effort=C.Counter(), skills=set(), sends=0, polls=0, reads=0, again=0, launches=[])
+             effort=C.Counter(), skills=set(), sends=0, peeks=0, polls=0, reads=0, again=0, launches=[])
     had = set()
     for line in open(path, encoding='utf-8', errors='ignore'):
         try:
@@ -66,6 +66,8 @@ for path in glob.glob(os.path.expanduser('~/.claude/projects/**/*.jsonl'), recur
                 t['skills'].add(str(i.get('skill', '')).split(':')[-1])
             elif name == 't3_thread_send':
                 t['sends'] += 1
+            elif name == 't3_thread_read':
+                t['peeks'] += 1
             elif name in ('t3_thread_launch', 'delegate_task', 'Agent'):
                 pick = i.get('modelSelection') or i.get('target') or {}
                 model = i.get('model') or pick.get('model')
@@ -121,7 +123,8 @@ print('feature skill loaded by: ' + ', '.join(f'{r} {sum("feature" in t["skills"
 print(f'launches and delegates: {len(launches)}, model named {pct(sum(l[1] != "unnamed" for l in launches), len(launches))}, '
       f'to haiku or gpt {pct(sum(l[1] in ("haiku", "gpt") for l in launches), len(launches))}, '
       f'opus with reason {sum("opus because:" in l[2].lower() for l in opus)}/{len(opus)}')
-print('thread sends per thread: ' + ', '.join(f'{r} {sum(t["sends"] for t in v) / len(v):.0f}' for r, v in role.items() if v))
+print('thread sends per thread: ' + ', '.join(f'{r} {sum(t["sends"] for t in v) / len(v):.0f}' for r, v in role.items() if v)
+      + '; threads read by organizers: ' + str(sum(t['peeks'] for t in role['organizer'])))
 def hours(t):
     return (D.datetime.fromisoformat(t['end'].replace('Z', '+00:00')) - D.datetime.fromisoformat(t['start'].replace('Z', '+00:00'))).total_seconds() / 3600
 print(f'threads over 24h old: {sum(hours(t) > 24 for t in main)}, over 200K context: {sum(t["ctx"] > 200000 for t in main)}, '

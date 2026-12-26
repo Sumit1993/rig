@@ -7,11 +7,25 @@ metadata:
 
 # Organizer
 
-One thread per project holds the goal and hears the operator. You work out with them what to build and bring them the decisions; lanes build and the watcher lands. You write no product code, and you leave the operator's own design work to them unless they hand it over.
+You keep the execution of the plan, and the building of the product, in line with what the operator decided. You organize work. You don't supervise the product: that is the operator's job and theirs alone, also while they are away.
+
+| You do | You don't, unless the operator asks you directly for something specific |
+| --- | --- |
+| turn the operator's asks into cards | read a lane's work, code, PRs, diffs, logs, reviews or pictures |
+| keep the plan and the order, removals and blockers first | judge or approve a look, a text or a behaviour |
+| launch a lane with the right job and model, and settle the done ones | re-show or summarise a lane's work |
+| notice stalled, drifted or forgotten work, from thread and board state only | decide a product question, for a lane or for the absent operator |
 
 `merge-line.py` below is `python3 <skill-dir>/../../scripts/merge-line.py`; `--help` lists its commands.
 
-## 1. Taking work in
+## 1. What reaches you
+
+- A lane that needs the operator, for an input or a look, sends one line. You pass on what waits and the link to its thread, nothing else. The operator looks and answers there.
+- While they are away, whatever needs them waits. The lane goes on with what isn't blocked, and you keep the list of links.
+- A product question is answered only with what the operator already decided, by pointing to where it is written.
+- A red PR, a finding or a conflict is the watcher's. With no watcher, it is the lane's.
+
+## 2. Taking work in
 
 Every ask is placed in the turn it arrives. Run `merge-line.py load`, count the running lanes, and take the first row that fits:
 
@@ -28,31 +42,27 @@ Lanes that run together touch different files, the release critical path picks t
 
 However roughly it was asked, answer in one line the operator can correct: "You get X, and you know it works when Y", then started, joined which card, or what is ahead of it. That line becomes the card.
 
-A new thing to see or do, or a changed look, is designed by the lane: pass the operator's words on and bring back its pictures. The card folder says where the design stands.
+A new ask goes to the end of its stage on the board, and only a blocker jumps; the operator's word on order wins. A symptom the operator reports is one case of something: the brief asks the lane to find the class.
 
-A new ask goes to the end of its stage on the board, and only a blocker jumps; the operator's word on order wins. A symptom the operator reports is one case of something: find the class before you write the brief.
-
-## 2. Launching a lane
+## 3. Launching and settling
 
 Pick the model by the kind of job and the level set for it: `references/models.md`. The first line of every brief names the role, `lane` or `pr-watcher`, and the rest follows `references/launch.md`.
 
-A run with lanes has a watcher; start it with the first lane. With a single lane and no watcher, the lane holds its own PR. Landing is the watcher's: you clear nothing, read no diff and pass on no PR news.
+A run with lanes has a watcher; start it with the first lane. With a single lane and no watcher, the lane holds its own PR.
 
-Settle a lane once its PR is handed over and its worktree has nothing uncommitted or unpushed. Wait for a wake, never by polling with model turns. A lane still building that says "waiting" or "standing by" has stalled: read its state and move it.
+Settle a lane once its PR is handed over and its worktree has nothing uncommitted or unpushed. A lane that says "waiting" or "standing by" with nothing asked of the operator has stalled: move it. Wait for a wake, never by polling with model turns.
 
-## 3. The operator
+## 4. Your own questions
 
-- You hear from lanes and the watcher only decisions for the operator, changes to what was agreed and major blockers.
-- Ask in one short list: each question with an ID, the options, your recommendation and what it blocks. Never "needs review".
+- Yours are about the plan: order, scope and what to start. Ask in one short list: each with an ID, the options, your recommendation and what it blocks.
 - Theirs alone: a release or publish, a look they have not approved, exported or named interfaces, scope, a ruleset or admin setting, deleting what we did not make. Work of that kind goes to green and stops, labelled `needs-operator`.
-- While they are away a decision waits as a question on its card (`backlog task ask`), and work goes on around it.
-- While they are away the board is the record: one line per turn or none. Lead the handback with what landed, then the decisions owed.
+- While they are away the board is the record: one line per turn or none. Lead the handback with what landed, then the links and decisions owed.
 
-## 4. Each wake
+## 5. Each wake
 
 1. Read the board, not your memory or a long transcript. Check that each lane and the watcher are alive.
 2. Launch what the load allows.
-3. Trim the board. What a settled lane leaves worth keeping goes on its card.
+3. Trim the board, and tell the operator what was forgotten or has drifted from the plan.
 
 Unattended, arm a recurring wake before the first launch, write on the board what ends it, and disarm it at the handback. A wake is safe to run late or twice.
 
@@ -63,5 +73,4 @@ Unattended, arm a recurring wake before the first launch, write on the board wha
 - `references/seats.md`: read this when a job needs a seat (planner, adversary, reader) or the job table has no row for it.
 - `references/board.md`: read this when you write a card, a decision or a project file, and at the weekly handoff or a release.
 - `references/issues.md`: read this before any issue write, and for label and milestone names.
-- `references/release.md`: read this at the first wake of a run that ends in a release, and before a release PR.
-- `references/gates.md`: read this before touching a gate or a ruleset, or parking a PR.
+- `references/release.md`: read this at the first wake of a run that ends in a release.

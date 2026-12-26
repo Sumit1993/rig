@@ -8,7 +8,7 @@ Each fact has one home. Where two files say the same, delete one.
 | --- | --- |
 | rig's role skills | how the work is done, in every project |
 | `flow.json` | the limits |
-| the board | the work and its order, who has it, your questions, the operator's decisions |
+| the board | the work and its order, who has it, what waits for the operator, the operator's decisions |
 | `ORGANIZER.md`, `LANES.md` | what is true only of this project; never a restated or contradicted role rule |
 
 ## Cards
@@ -17,7 +17,7 @@ Each fact has one home. Where two files say the same, delete one.
 - Look for a card that covers the work before adding one. Only the operator's asks and real blockers become cards; a small finding is fixed in the PR it belongs to, or named once in the report.
 - You own the board's order. A lane writes only on its own card.
 - The lane is the assignee, with the thread id in a note; the branch or PR is a reference. `Plan` is filled when work starts; no diary.
-- Put the PR's link on its card: `merge-line.py tick` then moves the card with the PR. Merged with checks still open, it comes back to In Progress for you to look at.
+- Put the PR's link on its card: `merge-line.py tick` then moves the card with the PR. Merged with checks still open, it comes back to In Progress: list it for the operator or launch a lane to finish it.
 - Only what the operator said is a decision, with its date; a ruling that replaces it archives the old one.
 - `merge-line.py load` names cards nobody touched for 30 days: archive them, and tell the operator in one line. At a release, archive the Done ones. Archived cards can be searched and brought back.
 

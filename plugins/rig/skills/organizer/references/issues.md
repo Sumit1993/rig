@@ -35,7 +35,7 @@ Files, `#N - title`, PRs. No summaries.
 
 ## 3. Rewrite, fold, close
 
-- Check every present-tense claim ("main is red", "not built") against the remote default branch first, never a working tree.
+- Every present-tense claim ("main is red", "not built") is checked against the remote default branch first, never a working tree; an organizer has a lane check it.
 - A ruling that changes the work edits the body's Done when; the comment holds the why.
 - Done means merged. Close done work as `completed` with a pointer to the PR; close a fold as `not planned` with `Folded into #m - title`, after the umbrella's edit has landed.
 

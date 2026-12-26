@@ -6,7 +6,7 @@ Product stance: usable beats locked down, and no product is 100% safe, so we acc
 # Roles
 Load the skill of your role before anything else; a brief names it in its first line.
 - `lane`: designs or builds one change. A thread the operator asks for one change is a lane.
-- `organizer`: keeps the board and routes many asks to lanes. A thread is one when the operator says so, or hands it several asks to run.
+- `organizer`: keeps the plan, the board and the lanes; it does not supervise the product. A thread is one when the operator says so, or hands it several asks to run.
 - `pr-watcher`: holds a ready PR until it merges.
 - `judge`: anyone who wants a proposal challenged before it is built.
 
