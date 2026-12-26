@@ -64,7 +64,7 @@ A PR merges only when:
 - required checks are green;
 - it is reviewed, or labelled `coderabbit_skip`, and every finding is fixed or declined;
 - every thread is closed by the reviewer that opened it;
-- a UI change has a complete "Frontend gate" section (`lane`, `references/frontend-gate.md` §3);
+- a UI change has a complete "Frontend gate" section (`feature`, `references/frontend-gate.md` §3);
 - the organizer read this content and cleared it. Taking the base in keeps a clearance; any other change turns `rig/cleared` red.
 
 Who merges:

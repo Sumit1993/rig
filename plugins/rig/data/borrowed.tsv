@@ -1,0 +1,6 @@
+# What rig takes from other skill packs: repo	file	commit read	licence	where it went
+obra/superpowers	skills/brainstorming/SKILL.md	522986dabe61efd8bee711a6ffe30df679cf6195	MIT (c) 2025 Jesse Vincent	feature: talking to the operator
+mattpocock/skills	skills/productivity/grilling/SKILL.md	688f28b1fffc493a91d0d92f4a41ec1a8a853194	MIT (c) 2026 Matt Pocock	feature: talking to the operator
+mattpocock/skills	skills/engineering/domain-modeling/SKILL.md	688f28b1fffc493a91d0d92f4a41ec1a8a853194	MIT (c) 2026 Matt Pocock	feature: step 1, one name per thing
+mattpocock/skills	skills/engineering/prototype/SKILL.md	688f28b1fffc493a91d0d92f4a41ec1a8a853194	MIT (c) 2026 Matt Pocock	feature: step 6, the playing page
+mattpocock/skills	skills/engineering/research/SKILL.md	688f28b1fffc493a91d0d92f4a41ec1a8a853194	MIT (c) 2026 Matt Pocock	feature: references/why-first.md, primary sources
