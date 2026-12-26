@@ -24,6 +24,17 @@
         ]
       },
       {
+        "matcher": "mcp__.+__(t3_thread_launch|delegate_task)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/model-reason.sh\"",
+            "timeout": 5,
+            "statusMessage": "model-reason"
+          }
+        ]
+      },
+      {
         "matcher": "Bash|PowerShell|mcp__.+__pull_request_create|mcp__.+__pull_request_update|mcp__.+__create_pull_request|mcp__.+__update_pull_request|mcp__.+__mark_pull_request_ready_for_review",
         "hooks": [
           {

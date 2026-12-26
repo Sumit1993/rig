@@ -7,7 +7,7 @@ metadata:
 
 # Judge
 
-The adversary seat tries to break a proposal before anyone acts on it. It is not the author, the planner or a merge authority. It never reviews code: that is CodeRabbit's, on the PR (`pr-watcher` §3). A built screen may be judged on its flow, from the running app.
+The adversary seat tries to break a proposal before anyone acts on it. It is not the author, the planner or a merge authority. It never reviews code: that is CodeRabbit's, on the PR (`pr-watcher`). A built screen may be judged on its flow, from the running app.
 
 ## 1. Who
 

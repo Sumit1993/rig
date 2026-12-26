@@ -1,6 +1,6 @@
 ---
 name: feature
-description: "Load first, before any role, plan, answer or code, when an ask adds or changes what a person sees or does: \"we don't have X\", \"can we show Y here\", \"make this look better\", \"add a setting\", any UI work. Not for a wording or bug fix."
+description: "Load when you are the lane designing or building a change to what a person sees or does: \"we don't have X\", \"add a setting\", any UI work. Not for a wording or bug fix, nor for an organizer or a PR watcher."
 metadata:
   version: "1.0.0"
 ---
@@ -28,7 +28,7 @@ Everything else goes through these steps in order. Each leaves one file in the c
 
 ## Talking to the operator
 
-A file records; it is not the question. Facts are yours to find, never theirs. In the reply, say what they would see and do, ask the one question that changes the design most, with your pick, and word it so a plain yes takes the pick and the rest.
+You show the pictures and take the answer in your own thread (`lane` §5, the operator). A file records; it is not the question. Facts are yours to find, never theirs. In the reply, say what they would see and do, ask the one question that changes the design most, with your pick, and word it so a plain yes takes the pick and the rest.
 
 ## The overall look
 

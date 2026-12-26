@@ -1,6 +1,6 @@
 #!/bin/bash
 # mage:rig/guard/no-thread-resolve
-# PreToolUse(Bash) hook: block resolving reviewer review threads (AGENTS.md §Reporting and merging).
+# PreToolUse(Bash) hook: block resolving reviewer review threads (`pr-watcher`, references/reviews.md).
 # The session must never resolve a reviewer's review thread; only the reviewer that opened it resolves it.
 set -u
 in=$(cat)
@@ -37,7 +37,7 @@ else
 fi
 
 cat >&2 <<MSG
-Blocked by rig/guard/no-thread-resolve: The session must never resolve a reviewer's review thread; only the reviewer that opened it resolves it (AGENTS.md §Reporting and merging).
+Blocked by rig/guard/no-thread-resolve: The session must never resolve a reviewer's review thread; only the reviewer that opened it resolves it (pr-watcher, references/reviews.md).
 Instead: fix findings, commit, push, and reply inside the review thread. The reviewer resolves its own thread once verified.
 If this command only mentions the mutation (a comment or commit body), move that text to a file and pass it with -F body=@file.
 mage:rig/guard/no-thread-resolve

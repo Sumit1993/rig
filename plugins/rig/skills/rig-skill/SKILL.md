@@ -33,8 +33,8 @@ Extend the skill that owns the surface before starting a new one. Related change
 
 rig serves one person and is never deployed. It has to work, so try a change once by hand, on the real thing, and put what you saw in the PR.
 
-- A change adds no test, unless a silent failure could lose work, merge the wrong thing or block the operator. Then it is one case in the file that already covers that script, and it replaces a weaker case where it can.
-- No tester seat, no test for wording, output format or rare input, and no new test file.
+- When a change takes a test (`lane` §1), it is one case in the file that already covers that script, and it replaces a weaker case where it can.
+- No test for wording, output format or rare input, and no new test file.
 - The doc lint fails when all tests together pass its line cap. Cut a case to fit; only the operator raises the cap.
 
 ## 5. Wiring

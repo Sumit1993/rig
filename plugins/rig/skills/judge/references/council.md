@@ -4,7 +4,7 @@ The council judges whatever the operator puts to it: an idea, a plan, a decision
 
 ## Members
 
-Unless the operator names others, the council is the three below, each reached the way `AGENTS.md` §Seats says.
+Unless the operator names others, the council is the three below, each reached as `organizer`, `references/models.md` says.
 
 - **GPT Sol**, the adversary seat (`judge` §2, a round).
 - **Opus 5.6**, a fresh delegate with the same contract and proposal.

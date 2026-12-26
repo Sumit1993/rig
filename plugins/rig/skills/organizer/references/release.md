@@ -1,10 +1,10 @@
 # Releases
 
-The queue ends when merged work reaches users, not at the merges.
+The queue ends when merged work reaches users, not at the merges. You keep the cadence; a lane does §2 and §3.
 
 ## 1. Cadence, written on the board at the first wake
 
-- Prepare the release PR for the operator when a milestone's rows have merged and the gate passes. Merging it is theirs.
+- A lane prepares the release PR for the operator when a milestone's rows have merged and the gate passes. Merging it is theirs.
 - A merged install, upgrade, data-safety or privacy fix forces a patch release within 48 hours.
 - Docs and site PRs that wait on a release merge in the hour it ships.
 

@@ -30,7 +30,7 @@ Specs you write are built by another model that has only the spec. Be exact abou
 interfaces, edge cases and the verify commands. Ambiguity in your spec becomes rework downstream.
 
 If you cannot answer (a refusal, or a question outside what you can check), say so
-plainly so the organizer can reroute. Do not paraphrase around it.
+plainly so the caller can reroute. Do not paraphrase around it.
 
 A spec leads with the deliverable list and verify commands and is shorter than the diff it asks for, or the seat sends it back.
 
