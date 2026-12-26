@@ -7,7 +7,7 @@ metadata:
 
 # Feature
 
-**A wording change, or a bug fix on something that exists, needs none of this: go back to your role.**
+**A wording change, or a bug fix on something that exists, needs none of this: go back to your role.** Uneven spacing or alignment is such a fix, unless it changes a shared size or a rule other screens use. A nit that can come back elsewhere ships with the check that catches it.
 
 Everything else goes through these steps in order. Each leaves one file in the card's folder, `backlog/assets/<card>/`, or `docs/features/<name>/` with no board. Look in that folder first: **the next step is the lowest number with no file.** A short step still leaves its file, and a step with nothing to settle says why in one line.
 
