@@ -2,7 +2,7 @@
 
 ## 1. Root cause and the four levels
 
-Before code, the PR body states the root cause and the four levels: the patch, the guard, the structural fix (the class can't be written) and the systemic one (every surface of that shape). It names the level picked, why, and what that choice costs later. The organizer merges no fix PR whose body lacks this, even on green CI.
+Before code, the PR body states the root cause and the four levels: the patch, the guard, the structural fix (the class can't be written) and the systemic one (every surface of that shape). It names the level picked, why, and what that choice costs later. No fix PR whose body lacks this is cleared, even on green CI.
 
 ## 2. The re-explore check
 
@@ -15,7 +15,7 @@ Before patching, ask whether a better way exists: a library, a tool, or a replac
 5. **Changed premise.** A recorded decision's premise no longer holds: a dropped compatibility promise, a new scale, a retired dependency. Its `Revisit when` fires (`feature`).
 6. **Patching costs more.** The patch costs more than adopting the better option.
 
-A red round is one PR head on which a gating job failed (the required checks, or every job its CI runs when none are required), counting a failure seen before a cancel; reruns on that head are the same round, and the organizer counts them. Before the next push that runs CI, the PR records each failed job's link and its local reproduction or disposition, naming failures the base shows too and checks only hosted CI can prove.
+A red round is one PR head on which a gating job failed (the required checks, or every job its CI runs when none are required), counting a failure seen before a cancel; reruns on that head are the same round, and the watcher counts them. Before the next push that runs CI, the PR records each failed job's link and its local reproduction or disposition, naming failures the base shows too and checks only hosted CI can prove.
 
 When one fires, load `feature` and do its step 2 for the surface. When none fires, fix it and move on; the check is not research on every bug.
 

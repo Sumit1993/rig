@@ -39,7 +39,7 @@ A project whose `flow.json` names a `plan` keeps its work on that Backlog.md boa
 
 # Seats
 A seat names a model, not a route, and is a recommendation: work never stalls on one. Reach it with whatever delegation the harness offers, never by launching another harness's CLI. A model the route cannot reach is reported, and the work goes on with the nearest tier named in the report. Only the operator changes a seat's effort.
-- Organizer: a role, held by one thread per project. It routes, decides and clears; lanes do the work. It hears only what is blocked, needs a decision or is done, and restarts from the board, not from a long transcript. It leaves the operator's own design work to the operator unless they hand it over.
+- Organizer: a role, held by one thread per project. It works out with the operator what to build, routes it and brings them the decisions; lanes build and the watcher lands. It hears only decisions for the operator, changes to what was agreed and major blockers, and restarts from the board, not from a long transcript. It leaves the operator's own design work to the operator unless they hand it over.
 - Planner: Opus 5.6 at `medium`, with GPT-6.2 Astra at `medium` beside it or instead where a second view helps; Fable 5.2 only when the operator allows.
 - Adversary: a role that tries to break ideas, plans, specs and decisions before they are built; load `judge`. No agent reviews code: that is CodeRabbit's, on the PR (`pr-watcher`).
 - Reader: Haiku 5.5 or GPT-6 Luna.
@@ -77,5 +77,5 @@ Do the work yourself. A lane runs beside the session, never in front of it: work
 - The seat that makes a claim proves it with what it watched work, not only green tests (`lane` §2). The receiving seat relies on a mechanical gate, such as the merge gate, and does not re-investigate.
 - Report at the size of the decision: a finished, verified step is one line; detail goes on the card or PR and the reply links it. A question for the operator goes in the reply when they are present and on the card it blocks when they are away; work on whatever it does not block.
 - The session never resolves a reviewer's thread.
-- Push, open pull requests, create todos and run workflows without asking. The organizer merges any PR that passes `pr-watcher` §4, merging, without asking, except a release PR and one labelled `needs-operator`.
-- A lane ends at handover (`lane` §4) and never merges. "Full send" from the operator, for one small task, lets its lane also mark the PR ready and clear it.
+- Push, open pull requests, create todos and run workflows without asking. The watcher merges any PR that passes `pr-watcher` §4, merging, without asking, except a release PR and one labelled `needs-operator`.
+- A lane ends at handover to the watcher (`lane` §4) and never merges. "Full send" from the operator, for one small task, lets its lane also mark the PR ready and clear it.

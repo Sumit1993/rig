@@ -1,13 +1,13 @@
 ---
 name: organizer
-description: "Load when this thread routes work instead of building it: the operator hands you asks, you launch or settle lanes, clear or merge PRs, keep the board, write issues, prepare a release, or run unattended."
+description: "Load when this thread routes work instead of building it: the operator hands you asks, you launch or settle lanes, keep the board, write issues, prepare a release, or run unattended."
 metadata:
   version: "1.0.0"
 ---
 
 # Organizer
 
-One thread holds the goal and hears the operator. Lanes build, the watcher lands, you decide. You write no product code.
+One thread holds the goal and hears the operator. You work out with them what to build and bring them the decisions; lanes build and the watcher lands. You write no product code.
 
 `merge-line.py` below is `python3 <skill-dir>/../../scripts/merge-line.py`; `--help` lists its commands.
 
@@ -59,22 +59,16 @@ The brief is one page and restates no rule. It carries:
 - the case (feature or fix), the card, the files the lane may change and the ones it may not;
 - a numbered Done-when copied from the operator's ask, one line per part, nothing reworded away;
 - the decisions already made, and the project's `LANES.md`;
-- the verify commands.
+- the verify commands;
+- the watcher's thread, for the handover.
 
 Settle an open design or product question before the launch, not inside it. When the operator hands over design work of their own, the lane keeps the chosen direction, rebuilds every fact from the code, and takes a `judge` round before it builds. After it, write to a lane only to answer it or to pass on a decision that changes its work.
 
 ## 4. Landing
 
-1. When two or more finished drafts on one surface wait for a place, a fresh lane makes them one PR, runs the checks once on the result, and lists each draft with its proof.
-   - The batched drafts are labelled `blocked`, "carried by #n", and the watcher closes them when the batch merges.
-   - A draft that turns the batch red is taken out and goes on alone.
-   - The batch stays under the reviewer's 100 files. A finished draft never waits for an unfinished one.
-   - A blocker and a migration travel alone; a reviewed PR never joins a batch.
-2. Read the diff against the Done-when, and on a UI change its "Frontend gate" section, then `merge-line.py clear <n> <full sha>`. Add `--review-again` when it holds behaviour no review saw. Only you clear, or the lane of a "full send" task.
-3. The watcher takes it from ready to merged (`pr-watcher`). With one PR in flight and no watcher, load that skill yourself.
-4. Settle a lane once its worktree has nothing uncommitted or unpushed.
+Landing is the watcher's (`pr-watcher`): you clear nothing, read no diff and pass on no PR news. A run with lanes has a watcher; start it with the first lane. With a single lane and no watcher, the lane holds its own PR.
 
-A lane quiet for over an hour is not revived for a fix: launch a fresh one with the PR, its resume note and the finding. A lane that says "waiting" or "standing by" has stalled: read its state and move it.
+Settle a lane once its PR has merged and its worktree has nothing uncommitted or unpushed. A lane still building that says "waiting" or "standing by" has stalled: read its state and move it.
 
 ## 5. The operator
 
@@ -85,8 +79,8 @@ A lane quiet for over an hour is not revived for a fix: launch a fresh one with 
 
 ## 6. Each wake
 
-1. Read the board, not your memory. Check live state, not reports: the default branch, the open PRs, the merge line's last log line, that each lane and the watcher are alive.
-2. Clear what is finished, batch what overlaps, then launch.
+1. Read the board, not your memory. Check that each lane and the watcher are alive.
+2. Launch what the load allows.
 3. Trim the board. What a settled lane leaves worth keeping goes on its card.
 
 Unattended, arm a recurring wake before the first launch, write on the board what ends it, and disarm it at the handback. A wake is safe to run late or twice.

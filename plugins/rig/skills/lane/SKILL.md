@@ -42,10 +42,10 @@ A judge (`judge`, or the planner seat) may be asked in every case.
 
 ## 4. Handover
 
-The lane ends when its branch is pushed and a draft PR is open. The PR body carries the change, its root cause and fix level for a fix, one proof line, the Done-when ticked, `closes #a, closes #b` with the keyword repeated, and a resume note: what is left, the traps, the checks run.
+The lane ends when its branch is pushed and a draft PR is open. The PR body carries the change, its root cause and fix level for a fix, the Done-when ticked with one proof line each, `closes #a, closes #b` with the keyword repeated, and a resume note: what is left, the traps, the checks run.
 
 - Label it `coderabbit_skip` when it is small, mechanical or routine (`pr-watcher` §3 says what counts).
-- On your card: tick the checks you proved, link the PR and add a picture of a changed screen. Report done, and stop. Never wait for CI, a review or a merge.
+- On your card: tick the checks you proved, link the PR and add a picture of a changed screen. Hand the PR to the watcher and stop. Never wait for CI, a review or a merge.
 - A review finding sent to you later is fixed or declined, and answered in its thread (`pr-watcher` §3).
-- Write to the organizer three times at most: blocked, a decision needed, done.
-- An organizer's lane never merges. With no organizer, or on "full send", you also hold the PR: load `pr-watcher` and take it on from there.
+- Answer the watcher. Write to the organizer only for a decision or picture for the operator, a change to what was agreed, or a major blocker neither you nor the watcher can clear.
+- A lane with a watcher never merges. With no watcher, or on "full send", you also hold the PR: load `pr-watcher` and take it on from there.

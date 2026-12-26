@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The merge line: the parts of landing a pull request that neither GitHub nor the harness does.
 
-  merge-line.py clear <pr> <full sha> [--review-again]   record that this content was read and may merge
+  merge-line.py clear <pr> <full sha> [--review-again]   record that this content may merge
   merge-line.py why <pr>                                 what still holds it, or "ready"
   merge-line.py load                                     how full the line is, and whether to land before starting more
   merge-line.py add <pr> [--first] | drop <pr> | list    the review queue
@@ -272,7 +272,7 @@ def holds(repo, pr, s, who):
 
 def clear(repo, n, sha, again):
     pr = one(repo, n)
-    if pr["headRefOid"] != sha: raise Refused(f"#{n} is at {pr['headRefOid']}, not {sha}: read the new head first")
+    if pr["headRefOid"] != sha: raise Refused(f"#{n} is at {pr['headRefOid']}, not {sha}: check the new head first")
     if automatic(pr): raise Refused(f"#{n} is a release or bot PR")
     diff = diff_of(repo, pr); h = diff and fingerprint(diff)
     if h is None and pr["changedFiles"] < 300: raise Refused(f"could not read the diff of #{n}, try again")
