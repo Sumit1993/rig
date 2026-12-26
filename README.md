@@ -9,7 +9,8 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | Piece | One line |
 |---|---|
 | `skills/organizer` | Role: takes the operator's asks and places each by the current load, launches lanes, clears and batches PRs, keeps the board; issues, releases and gates in `references/` |
-| `skills/lane` | Role: builds one change to a pushed draft PR with proof; feature, issue, scale, research and frontend-gate detail in `references/` |
+| `skills/feature` | The door for a new feature or a UI change: define, why, facts and states, ways in, worst cases, playing page, the operator's look, build, real use; one file per step; research and frontend gate in `references/` |
+| `skills/lane` | Role: builds one change to a pushed draft PR with proof; issue detail in `references/` |
 | `skills/pr-watcher` | Role: takes a ready PR to merged: reviews, red checks, the merge gate |
 | `skills/judge` | Role: the adversary seat tries to break a proposal before it is built; "council" puts several providers on it |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |

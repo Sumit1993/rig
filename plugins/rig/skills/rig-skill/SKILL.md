@@ -16,7 +16,7 @@ Extend the skill that owns the surface before starting a new one. Related change
 ## 2. Where it goes
 
 - A rule every turn needs: one line in `dotfiles/AGENTS.md`.
-- Procedure: the role that does it (`organizer`, `pr-watcher`, `lane`, `judge`). What the role needs every time goes in its SKILL.md, a sub-case in its `references/`. A new top-level skill is a new role or a command the operator types.
+- Procedure: the role that does it (`organizer`, `pr-watcher`, `lane`, `judge`). What the role needs every time goes in its SKILL.md, a sub-case in its `references/`. A new top-level skill is a new role, a command the operator types, or a door a plain ask of theirs must open.
 - What a current model does well unprompted: nowhere. Write down what the operator decided and what no tool says.
 - A fact a host does not tell an agent itself: `dotfiles/host/<name>.md`. What a harness already exposes (its tools, checkouts, waits, subagents, a thread's own name, model and effort) is never restated. Skills name the action, never the tool.
 - Behaviour that must hold whatever the prose says: a hook. A rule against a workaround invites the next workaround; say what good looks like and gate the harm.

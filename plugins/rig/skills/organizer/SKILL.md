@@ -44,7 +44,7 @@ Every ask is placed in the turn it arrives. Run `merge-line.py load`, count the 
 | fits while fewer than `build_lanes` run, or no limit is set | launch it |
 | anything else | put it on the board |
 
-However roughly it was asked, answer in one line the operator can correct: "You get X, and you know it works when Y", then started, joined which card, or what is ahead of it. That line becomes the card. A new or reworked screen is shown as a playing page before it is built (`lane`, `references/screen-design.md`).
+However roughly it was asked, answer in one line the operator can correct: "You get X, and you know it works when Y", then started, joined which card, or what is ahead of it. That line becomes the card. A new thing to see or do, or a changed look, goes through `feature` before a build lane starts; its card folder says where it stands.
 
 A new ask goes to the end of its stage on the board, and only a blocker jumps; the operator's word on order wins.
 
@@ -90,6 +90,8 @@ A lane quiet for over an hour is not revived for a fix: launch a fresh one with 
 3. Trim the board. What a settled lane leaves worth keeping goes on its card.
 
 Unattended, arm a recurring wake before the first launch, write on the board what ends it, and disarm it at the handback. A wake is safe to run late or twice.
+
+Once a week, at the handoff, run `bash <skill-dir>/../../scripts/borrowed.sh`. It shows what changed upstream in the parts rig borrows; the operator or you take or skip each, and the line in `data/borrowed.tsv` moves to the commit read.
 
 ## References
 

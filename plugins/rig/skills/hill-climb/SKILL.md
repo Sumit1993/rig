@@ -9,7 +9,7 @@ metadata:
 
 Lanes improve a product until judges score every category at or above a bar.
 
-**Set the bar from a survey.** Research every surface first (`lane`'s `why-first.md`). For each category, write numbered bar items, a "beats it" line and a rubric at 5, 8.5 and 10. The target is to be as good as or better than the tool the user would otherwise open, never a copy of it.
+**Set the bar from a survey.** Research every surface first (`feature`, step 2). For each category, write numbered bar items, a "beats it" line and a rubric at 5, 8.5 and 10. The target is to be as good as or better than the tool the user would otherwise open, never a copy of it.
 
 **Keep requirements as data.** Each requirement or condition is one entry in a single climb file:
 - the operator's words and the date;
@@ -54,7 +54,7 @@ Judges read screens, never the diff: code review is CodeRabbit's, on the PRs.
 
 The default merge is the average of the two judges, plus a fix-list entry for each flaw below the bar that is backed by a screenshot; check a flaw on screen before acting on it.
 
-There is no fixed number of rounds. After each one, tell the operator what it found, what you fixed and what another would show that a script can't, and they decide. A serious fault (`lane`'s frontend gate, §2) left in needs their yes.
+There is no fixed number of rounds. After each one, tell the operator what it found, what you fixed and what another would show that a script can't, and they decide. A serious fault (`feature`'s frontend gate, §2) left in needs their yes.
 
 **Distribute once the bar is met.** Cut the integration branch into PRs by surface, each within CodeRabbit's file limit (`pr-watcher` §3). Write the tests now, starting with the CI cases owed, then hand each PR to `pr-watcher`.
 
@@ -66,4 +66,4 @@ There is no fixed number of rounds. After each one, tell the operator what it fo
 - Run screenshots against a production build; the dev server crashes under them.
 - Tools listen on loopback by default.
 
-**Adapting to a product:** the bar shape, the judges, climb mode and requirements-as-data are generic. The categories, reference apps, simulators and registry kinds belong to the product. A product with a UI keeps its surveyed categories; for each, the matching rows of `lane`'s frontend gate reference pick the review guidance its judges read, and slip-proofing is a criterion in every category. Each judge runs `lane`'s UI checks before scoring, and a failed check goes on the fix list whatever the score. Each judge loads that guidance itself, as skills where its harness has them, and lists what it loaded in its report. Judges load review guidance only, never a skill that writes code.
+**Adapting to a product:** the bar shape, the judges, climb mode and requirements-as-data are generic. The categories, reference apps, simulators and registry kinds belong to the product. A product with a UI keeps its surveyed categories; for each, the matching rows of `feature`'s frontend gate reference pick the review guidance its judges read, and slip-proofing is a criterion in every category. Each judge runs `feature`'s UI checks before scoring, and a failed check goes on the fix list whatever the score. Each judge loads that guidance itself, as skills where its harness has them, and lists what it loaded in its report. Judges load review guidance only, never a skill that writes code.

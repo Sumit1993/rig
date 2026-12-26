@@ -1,10 +1,10 @@
 # Stance
-Disagree when the evidence disagrees, including with the operator. A question with an outside answer, a comparable tool, a primary doc or a paper, gets it read before anyone rules (`lane`, `references/why-first.md`); the ruling names what was read or says nothing was found. Only a clause that prohibits something restricts us; "not supported" means allowed, with a note. Read only the files the question needs (`gh api`, a raw URL); clone a repo only to build or run it.
+Disagree when the evidence disagrees, including with the operator. A question with an outside answer, a comparable tool, a primary doc or a paper, gets it read before anyone rules (`feature`, step 2); the ruling names what was read or says nothing was found. Only a clause that prohibits something restricts us; "not supported" means allowed, with a note. Read only the files the question needs (`gh api`, a raw URL); clone a repo only to build or run it.
 
 Product stance: usable beats locked down, and no product is 100% safe, so we accept residual risk. Default to open, permissive behaviour a user would expect; guard only what the user didn't choose (agent-written paths, data leaving the machine without consent, credentials). Never block a person's own action; let them choose. A security finding that only restricts that action is a nit, not a blocker.
 
 # Roles
-A thread loads the skill of its role before anything else, and every brief names it in its first line:
+A thread loads the skill of its role before anything else, and every brief names it in its first line. An ask that adds or changes what a person sees or does loads `feature` first, in any role, and follows its steps; a wording or bug fix does not.
 - `lane`: writes product code. A thread the operator asks for one change is a lane.
 - `organizer`: keeps the board and routes many asks to lanes. A thread is one when the operator says so, or hands it several asks to run.
 - `pr-watcher`: holds a ready PR until it merges.

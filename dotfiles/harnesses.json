@@ -4,29 +4,29 @@
     "claude": {
       "$comment": "Claude Code, on WSL or native Windows (hooks run under Git Bash there). The plugin loads from the GitHub marketplace as a whole directory, so this target lists everything; nothing is built.",
       "install": "marketplace",
-      "skills": ["hill-climb", "judge", "lane", "organizer", "pr-watcher", "rig-skill", "tweet"],
+      "skills": ["feature", "hill-climb", "judge", "lane", "organizer", "pr-watcher", "rig-skill", "tweet"],
       "hooks": ["no-thread-resolve.sh", "ready-limit.sh", "safe-stash.sh"],
       "agents": ["planner"],
-      "runtime": ["hooks/lib/gh-command.sh", "hooks/lib/json.sh", "hooks/lib/report-guard.sh", "scripts/ai-context-sweep.sh", "scripts/lint-skill-docs.sh", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json"],
+      "runtime": ["hooks/lib/gh-command.sh", "hooks/lib/json.sh", "hooks/lib/report-guard.sh", "scripts/ai-context-sweep.sh", "scripts/lint-skill-docs.sh", "scripts/borrowed.sh", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json", "data/borrowed.tsv"],
       "doctrine": {"mode": "import", "overlay": ["host/t3.md"]}
     },
     "codex": {
       "$comment": "WSL Codex CLI, the adversary seat, and an organizer when the operator runs it directly.",
       "install": "codex-plugin",
-      "skills": ["hill-climb", "judge", "lane", "organizer", "pr-watcher", "rig-skill", "tweet"],
+      "skills": ["feature", "hill-climb", "judge", "lane", "organizer", "pr-watcher", "rig-skill", "tweet"],
       "hooks": ["no-thread-resolve.sh", "ready-limit.sh", "safe-stash.sh"],
       "hook_events": {"PreToolUse": {}},
       "agents": [],
-      "runtime": ["hooks/lib/gh-command.sh", "hooks/lib/json.sh", "hooks/lib/report-guard.sh", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json"],
+      "runtime": ["hooks/lib/gh-command.sh", "hooks/lib/json.sh", "hooks/lib/report-guard.sh", "scripts/borrowed.sh", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json", "data/borrowed.tsv"],
       "doctrine": {"mode": "generate", "overlay": ["host/t3.md"]}
     },
     "claude-windows": {
       "$comment": "Windows Claude Code: hill-climb stays out, since a climb runs inside a host; no hooks, being bash scripts that read WSL paths.",
       "install": "claude-directory-marketplace",
-      "skills": ["judge", "lane", "organizer", "pr-watcher", "rig-skill", "tweet"],
+      "skills": ["feature", "judge", "lane", "organizer", "pr-watcher", "rig-skill", "tweet"],
       "hooks": [],
       "agents": ["planner"],
-      "runtime": ["scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json"],
+      "runtime": ["scripts/borrowed.sh", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json", "data/borrowed.tsv"],
       "doctrine": {"mode": "none"}
     },
     "agy": {

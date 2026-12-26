@@ -1,6 +1,6 @@
 ---
 name: lane
-description: "Load before you write product code: a feature, an issue, a bug, a red check, a review finding or a UI change, whether a brief launched you or the operator asked directly."
+description: "Load before you write product code: an issue, a bug, a red check, a review finding or the build of a designed feature, whether a brief launched you or the operator asked. A new feature or UI change loads `feature` first."
 metadata:
   version: "1.0.0"
 ---
@@ -15,16 +15,14 @@ Read your card, the decisions and documents it links, and the project's `LANES.m
 
 | You are | Read | Beside you |
 | --- | --- | --- |
-| starting a feature, a new surface, or a decision others will build on | `references/feature-start.md` | readers and researchers; you alone write the code |
+| building a feature or a UI change, or making a decision others will build on | the `feature` skill, from its next step | readers and researchers; you alone write the code |
 | fixing an issue, a bug, a red check or a finding | `references/issue-work.md` | no builder and no tester: write your own tests, each failing first |
-| choosing a library, a design or a quality bar | `references/scale-and-standards.md` | as the case above |
-| changing anything a person sees | `references/frontend-gate.md` as well | its reviews |
 
 A judge (`judge`, or the planner seat) may be asked in every case.
 
 - Check each fact against the code or a primary source, the brief's included.
 - A failed read that decides a limit, a filter or a check fails closed, and its test tells an unset value apart from a read error.
-- A fix that ends in adopting or replacing something becomes the feature case; your report says so.
+- A fix that ends in adopting or replacing something becomes a `feature`; your report says so.
 - On a conflict or a gate still red, stop and report rather than improvise. Keep working on what a question does not block.
 
 ## 2. Done when
