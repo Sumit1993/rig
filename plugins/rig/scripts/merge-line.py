@@ -27,7 +27,7 @@ CLEARED = 'status{context(name:"rig/cleared"){state description createdAt creato
 CHECKS = "statusCheckRollup{contexts(first:100){nodes{...on CheckRun{name conclusion startedAt checkSuite{conclusion}} ...on StatusContext{context state description createdAt}}}}"
 LIGHT = """number title state isDraft headRefOid headRefName baseRefName changedFiles additions deletions author{__typename login}
  autoMergeRequest{enabledAt} labels(first:30){nodes{name}} """
-FIELDS = LIGHT + """mergeStateStatus reviews(last:50){nodes{author{login} submittedAt body commit{oid}}}
+FIELDS = LIGHT + """mergeStateStatus stackEntry{stack{baseRefName}} reviews(last:50){nodes{author{login} submittedAt body commit{oid}}}
  reviewThreads(first:100){nodes{isResolved}} comments(last:60){nodes{author{login} createdAt updatedAt body}}
  checks:commits(last:1){nodes{commit{%s}}} commits(last:50){nodes{commit{oid %s}}}
  timelineItems(last:20,itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT]){nodes{...on HeadRefForcePushedEvent{beforeCommit{oid %s}}}}
@@ -256,6 +256,7 @@ def holds(repo, pr, s, who):
     if pr["isDraft"]: out.append("a draft")
     if automatic(pr): out.append("a release or bot PR")
     if held: out.append("labelled " + ", ".join(sorted(held)))
+    if (e := pr.get("stackEntry")) and pr["baseRefName"] != e["stack"]["baseRefName"]: out.append(f"stacked on {pr['baseRefName']}: only the bottom of a stack merges")
     if needs_review(pr, c, s.get("review_over")): out.append("not reviewed yet" + (f", and too large for {SKIP}" if SKIP in labels(pr) else ""))
     if failed := red(pr, s.get("ignore_checks")): out.append("red: " + ", ".join(sorted(set(failed))))
     if not all(t["isResolved"] for t in nodes(pr["reviewThreads"])): out.append("an open review thread")
@@ -298,6 +299,21 @@ def flag_changed(repo, prs, s, who, dry):
     return bad
 
 
+def merge_stacked(repo, pr, method, subject):
+    """GitHub merges a PR of a stack only in the background, so say what its result says and no more."""
+    n = pr["number"]; url = f"repos/{repo}/pulls/{n}/merge-async"
+    try: r = json.loads(gh("api", "-X", "PUT", url, "-f", "sha=" + pr["headRefOid"], "-f", "merge_method=" + method, "-f", "commit_title=" + subject))
+    except RuntimeError as e:
+        if "HTTP 409" not in str(e): raise
+        return say(f"#{n} not merged yet: an earlier request is still running")
+    uuid = r["details"].get("uuid")
+    for _ in range(20):
+        if r["status"] != "pending": break
+        time.sleep(3); r = json.loads(gh("api", f"{url}/{uuid}"))
+    if r["status"] == "failed": raise RuntimeError(f"GitHub did not merge it: {r['details'].get('message')}")
+    say(f"#{n} " + {"merged": "merged", "enqueued": "is in the merge queue, not merged yet"}.get(r["status"], "not merged yet: GitHub is still working on it"))
+
+
 def merge_one(repo, prs, s, who, dry):
     """Merge the first PR nothing holds; returns errors. One a pass, so each merge is judged against the default branch it lands on."""
     bad = 0
@@ -308,7 +324,10 @@ def merge_one(repo, prs, s, who, dry):
             pr = one(repo, n)  # the list is seconds old: a hold or a push may have come since
             if held := holds(repo, pr, s, who) or [h for h in [base_hold(repo, pr, s)] if h]: say(f"#{n} waits: {'; '.join(held)}"); continue
             say(f"#{n} {'would be merged' if dry else 'merging'} at {pr['headRefOid'][:9]}")
-            if not dry: gh("pr", "merge", str(n), "-R", repo, "--" + s.get("merge_method", "merge"), "--match-head-commit", pr["headRefOid"], "--subject", f"{pr['title']} (#{n})")
+            method, subject = s.get("merge_method", "merge"), f"{pr['title']} (#{n})"
+            if dry: pass
+            elif pr.get("stackEntry"): merge_stacked(repo, pr, method, subject)
+            else: gh("pr", "merge", str(n), "-R", repo, "--" + method, "--match-head-commit", pr["headRefOid"], "--subject", subject)
             break
         except (RuntimeError, subprocess.TimeoutExpired) as e: bad += 1; say(f"error: #{n}: {e}")  # the next one may still go
     return bad

@@ -2,6 +2,7 @@
 """Behaviour tests for merge-line.py. No network: the module's gh() is a fake; AI_CONTEXT_ROOT is a temp dir."""
 import atexit, contextlib, datetime as dt, importlib.util, io, json, os, re, shutil, sys, tempfile, time, unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(tempfile.mkdtemp()); atexit.register(shutil.rmtree, ROOT, True)
 os.environ["AI_CONTEXT_ROOT"] = str(ROOT)
@@ -213,6 +214,16 @@ class Merge(Base):
         for method in ("merge", "squash", "rebase"):
             self.one(pr(1, A), s={"auto_merge": True, "merge_method": method})
             self.assertEqual([list(a) for a in self.writes], [["pr", "merge", "1", "-R", "o/r", "--" + method, "--match-head-commit", A, "--subject", "t1 (#1)"]])
+    def test_e_a_stack_merges_from_the_bottom_and_waits_for_the_result(self):
+        stack = {"stack": {"baseRefName": "main"}}
+        self.assertEqual(self.one(pr(2, baseRefName="feat/1", stackEntry=stack)), [])
+        self.add(pr(1, A, stackEntry=stack)); answers, fake = [], self.gh
+        M.gh = lambda *a, **kw: json.dumps({"status": answers.pop(0), "details": {"uuid": "u", "message": "no"}}) if any("merge-async" in x for x in a) else fake(*a, **kw)
+        for got, errors, told in ((["pending", "merged"], 0, "#1 merged"), (["pending"] * 21, 0, "not merged yet"), (["failed"], 1, "did not merge")):
+            answers[:] = got
+            with mock.patch.object(M.time, "sleep"), contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(M.merge_one("o/r", [self.prs[1]], S, "me", False), errors)
+            self.assertIn(told, out.getvalue()); self.assertEqual((answers, self.writes), ([], []))
     def test_e_auto_merge_off(self):
         for s in ({}, {"auto_merge": False}): self.assertEqual(self.one(pr(1), s=s), [])
     def test_2_base_hold(self):
