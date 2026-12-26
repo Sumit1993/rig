@@ -8,10 +8,10 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 
 | Piece | One line |
 |---|---|
-| `skills/organizer` | Role: takes the operator's asks and places each by the current load, launches lanes, clears and batches PRs, keeps the board; issues, releases and gates in `references/` |
+| `skills/organizer` | Role: takes the operator's asks and places each by the current load, launches lanes, keeps the board; issues, releases and gates in `references/` |
 | `skills/feature` | The door for a new feature or a UI change: define, why, facts and states, ways in, worst cases, playing page, the operator's look, build, real use; one file per step; research and frontend gate in `references/` |
 | `skills/lane` | Role: builds one change to a pushed draft PR with proof; issue detail in `references/` |
-| `skills/pr-watcher` | Role: takes a ready PR to merged: reviews, red checks, the merge gate |
+| `skills/pr-watcher` | Role: takes a finished PR to merged: ready places, clearing, reviews, red checks, the merge gate |
 | `skills/judge` | Role: the adversary seat tries to break a proposal before it is built; "council" puts several providers on it |
 | `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
 | `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
@@ -37,7 +37,7 @@ A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits 
 
 - `ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together.
 - `limited_types` narrows that to pull requests whose title has one of those types, so a `fix:` never waits. Without it every pull request counts; a title without a type always does.
-- `plugins/rig/scripts/merge-line.py` keeps the review queue, records what the organizer cleared, and, where `auto_merge` is true, merges a cleared pull request at the exact commit it checked.
+- `plugins/rig/scripts/merge-line.py` keeps the review queue, records what was cleared, and, where `auto_merge` is true, merges a cleared pull request at the exact commit it checked.
 - `merge-line.py tick` runs from the machine's scheduler every 2 minutes, without a model; try it first with `tick --dry-run --repo <owner/name>`.
 - `merge-line.py load` shows the ready places taken, the drafts waiting for one, the review queue, and whether to land what is waiting before starting more.
 - `plan` is the folder of a [Backlog.md](https://github.com/MrLesk/Backlog.md) board (`npm i -g backlog.md`) with the columns To Do, In Progress, In Review and Done. `tick` moves a card that links a pull request: ready is In Review, merged with every check ticked is Done, merged with checks open goes back to In Progress. `load` adds what the board needs from a person.

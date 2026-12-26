@@ -48,4 +48,4 @@ A commit after that SHA that changes a reviewed surface reopens that entry. The 
 - any blocked entry, author row or review pass, which keeps the PR in draft and goes to the operator;
 - a verdict on an older UI.
 
-The organizer checks the section when the PR leaves draft and again before merge.
+The watcher checks the section when the PR leaves draft and again before merge.
