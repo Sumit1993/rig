@@ -2,11 +2,7 @@
 
 Review guidance is advice, and a reviewer can agree with all of it and still miss a flaw. These are actions with a pass or a fail. Run them on the running app with mixed, realistic data, and keep the shot that shows each result. A score never outranks a failed check.
 
-## 1. Before designing
-
-**Order and reason.** Take the best comparable product. List its parts top to bottom, with why each sits there and what it does when empty. Drop or move a part only for a written reason.
-
-## 2. The checks
+## 1. The checks
 
 Draw a grid first: one row per check and one per rule the operator has stated, one column per surface the change draws, such as a list, a card, a panel, a header and the phone. Every cell holds a pass, a fail or a reason it does not apply. An empty cell is a fail, so a rule stated about one surface is tried on all of them.
 
@@ -30,12 +26,12 @@ Draw a grid first: one row per check and one per rule the operator has stated, o
 
 Press and Next step give way where the act is hard to undo or needs reading first: the second step stays (`slip-proofing.md`).
 
-## 3. Who runs them
+## 2. Who runs them
 
 The author runs all of them before asking for a review. The design reviewer runs them again without the author's notes. Where the operator's taste is the bar, one more judge gets only the app, the comparable product and the operator's own words.
 
-## 4. How the list learns
+## 3. How the list learns
 
-- An operator's remark on a screen that passed is a gap here. Fix the check that should have caught it, or add one, and show it failing on the old screen.
+- An operator's remark on a screen that passed is a gap here: show the fixed or added check failing on the old screen.
 - The same kind of remark twice becomes a script in the product's own UI check. Switch, Count, Slow and Wait can be measured.
 - A check that has caught nothing across several changes is deleted.

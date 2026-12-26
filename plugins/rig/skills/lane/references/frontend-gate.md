@@ -4,6 +4,8 @@ A frontend change loads the skills its rows name, not one fixed list. Each skill
 
 ## 1. Routing
 
+A new or reworked screen, panel or menu is designed first: `screen-design.md`.
+
 A row matches on what the change affects: the surfaces it renders, the platform, the library and the behaviour, not the files it edits or the PR's title. A shared token, component or API reaches every screen that renders it. Copy alone matches only the first row.
 
 | The change affects | The author uses |
@@ -13,7 +15,7 @@ A row matches on what the change affects: the surfaces it renders, the platform,
 | A new web component or control | `web-design-guidelines` |
 | App UI: tools, dashboards, settings | `interface-design` |
 | Errors, forms, loading, offline or permission states | impeccable `harden` |
-| How data renders: lists, cards, tables, names, counts | `break-ui`: its worst-case dataset and report, through the repo's fixtures or test harness in place of its toggle |
+| How data renders: lists, cards, tables, names, counts | `break-ui`: its report on the cases of `screen-design.md` step 4, or its own dataset where that was skipped, through the repo's fixtures or test harness in place of its toggle |
 | Web motion, new or changed | `review-animations` and `animation-performance`; new motion also `animate`, several moving parts `choreograph` |
 | Web drag, swipe, sheets or gestures | `gestures` and `apple-design` |
 | Native motion, gestures or sheets (React Native, Expo) | `animate-expo` |
@@ -31,7 +33,7 @@ Run scripts before judges: walk each changed thing by script and look at the sho
 
 ## 3. The record
 
-The PR body has a "Frontend gate" section with one entry per matched row and per review pass. A row the change plausibly reaches but the author judges unmatched gets an entry too, marked inapplicable with its reason; the design review confirms or rejects each such claim. Each entry gives:
+The PR body has a "Frontend gate" section with one entry per matched row and per review pass. A row the change plausibly reaches but the author judges unmatched gets an entry too, marked inapplicable with its reason; the design review confirms or rejects each such claim. A designed screen's entry links its facts file. Each entry gives:
 
 - the head SHA it ran on and the surface or state it covered;
 - its outcome: completed, inapplicable or blocked (by what);
