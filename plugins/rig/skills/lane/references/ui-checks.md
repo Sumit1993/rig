@@ -12,7 +12,7 @@ Draw a grid first: one row per check and one per rule the operator has stated, o
 
 | Check | Do | It fails when |
 | --- | --- | --- |
-| Switch | Open six unlike records one after another. Then put one item per state side by side, and hover each | A part moves, vanishes, resizes or changes what it means with the state. Only an icon, a colour or a value may change; an empty fact keeps its place, dimmed |
+| Switch | Open six unlike records one after another. Then put one item per state side by side, and hover each | A part resizes or changes what it means with the state, or anything already on screen moves while an agent works. Only an icon, a colour or a value may change; a fact with nothing to show is not shown, with no empty row or placeholder |
 | Crowd | Put a dozen items in the loudest state at once | The surface becomes a wall of that state, or pushes its fixed parts away |
 | Fold | Repeat the look with each side panel open and closed, narrow, and on a phone | Parts overlap, are cut mid-row, or an action is lost |
 | Press | Press every control | It only opens something that holds the real control, and that control would fit in its place without changing the shape Switch protects |
