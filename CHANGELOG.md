@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.31.1](https://github.com/Sumit1993/rig/compare/rig-v0.31.0...rig-v0.31.1) (2026-12-26)
+
+
+### Documentation
+
+* clearing a pull request is not a second code review ([5858363](https://github.com/Sumit1993/rig/commit/58583632e0d758158b2f6602bf9409ee89b39f28))
+* the watcher lands a pull request, and the organizer only brings decisions ([1e10d9d](https://github.com/Sumit1993/rig/commit/1e10d9dd49045521bdc8f3ef7e2d4b2ffcd12bea))
+* the watcher lands a pull request; the organizer only brings decisions ([21dbba9](https://github.com/Sumit1993/rig/commit/21dbba9d61dedc4584e218037eef04c8146f76b4))
+
 ## [0.31.0](https://github.com/Sumit1993/rig/compare/rig-v0.30.0...rig-v0.31.0) (2026-12-26)
 
 
