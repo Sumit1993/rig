@@ -20,7 +20,7 @@ First mark finished drafts ready and watch them, never one labelled `blocked`: e
 | merged or closed | see that its card moved (`tick` does it); move it yourself when it did not |
 | red check | read the failing log's cause; a cancelled job or a runner failure is not a code fault |
 | real red check, conflict, or a finding | send it to the lane that built it if that thread was active within the hour; otherwise to a fresh lane with only the PR, its resume note and the evidence |
-| `rig/cleared` is red | ask the organizer to read what changed |
+| `rig/cleared` is red | ask the organizer to clear it again, with the lane's report of what changed |
 | carried by a batch that has merged | close it with a pointer to the batch |
 | labelled `blocked`, and what it waited for has merged | remove the label and update the branch |
 | held by a red default branch | ask the organizer for a fix lane, unless a `p0` PR for it is open |
@@ -41,7 +41,7 @@ First mark finished drafts ready and watch them, never one labelled `blocked`: e
 
 CodeRabbit's allowance is one rolling window for every repo, so a request is spent, not sprayed.
 
-- It reviews features, security, migrations and large PRs. Small, mechanical and routine ones (tests, docs, renames, dead code, config, a Dependabot minor or patch), and any repo where `rig-meta.sh get <repo> review_free` is true, merge without it once read and green. The lane labels such a PR `coderabbit_skip`; the organizer removes the label when the diff says otherwise.
+- It reviews features, security, migrations and large PRs. Small, mechanical and routine ones (tests, docs, renames, dead code, config, a Dependabot minor or patch), and any repo where `rig-meta.sh get <repo> review_free` is true, merge without it once cleared and green. The lane labels such a PR `coderabbit_skip`; the organizer removes the label when the description or the changed files say otherwise.
 - A change to a permission or a limit an agent runs under is never routine.
 - `merge-line.py tick`, run by the machine's scheduler, asks for one review at a time; `add <n> --first` moves a blocker up. Without a scheduler, post `@coderabbitai review` alone in a comment.
 - Ask again only for behaviour no finding asked for, never for commits that answer threads, fix CI, touch only tests or take the base in.
@@ -65,12 +65,12 @@ A PR merges only when:
 - it is reviewed, or labelled `coderabbit_skip`, and every finding is fixed or declined;
 - every thread is closed by the reviewer that opened it;
 - a UI change has a complete "Frontend gate" section (`feature`, `references/frontend-gate.md` §3);
-- the organizer read this content and cleared it. Taking the base in keeps a clearance; any other change turns `rig/cleared` red.
+- the organizer cleared this content (`organizer` §4). Taking the base in keeps a clearance; any other change turns `rig/cleared` red.
 
 Who merges:
 
 - Where `auto_merge` is true in `flow.json`, `tick` does, one at a time, at the exact commit it checked. Never arm GitHub's own auto-merge: it stays on after a push.
-- Otherwise the organizer does, pinned to the head it read: `gh pr merge <n> --<merge_method> --match-head-commit <sha>`; with no `flow.json` the method is `merge`.
+- Otherwise the organizer does, pinned to the head it cleared: `gh pr merge <n> --<merge_method> --match-head-commit <sha>`; with no `flow.json` the method is `merge`.
 - A bot's PR can't be cleared: the organizer reads it and merges it by hand under the same conditions.
 - With no organizer, ask the operator once for the whole list, then clear and merge each one they grant.
 - Where `rig-meta.sh get <repo> merge_queue` is true, enqueue it instead.

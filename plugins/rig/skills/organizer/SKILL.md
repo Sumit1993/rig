@@ -70,7 +70,9 @@ Settle an open design or product question before the launch, not inside it. When
    - A draft that turns the batch red is taken out and goes on alone.
    - The batch stays under the reviewer's 100 files. A finished draft never waits for an unfinished one.
    - A blocker and a migration travel alone; a reviewed PR never joins a batch.
-2. Read the diff against the Done-when, and on a UI change its "Frontend gate" section, then `merge-line.py clear <n> <full sha>`. Add `--review-again` when it holds behaviour no review saw. Only you clear, or the lane of a "full send" task.
+2. Check the PR is what was asked for, from its description, the lane's proof for each Done-when line, the list of changed files and, on a UI change, its "Frontend gate" section: no part missing or unasked, no migration or registry kind nobody expected, no decision that is the operator's. Open a file only when those don't add up; code review is CodeRabbit's. A bot's or an outside PR has no lane to vouch for it, so read it.
+   - Then `merge-line.py clear <n> <full sha>`. After review fixes, clear from the lane's report of the change.
+   - Add `--review-again` when it holds behaviour no review saw. Only you clear, or the lane of a "full send" task.
 3. The watcher takes it from ready to merged (`pr-watcher`). With one PR in flight and no watcher, load that skill yourself.
 4. Settle a lane once its worktree has nothing uncommitted or unpushed.
 
