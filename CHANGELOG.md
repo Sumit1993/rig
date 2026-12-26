@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.30.0](https://github.com/Sumit1993/rig/compare/rig-v0.29.0...rig-v0.30.0) (2026-12-26)
+
+
+### Features
+
+* a way to design a screen before it is built ([#268](https://github.com/Sumit1993/rig/issues/268)) ([35d82dc](https://github.com/Sumit1993/rig/commit/35d82dcd23f4df9da3830bee52248e67c6ca44a3))
+
+
+### Bug Fixes
+
+* a cancelled run no longer holds a pull request whose newer run passed ([dbfc551](https://github.com/Sumit1993/rig/commit/dbfc55177f1bade55d6c5c609ac258053cc9ee24))
+* the merge line reads less and asks again when GitHub stalls ([740f67f](https://github.com/Sumit1993/rig/commit/740f67f62250d59723006c5ecae1dfd3b1d00c71))
+* the merge line reads less and asks again when GitHub stalls ([5367c02](https://github.com/Sumit1993/rig/commit/5367c025833bcaee9ce5b99e8ce4660c8d4f6b14))
+
 ## [0.29.0](https://github.com/Sumit1993/rig/compare/rig-v0.28.0...rig-v0.29.0) (2026-12-24)
 
 
