@@ -44,7 +44,7 @@ Every ask is placed in the turn it arrives. Run `merge-line.py load`, count the 
 | fits while fewer than `build_lanes` run, or no limit is set | launch it |
 | anything else | put it on the board |
 
-However roughly it was asked, answer in one line the operator can correct: "You get X, and you know it works when Y", then started, joined which card, or what is ahead of it. That line becomes the card. A screen is shown as a picture before it is built.
+However roughly it was asked, answer in one line the operator can correct: "You get X, and you know it works when Y", then started, joined which card, or what is ahead of it. That line becomes the card. A new or reworked screen is shown as a playing page before it is built (`lane`, `references/screen-design.md`).
 
 A new ask goes to the end of its stage on the board, and only a blocker jumps; the operator's word on order wins.
 
