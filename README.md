@@ -18,7 +18,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
 | `scripts/drift.py` | Counts from session logs whether threads follow the rules; run at the weekly handoff |
 | `agents/planner` | The planner seat: specs and advice on Opus 5.6 at effort medium |
-The rig plugin ships only the gates that stop real harm: `no-thread-resolve`, `safe-stash` `ready-limit` and `model-reason` (a T3 launch or delegate names its model, and Opus carries an `Opus because:` line; quiet at level `best`).
+The rig plugin ships only the gates that stop real harm: `no-thread-resolve`, `safe-stash` `ready-limit` and `model-reason` (a T3 launch or delegate names its model, and Opus carries an `Opus because:` line; quiet at level `best`). `card-context` gates nothing: it adds the board cards a message names, with the decisions they link, once per session unless they change, and a thread's own card again after a compaction. It reads `plan` in `flow.json`, and keeps only card ids and hashes in `~/ai-context/state/rig/cards/`.
 
 `dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader) and actions, and each harness reaches them with what it already exposes. `dotfiles/host/t3.md` holds the few facts a host does not tell an agent itself.
 

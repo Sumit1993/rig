@@ -13,7 +13,7 @@ while [ $# -gt 0 ]; do [ "$1" = --jq ] && filter=$2; shift; done
 jq -r "$filter" "$PRS" | tr -d '\r'
 GH
 chmod +x "$bin"/*
-for r in r bad none; do git init -q "$T/$r" && git -C "$T/$r" remote add origin "https://github.com/o/$r.git"; done
+for r in r bad none c; do git init -q "$T/$r" && git -C "$T/$r" remote add origin "https://github.com/o/$r.git"; done
 echo '{"ready_prs": 2, "limited_types": ["feat"]}' > "$T/ctx/r/flow.json"
 echo 'not json' > "$T/ctx/bad/flow.json"
 pr() { echo "{\"number\":$1,\"title\":\"$2\",\"isDraft\":$3,\"headRefName\":\"b$1\",\"author\":{\"login\":\"x\",\"is_bot\":false}}"; }
@@ -55,6 +55,22 @@ launch "no model" 2 '{"message":"x"}'
 launch "Opus, no reason" 2 '{"message":"x","modelSelection":{"model":"claude-opus-5-6"}}'
 launch "Opus with a reason" 0 '{"message":"Opus because: new screen","modelSelection":{"model":"claude-opus-5-6"}}'
 echo best > "$T/ctx/models"; launch "quiet at best" 0 '{"message":"x"}'; rm "$T/ctx/models"
+
+win() { cygpath -m "$1" 2>/dev/null || echo "$1"; } # the hook's Python reads native paths
+mkdir -p "$T/plan/backlog" "$T/ctx/c"; echo 'task_prefix: "PL"' > "$T/plan/backlog/config.yml"; echo "{\"plan\":\"$(win "$T/plan")\"}" > "$T/ctx/c/flow.json"
+printf '#!/bin/bash\n[ ! -e "%s/down" ] || exit 1\ncase "$1 $3" in "task PL-1") echo "# PL-1 - $(cat "%s/title")"; echo "Decisions: decision-2";; "decision decision-2") echo blue;; *) exit 1;; esac\n' "$T" "$T" > "$bin/backlog"
+printf '@bash "%%~dp0backlog" %%*\r\n' > "$bin/backlog.cmd"; chmod +x "$bin/backlog"; echo one > "$T/title"
+says() { # name want event source prompt [repo]
+  local got=$(jq -nc --arg e "$3" --arg s "$4" --arg p "$5" --arg d "$(win "$T/${6:-c}")" '{hook_event_name:$e,source:$s,prompt:$p,cwd:$d,session_id:"session-1"}' | bash "$HOOKS/card-context.sh" | tr -d '\r' | grep -xE '# PL-1.*|# blue' | paste -sd' ' -)
+  if [ "$got" = "$2" ]; then echo "PASS: card-context: $1"; else echo "FAIL: card-context: $1 (got: $got)"; fails=$((fails + 1)); fi
+}
+says "a card and its decision" "# PL-1 - one # blue" UserPromptSubmit "" "You are a lane. Card pl-1, not PL-9"
+says "once" "" UserPromptSubmit "" "PL-1 again"
+echo two > "$T/title"; says "again when it changed" "# PL-1 - two # blue" UserPromptSubmit "" "PL-1"
+says "own card after a compaction" "# PL-1 - two # blue" SessionStart compact ""
+touch "$T/down"; says "board down" "" SessionStart compact ""; rm "$T/down"
+says "no board" "" UserPromptSubmit "" "PL-1" none
+grep -rqE 'one|two|blue' "$T/ctx/state" && { echo "FAIL: card-context keeps card text"; fails=$((fails + 1)); }
 
 # Every hook script is registered, exists, runs, and survives input it cannot read.
 wired=$(jq -r '.hooks[][].hooks[].command' "$HOOKS/hooks.json" | tr -d '\r"' | sed -E 's#.*/([^/ ]+\.sh).*#\1#' | sort -u)

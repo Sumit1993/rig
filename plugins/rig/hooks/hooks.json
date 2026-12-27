@@ -45,6 +45,33 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/card-context.sh\"",
+            "commandWindows": "& \"$env:ProgramFiles\\Git\\bin\\bash.exe\" \"${CLAUDE_PLUGIN_ROOT}/hooks/card-context.sh\"",
+            "timeout": 15,
+            "statusMessage": "card-context"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "resume|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/card-context.sh\"",
+            "commandWindows": "& \"$env:ProgramFiles\\Git\\bin\\bash.exe\" \"${CLAUDE_PLUGIN_ROOT}/hooks/card-context.sh\"",
+            "timeout": 15,
+            "statusMessage": "card-context"
+          }
+        ]
+      }
     ]
   }
 }
