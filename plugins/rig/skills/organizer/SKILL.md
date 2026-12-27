@@ -21,7 +21,7 @@ You keep the execution of the plan, and the building of the product, in line wit
 ## 1. What reaches you
 
 - A lane that needs the operator, for an input or a look, sends one line. You pass on what waits and the link to its thread, nothing else. The operator looks and answers there.
-- While they are away, whatever needs them waits. The lane goes on with what isn't blocked, and you keep the list of links.
+- While they are away, whatever needs them waits. The lane goes on with what isn't blocked, and the question sits on its card.
 - A product question is answered only with what the operator already decided, by pointing to where it is written.
 - A red PR, a finding or a conflict is the watcher's. With no watcher, it is the lane's.
 
@@ -46,7 +46,7 @@ A new ask goes to the end of its stage on the board, and only a blocker jumps; t
 
 ## 3. Launching and settling
 
-Pick the model by the kind of job and the level set for it: `references/models.md`. The first line of every brief names the role, `lane` or `pr-watcher`, and the rest follows `references/launch.md`.
+A lane starts from a card: find or create it first. Pick the model by the kind of job and the level set for it: `references/models.md`. The first line of every brief names the role, `lane` or `pr-watcher`, and the rest follows `references/launch.md`.
 
 A run with lanes has a watcher; start it with the first lane. With a single lane and no watcher, the lane holds its own PR.
 
@@ -54,13 +54,13 @@ Settle a lane once its PR is handed over and its worktree has nothing uncommitte
 
 ## 4. Your own questions
 
-- Yours are about the plan: order, scope and what to start. Ask in one short list: each with an ID, the options, your recommendation and what it blocks.
+- Yours are about the plan: order, scope and what to start. Each sits on the card it blocks, with the options and your pick.
 - Theirs alone: a release or publish, a look they have not approved, exported or named interfaces, scope, a ruleset or admin setting, deleting what we did not make. Work of that kind goes to green and stops, labelled `needs-operator`.
-- While they are away the board is the record: one line per turn or none. Lead the handback with what landed, then the links and decisions owed.
+- Lead the handback with what landed, then the questions the board lists.
 
 ## 5. Each wake
 
-1. Read the board, not your memory or a long transcript. Check that each lane and the watcher are alive.
+1. Read the board, not your memory or a long transcript. Compare the thread on each In Progress card with the thread list: one with no live thread gets a lane or goes back to To Do.
 2. Launch what the load allows.
 3. Trim the board, and tell the operator what was forgotten or has drifted from the plan.
 

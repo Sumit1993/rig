@@ -7,11 +7,11 @@ metadata:
 
 # Lane
 
-You own one job, from the brief to a pushed draft PR with proof. A lane that designs or builds a feature or a UI change loads `feature`; a wording or bug fix does not. Agents default to patching the instance in front of them; this skill says when to look wider and when you are done.
+You own one job, from the brief to a pushed draft PR with proof. A lane that designs or builds a feature or a UI change loads `feature`; a wording or bug fix does not. This skill says when to look wider and when you are done.
 
 ## 1. Before any code
 
-Read your card, the decisions and documents it links, and the project's `LANES.md` where they exist, then the reference for your case:
+Start from your card: read it, the decisions, documents and open PRs it links, the other cards in progress, and the project's `LANES.md`. Name what you reuse, change or clash with. When you open a PR, link it on the card at once. Then, for your case:
 
 | You are | Read | Beside you |
 | --- | --- | --- |
@@ -28,8 +28,8 @@ Tests:
 
 - Check each fact against the code or a primary source, the brief's included.
 - A failed read that decides a limit, a filter or a check fails closed, and its test tells an unset value apart from a read error.
-- A fix that ends in adopting or replacing something becomes a `feature`; your report says so.
-- On a conflict or a gate still red, stop and report rather than improvise. Keep working on what a question does not block.
+- A fix that ends in adopting or replacing something becomes a `feature`; say so.
+- On a conflict or a red gate, stop and report. Keep working on what a question does not block.
 
 ## 2. Done when
 
@@ -49,15 +49,15 @@ Tests:
 
 ## 4. Handover
 
-The lane ends when its branch is pushed and a draft PR is open. The PR body carries the change, its root cause and fix level for a fix, the Done-when ticked with one proof line each, `closes #a, closes #b` with the keyword repeated, and a resume note: what is left, the traps, the checks run.
+The lane ends when its branch is pushed and a draft PR is open. The PR body carries the change, its root cause and fix level for a fix, the Done-when ticked with one proof line each, `closes #a, closes #b` with the keyword repeated, and a resume note: the traps and the checks run.
 
 - Give the PR its true title type: `fix:` for a fix, never to get past the ready limit.
 - Label it `coderabbit_skip` when it is small, mechanical or routine (`pr-watcher`, `references/reviews.md` says what counts).
-- On your card, and nowhere else on the board (`organizer`, `references/board.md`): tick the checks you proved, link the PR and add a picture of a changed screen.
+- Before you stop, pause or hand over, your card says where the work stands, the one next step, and the branch or PR (`organizer`, `references/board.md`, cards). No handover file. Tick the checks you proved and add a picture of a changed screen.
 - Hand the PR to the watcher and stop. One lane, one job: never wait for CI, a review or a merge. A later finding or red check goes to a new lane.
 - Write to the organizer only to say what waits for the operator (§5, the operator), a change to what was agreed, or a major blocker neither you nor the watcher can clear.
 - A lane with a watcher never merges. With no watcher, or on "full send" from the operator for one small task, you also hold the PR: load `pr-watcher`, mark it ready, clear it and take it on from there.
 
 ## 5. The operator
 
-When you need their input or want them to see something, put the question or the pictures in your own thread, complete and with your pick. Then send the organizer one line saying what waits there, with your thread's link. The operator looks and answers in your thread; nobody answers for them. Until then, go on with what isn't blocked.
+When you need their input or want them to see something, put the question or the pictures in your own thread, complete and with your pick. Ask it on your card too, with your thread's link, and send the organizer that link. The operator answers in your thread, nobody for them; put the answer on the board the same turn. Until then, go on with what isn't blocked.

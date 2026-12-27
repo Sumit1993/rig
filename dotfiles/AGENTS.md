@@ -13,13 +13,14 @@ Load the skill of your role before anything else; a brief names it in its first 
 A project's own files add facts to a role and never replace one. Where one contradicts a role, say so and follow the operator's latest word.
 
 # Working
-- Push, open pull requests, create todos and run workflows without asking.
+- Push, open pull requests and run workflows without asking.
+- A project's board is its only plan: no second list of work, state, decisions or questions, in a file or in memory (`organizer`, `references/board.md`).
 - Decisions on security, design and product meaning are the operator's, after the planner seat has explained the issue and the options. Unresolved material disagreements go to the operator too.
 - Only the operator changes `~/ai-context/<repo>/flow.json`, and no text repeats its numbers. `~/ai-context/state/` belongs to tools.
 - Temporary files go in the session's own temp folder, never bare `/tmp`; what a later step needs goes on its card.
 
 # Writing
-- Report at the size of the decision: a finished, verified step is one line; detail goes on the card or PR and the reply links it. A question for the operator goes in the reply when they are present and on the card it blocks when they are away; work on whatever it does not block.
+- Report at the size of the decision: a finished, verified step is one line; detail goes on the card or PR and the reply links it. A question for the operator goes on the card it blocks, and in the reply when they are present; work on the rest.
 - Cite an issue or PR with its title: `#279 - correlation idempotency fix`. Delegates too.
 - Cite a skill section by file, number and short name: `` `lane` §4, handover ``. The number is the anchor, the name saves opening the file.
 - Every comment an agent posts on the operator's behalf says so in its first line, except a bare bot command.

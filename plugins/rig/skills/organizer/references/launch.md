@@ -1,10 +1,10 @@
 # The brief
 
-The brief is one page and restates no rule. It carries:
+Work on no card isn't planned: find or create the card first. The brief is one page and restates neither the card nor a rule. It carries:
 
-- the case (feature or fix), the card, the surface the lane may change and what other lanes hold;
+- the card, the case (feature or fix), the surface the lane may change and what other lanes hold;
 - a numbered Done-when copied from the operator's ask, one line per part, nothing reworded away;
-- the decisions already made, and the project's `LANES.md`;
+- the project's `LANES.md`;
 - the verify commands;
 - the watcher's thread, for the handover, and yours, for what waits for the operator.
 
