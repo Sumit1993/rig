@@ -408,7 +408,7 @@ class BoardBase(Base):
         self.assertEqual(plan, "plan-dir"); self.before.append(len(self.writes))
         if a[:3] == ("task", "list", "--json"):
             if "list" in self.failing: raise self.error
-            return json.dumps({"tasks": [c for c in self.cards if c["status"] != "Done"]})
+            return json.dumps({"tasks": [c for c in self.cards if (c["status"] == "Done") == ("--status" in a)]})
         self.assertEqual((a[:2], a[3]), (("task", "edit"), "-s")); self.assertIn(len(a), (5, 7))
         if len(a) == 7: self.assertEqual(a[5], "--append-notes")
         if a[2] in self.failing: raise self.error
@@ -444,6 +444,10 @@ class Cards(BoardBase):
         self.assertEqual(self.move(cards, gone={7: "MERGED", 8: "MERGED", 9: "CLOSED"}), 0)
         self.assertEqual(self.moves(), {"PL-1": "Done", "PL-2": "Done", "PL-3": "Done"})
         self.assertEqual(self.asked_states, [[7, 8, 9]])
+    def test_load_names_a_done_card_with_an_open_pr(self):
+        self.cards = [card("PL-1", "Done", 7), card("PL-2", "Done", 8), card("PL-3", "In Review", 7)]; self.gone = {8: "MERGED"}
+        self.assertIn("done, but a PR is still open: 1 (PL-1)", M.board_lines("o/r", [pr(7, isDraft=True)], PLAN))
+        self.failing = {"list"}; self.assertEqual(len(M.board_lines("o/r", [], PLAN)), 1)
     def test_tick_moves_cards_last_and_a_broken_board_stops_nothing(self):
         self.flow(**PLAN); self.add(pr(1), fresh(2)); self.cards = [card("PL-1", "To Do", 2)]
         self.assertEqual(self.said(M.tick, "o/r", False)[0], 0)

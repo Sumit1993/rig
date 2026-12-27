@@ -469,6 +469,11 @@ def pr_states(repo, numbers):
     return out
 
 
+def linked_prs(repo, c):
+    link = re.compile(rf"https://github\.com/{re.escape(repo)}/pull/(\d+)", re.I)
+    return {int(m[1]) for r in c.get("references") or [] if (m := link.match(r))}
+
+
 def cards(repo, prs, s):
     """Every card that isn't done, as (card, state). State is what its PRs say: "review", "draft", "done", why it needs a
     person, or None when it links no PR or one can't be read."""
@@ -476,8 +481,7 @@ def cards(repo, prs, s):
     if not isinstance(plan, str) or not plan.strip(): raise RuntimeError("plan in flow.json is not a folder")
     try: found = json.loads(board(plan, "task", "list", "--json", "--exclude-status", "Done"))["tasks"]
     except (ValueError, KeyError, TypeError) as e: raise RuntimeError(f"cannot read the board in {plan}: {e!r}")
-    link = re.compile(rf"https://github\.com/{re.escape(repo)}/pull/(\d+)", re.I)
-    linked = {c["id"]: {int(m[1]) for r in c.get("references") or [] if (m := link.match(r))} for c in found}
+    linked = {c["id"]: linked_prs(repo, c) for c in found}
     open_ = {p["number"]: p for p in prs}
     ask = sorted({n for ns in linked.values() if not ns & open_.keys() for n in ns})
     ended = pr_states(repo, ask) if ask else {}
@@ -514,12 +518,14 @@ def move_cards(repo, prs, s, dry):
 def board_lines(repo, prs, s):
     """The board at a glance. It warns and never refuses: what gets built is the operator's choice."""
     if "plan" not in s: return []
-    try: all_ = cards(repo, prs, s)
-    except (RuntimeError, subprocess.TimeoutExpired) as e: return [f"the board could not be read: {e}"]
+    try: all_, done = cards(repo, prs, s), json.loads(board(s["plan"], "task", "list", "--json", "--status", "Done"))["tasks"]
+    except (RuntimeError, subprocess.TimeoutExpired, ValueError, KeyError) as e: return [f"the board could not be read: {e}"]
+    open_ = {p["number"] for p in prs}
     names = lambda cs: f"{len(cs)}" + (" (" + ", ".join(c["id"] for c in cs) + ")" if cs else "")
     old = lambda c: now() - ts(c.get("updatedAt") or c["createdAt"]) > dt.timedelta(days=30)
     return [f"cards in progress: {names([c for c, _ in all_ if c['status'] == 'In Progress'])}",
             f"in progress, but every PR has ended: {names([c for c, x in all_ if c['status'] == 'In Progress' and x and x.startswith('its PR')])}",
+            f"done, but a PR is still open: {names([c for c in done if linked_prs(repo, c) & open_])}",
             f"questions for the operator: {sum(c.get('openQuestionCount') or 0 for c, _ in all_)}",
             f"untouched for 30 days, to archive: {names([c for c, _ in all_ if c['status'] not in ('In Progress', 'In Review') and old(c)])}"]
 
