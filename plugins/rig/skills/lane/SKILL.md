@@ -11,7 +11,7 @@ You own one job, from the brief to a pushed draft PR with proof. A lane that des
 
 ## 1. Before any code
 
-Start from your card: read it, the decisions, documents and open PRs it links, the other cards in progress, and the project's `LANES.md`. Name what you reuse, change or clash with. When you open a PR, link it on the card at once. Then, for your case:
+Start from your card, its linked documents and open PRs, the other cards in progress and the project's `LANES.md`. What the card hook adds is a summary: read each decision before you act on it. Name what you reuse, change or clash with. When you open a PR, link it on the card at once. Then, for your case:
 
 | You are | Read | Beside you |
 | --- | --- | --- |
@@ -53,11 +53,11 @@ The lane ends when its branch is pushed and a draft PR is open. The PR body carr
 
 - Give the PR its true title type: `fix:` for a fix, never to get past the ready limit.
 - Label it `coderabbit_skip` when it is small, mechanical or routine (`pr-watcher`, `references/reviews.md` says what counts).
-- Before you stop, pause or hand over, your card says where the work stands, the one next step, and the branch or PR (`organizer`, `references/board.md`, cards). No handover file. Tick the checks you proved and add a picture of a changed screen.
+- Before you stop, pause or hand over, bring your card up to date (`organizer`, `references/board.md`, cards). Tick the checks you proved and add a picture of a changed screen.
 - Hand the PR to the watcher and stop. One lane, one job: never wait for CI, a review or a merge. A later finding or red check goes to a new lane.
 - Write to the organizer only to say what waits for the operator (§5, the operator), a change to what was agreed, or a major blocker neither you nor the watcher can clear.
 - A lane with a watcher never merges. With no watcher, or on "full send" from the operator for one small task, you also hold the PR: load `pr-watcher`, mark it ready, clear it and take it on from there.
 
 ## 5. The operator
 
-When you need their input or want them to see something, put the question or the pictures in your own thread, complete and with your pick. Ask it on your card too, with your thread's link, and send the organizer that link. The operator answers in your thread, nobody for them; put the answer on the board the same turn. Until then, go on with what isn't blocked.
+When you need their input or want them to see something, put the question or the pictures in your own thread, complete and with your pick. Ask it on your card too, and send the organizer your thread's link. Nobody answers for the operator; go on with what isn't blocked.

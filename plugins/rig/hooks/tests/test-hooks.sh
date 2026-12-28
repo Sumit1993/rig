@@ -59,16 +59,16 @@ echo best > "$T/ctx/models"; launch "quiet at best" 0 '{"message":"x"}'; rm "$T/
 win() { cygpath -m "$1" 2>/dev/null || echo "$1"; } # the hook's Python reads native paths
 mkdir -p "$T/plan/backlog" "$T/ctx/c"; echo 'task_prefix: "PL"' > "$T/plan/backlog/config.yml"; echo "{\"plan\":\"$(win "$T/plan")\"}" > "$T/ctx/c/flow.json"
 printf '#!/bin/bash\n[ ! -e "%s/down" ] && cat "%s/card/$3" 2>/dev/null\n' "$T" "$T" > "$bin/backlog"; printf '@bash "%%~dp0backlog" %%*\r\n' > "$bin/backlog.cmd"; chmod +x "$bin/backlog"; mkdir "$T/card" "$T/plan/backlog/decisions"
-card() { printf '# %s - %s\nStatus: x\n%b\n\n## Description\n%s\n' "$1" "$2" "$3" "${4:-d}" > "$T/card/$1"; }; rule() { printf '%s - %s\nStatus: %b\n\n## Decision\n\n%s\n' "$1" "$2" "$3" "$2" > "$T/card/$1"; echo "$2" > "$T/plan/backlog/decisions/$1.md"; }
+card() { jq -nc --arg i "$1" --arg t "$2" --arg d "${4:-d}" --argjson x "$3" '{task:({id:$i,title:$t,status:"x",description:$d} + $x)}' > "$T/card/$1"; }
+rule() { jq -nc --arg i "$1" --arg t "$2" '{decision:{id:$i,title:"r",status:"accepted",content:("## Decision\nNever " + $t + ".")}}' > "$T/card/$1"; echo "$2" > "$T/plan/backlog/decisions/$1.md"; }
 says() { # name want event source prompt [repo]
-  local got=$(jq -nc --arg e "$3" --arg s "$4" --arg p "$5" --arg d "$(win "$T/${6:-c}")" '{hook_event_name:$e,source:$s,prompt:$p,cwd:$d,session_id:"session-1"}' | bash "$HOOKS/card-context.sh" | tr -d '\r' | grep -oE '^# PL-1.*|^- decision-[0-9]+ - [a-z]+|^(MISSING|NOT SHOWN)[^,:]*|loop back' | paste -sd' ' -)
-  if [ "$got" = "$2" ]; then echo "PASS: card-context: $1"; else echo "FAIL: card-context: $1 (got: $got)"; fails=$((fails + 1)); fi
+  local out=$(jq -nc --arg e "$3" --arg s "$4" --arg p "$5" --arg d "$(win "$T/${6:-c}")" '{hook_event_name:$e,source:$s,prompt:$p,cwd:$d,session_id:"session-1"}' | bash "$HOOKS/card-context.sh" | tr -d '\r')
+  local got=$(grep -oE '^# PL-1.*|(^Restriction, decision-.|reworded): [^A-Z]{0,6}Never [a-z]+|^(MISSING|BLOCKED|HELD)|mentions a hold|loop back' <<<"$out" | sed 's/.*Never /Never /' | paste -sd' ' -)
+  if [ "$got" = "$2" ] && [ ${#out} -le 5000 ]; then echo "PASS: card-context: $1"; else echo "FAIL: card-context: $1 (got: $got, ${#out} characters)"; fails=$((fails + 1)); fi
 }
-card PL-1 top 'Parent: PL-1.1\nDecisions: decision-1'; card PL-1.1 one 'Parent: PL-1\nDecisions: decision-2, decision-1'; rule decision-1 old 'superseded\nSuperseded by: decision-3'; rule decision-2 blue accepted; rule decision-3 new accepted
-says "own and parent rulings, replaced ones followed, a loop ends" "# PL-1.1 - one loop back - decision-3 - new - decision-2 - blue" UserPromptSubmit "" "You are a lane. Card pl-1.1, not PL-9"
-rule decision-2 green accepted; says "a changed ruling arrives unasked, once" "# PL-1.1 - one loop back - decision-3 - new - decision-2 - green" UserPromptSubmit "" "go on"
-card PL-1.1 two 'Decisions: decision-3' "$(printf 'n%.0s' {1..9000})"
-says "a long card is cut, its ruling is not" "# PL-1.1 - two - decision-3 - new" SessionStart compact ""
+card PL-1 top '{"parentTaskId":"PL-1.1","decisions":["decision-1"],"decisionNotices":[{"decisionId":"decision-1","status":"superseded","activeSuccessorId":"decision-3"}]}'; card PL-1.1 one '{"parentTaskId":"PL-1","decisions":["decision-2"],"labels":["paused"],"readiness":{"blockingDependencies":["PL-7"]}}'; rule decision-2 blue; rule decision-3 new
+says "a blocked, paused child with its own and parent rulings; a loop ends" "# PL-1.1 - one BLOCKED loop back HELD Never new Never blue" UserPromptSubmit "" "You are a lane. Card pl-1.1, not PL-9"; says "once" "" UserPromptSubmit "" "PL-1.1 again"
+rule decision-2 green; says "a reworded decision shows its new words, unasked" "# PL-1.1 - one Never green Never green" UserPromptSubmit "" "go on"; rm "$T/card/decision-2"; rule decision-4 x; says "a missing ruling is said" "# PL-1.1 - one MISSING" UserPromptSubmit "" "go on"; card PL-1.1 two '{"decisions":["decision-3"],"implementationNotes":"Parked. The work is not parked now."}' "$(printf 'n. %.0s' {1..4000})"; says "after a compaction: whole, within size, a lifted hold left out" "# PL-1.1 - two Never new" SessionStart compact ""; card PL-1.1 two '{"implementationNotes":"Parked until Friday."}'; says "a standing hold is quoted as text" "# PL-1.1 - two mentions a hold" SessionStart compact ""
 touch "$T/down"; says "board down" "" SessionStart compact ""; rm "$T/down"; says "no board" "" UserPromptSubmit "" "PL-1" none
 grep -rqE 'one|two|blue|green' "$T/ctx/state" && { echo "FAIL: card-context keeps card text"; fails=$((fails + 1)); }
 

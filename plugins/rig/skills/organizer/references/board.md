@@ -2,7 +2,7 @@
 
 A project whose `~/ai-context/<repo>/flow.json` names a board folder as `plan` keeps its work on that Backlog.md board: run `backlog` in that folder, `--help` first. Nothing posted online may depend on it.
 
-**The board is the only plan.** Nobody keeps a second list of work, state, decisions or questions, in a file or in memory; an overview is a `backlog` command, never written by hand. Long documents are fine when a card links them; work or a ruling found in one moves to a card or a decision.
+**The board is the only plan** (`AGENTS.md`). An overview is a `backlog` command, never written by hand; work or a ruling found in a long document moves to a card or a decision. For syntax, run `backlog agent-instructions task-creation` before adding a card and `records` before a question or decision; this page wins where they differ.
 
 | File | Holds |
 | --- | --- |
@@ -13,12 +13,12 @@ A project whose `~/ai-context/<repo>/flow.json` names a board folder as `plan` k
 
 ## Cards
 
-- A card says what the person gets, in a title in the operator's words and one to three sentences, how they will know it works, in up to three checks a person can make, and links the rest: research and specs are board documents, pictures sit in `backlog/assets/<card>/`, code is the PR.
-- Look for a card that covers the work before adding one. Only the operator's asks and real blockers become cards; a small finding is fixed in the PR it belongs to, or named once in the report.
+- A card says what the person gets, in a title in the operator's words and one to three sentences, how they will know it works, in up to three checks a person can make, and links the rest: board documents, pictures in `backlog/assets/<card>/`, the PR.
+- Look for a card that covers the work before adding one. Only the operator's asks and real blockers become cards; a small finding goes in its PR or the report.
 - You own the board's order. A lane writes only on its own card, and the rulings it hears.
-- The lane is the assignee; its thread's link and its branch or PR are references. `Plan` is filled when work starts. The notes say where the work stands and the one next step: replace them (`--notes`), no diary.
-- A question for the operator goes on the card it blocks (`task ask`), with your pick; `task list --needs-feedback` lists them.
-- `merge-line.py tick` moves a card with its PR. Merged with checks still open, it comes back to In Progress: list it for the operator or launch a lane to finish it.
+- The lane is the assignee; its thread's link and its branch or PR are references. Before anyone stops, its notes say where the work stands and the one next step (`--notes` replaces; no diary, no handover file).
+- Ask on the blocked card (`task ask`), with your pick; `task list --needs-feedback` lists the open ones.
+- `merge-line.py tick` moves a card with its PR. One merged with checks open returns to In Progress: list it for the operator or launch a lane.
 - Only what the operator said is a decision: in their words, dated, written the same turn, linked on the cards it governs. A new ruling supersedes the old one. A choice inside one card is the answer to its question (`task answer`).
 - `merge-line.py load` names cards nobody touched for 30 days: archive them, and tell the operator in one line. At a release, archive the Done ones. Archived cards can be searched and brought back.
 
