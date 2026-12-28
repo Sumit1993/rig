@@ -11,7 +11,7 @@ sys.path.insert(0, str(HERE))  # python3 -I leaves the script's own folder out
 import card_context as cards
 
 TABLE = HERE.parent.parent / "skills" / "organizer" / "references" / "models.md"
-FAMILY = r"opus|sonnet|haiku|fable|luna|sol|terra|astra|gemini"
+FAMILY = r"opus|sonnet|haiku|fable|luna|sol|terra|astra|helium|gemini"
 CODE, CHEAP, TOP = ("build", "fix", "design", "hard-bug"), ("lookup", "watch", "coordinate"), ("opus", "fable", "astra")
 EFFORT = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
 ENDED = r"(completed|failed|cancelled|interrupted|rolled_back)\b"  # the host's words for a run that is over
@@ -52,10 +52,10 @@ def table(level):
 
 
 def effort(options):
-    """Claude names it `effort`, Codex `reasoningEffort`; options come as an object or as a list of {id, value}."""
+    """Providers send an options object or a list of {id, value}."""
     if isinstance(options, list): options = {o.get("id"): o.get("value") for o in options if isinstance(o, dict)}
     for k, v in (options or {}).items():
-        if str(k).lower().replace("_", "") in ("effort", "reasoningeffort", "reasoning"):
+        if str(k).lower().replace("_", "") in ("effort", "reasoningeffort", "reasoning", "thoughtlevel"):
             return str(v.get("effort") if isinstance(v, dict) else v).lower()
     return ""
 
@@ -66,6 +66,7 @@ def model_faults(brief, pick, level):
     if not model: return ["No model is named, so the thread would inherit yours. Name model and effort (organizer, references/models.md)."]
     m = re.search(rf"(?<![a-z])({FAMILY})(?![a-z])", model, re.I)
     family = m[1].lower() if m else model.lower()
+    if family == "gemini" and model.lower().startswith("gemini-helium"): family = "helium"
     if family in said(brief, "Operator chose").lower(): return []
     rows, task = table(level), said(brief, "Task").split(" ")[0].strip("`.,;").lower() or ROLE_TASK.get(role(brief), "")
     if task not in rows: return [f"Add a line `Task: <kind>`, one of {', '.join(rows)} (organizer, references/models.md)."]

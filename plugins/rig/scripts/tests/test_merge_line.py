@@ -3,7 +3,6 @@
 import atexit, base64, contextlib, datetime as dt, importlib.util, io, json, os, re, shutil, sys, tempfile, time, unittest
 from pathlib import Path
 from unittest import mock
-
 ROOT = Path(tempfile.mkdtemp()); atexit.register(shutil.rmtree, ROOT, True)
 os.environ["AI_CONTEXT_ROOT"] = str(ROOT)
 spec = importlib.util.spec_from_file_location("ml", os.environ.get("MERGE_LINE") or Path(__file__).resolve().parent.parent / "merge-line.py")
@@ -43,10 +42,8 @@ def moved(n=1, **kw):
     """Cleared at A, now at another head."""
     head = f"{n:x}" * 40
     return pr(n, head, commits=nodes(commit(A, status(desc(n))), commit(head)), **kw)
-
 def changed(name, status="modified", patch="@@\n-a\n+b", old=None, n=2):
     return {"filename": name, "previous_filename": old, "status": status, "additions": n, "deletions": 0, "changes": n, "patch": patch}
-
 class Base(unittest.TestCase):
     def setUp(self):
         for p in ROOT.iterdir(): shutil.rmtree(p) if p.is_dir() else p.unlink()
@@ -100,7 +97,6 @@ class Base(unittest.TestCase):
         """The PRs one pass merges. `now` is what GitHub says by the time it merges, when the list is stale."""
         self.writes.clear(); self.prs = {}; self.add(*(now or prs)); self.broken = set(broken)
         self.errors = M.merge_one("o/r", list(prs), s, "me", False); return self.merged()
-
 class Fingerprint(Base):
     def test_a_position_is_nothing_and_content_everything(self):
         picture = "diff --git a/i b/i\nindex 111..222 100644\nBinary files a/i and b/i differ\n"
@@ -108,7 +104,6 @@ class Fingerprint(Base):
                                (False, "+new", "+  new"), (False, "+new", "+new "), (False, "b/f", "b/g"), (False, "def one", "def two")):
             self.assertEqual(M.fingerprint(DIFF) == M.fingerprint(DIFF.replace(old, new)), same, new)
         for head in ("", DIFF): self.assertNotEqual(M.fingerprint(head + picture), M.fingerprint(head + picture.replace("222", "333")))
-
 class Clear(Base):
     def test_b_writes_the_clearance_and_never_merges(self):
         for again in (False, True):
@@ -126,7 +121,6 @@ class Clear(Base):
         M.clear("o/r", 1, head, False)
         self.assertEqual(self.posted(head)[0]["description"], "#1 content unhashed"); self.assertEqual(self.holds(p), [])
         p["headRefOid"] = B; p["commits"]["nodes"].append(commit(B)); self.assertTrue(self.holds(p))
-
 class Clearance(Base):
     def test_c_only_by_who_and_for_this_pr(self):
         for n, who, st, want in ((1, "me", status(desc(1)), (A, M.fingerprint(DIFF), False)), (1, "me", status(desc(1, again=True)), (A, M.fingerprint(DIFF), True)),
@@ -139,7 +133,6 @@ class Clearance(Base):
         gone = pr(1, B, commits=nodes(commit(B)), timelineItems=nodes({"beforeCommit": commit(A, status(desc(1)))["commit"]}))
         self.assertEqual(M.clearance(gone, "me")["sha"], A); self.assertEqual(self.holds(gone), [])
         self.diffs[A] = CHANGED; self.assertTrue(self.holds(pr(1, A, baseRefName="other")))
-
 class Holds(Base):
     def held(self, count, *cases, s=S):
         """`cases` say how each PR differs from one that may merge, `count` how many reasons hold it."""
@@ -180,7 +173,6 @@ class Holds(Base):
                                (True, None, said + old + "."), (True, None, "No actionable comments")):
             got = self.holds(pr(1, later, commits=line, reviews=nodes(*[review(-10, of=of)] * bool(of)), comments=nodes(*[note(text, -10)] * bool(text))))
             self.assertEqual(bool(got), held, (of, text))
-
 class Moved(Base):  # cleared at A, now at 1111
     def case(self, was, now):
         p = moved(); self.diffs = {A: was, p["headRefOid"]: now}; self.broken = set(); return p
@@ -193,7 +185,6 @@ class Moved(Base):  # cleared at A, now at 1111
         p = self.case(DIFF, DIFF); self.broken = {A}; self.add(p)
         self.assertIn("could not be read", " ".join(self.holds(p)))
         M.flag_changed("o/r", [p], S, "me", False); self.assertEqual(self.writes, [])
-
 class Merge(Base):
     def test_e_merges_one_p0_first_then_lowest(self):
         self.assertEqual(self.one(pr(3), pr(1), pr(2)), [1]); self.assertEqual(self.one(pr(1), pr(3, labels=labels("p0")), pr(2)), [3])
@@ -239,7 +230,6 @@ class Merge(Base):
     def test_e_unreadable_base_merges_nothing_but_still_asks(self):
         self.add(pr(1), fresh(2)); self.broken.add("rules")
         self.assertEqual(M.tick("o/r", False), 1); self.assertEqual((self.merged(), self.asked()), ([], [2]))
-
 class Flag(Base):
     def flag(self, dry=False, s=S): return M.flag_changed("o/r", list(self.prs.values()), s, "me", dry)
     def test_f_flags_changed_content_once(self):
@@ -254,11 +244,9 @@ class Flag(Base):
                      pr(5, author={"__typename": "Bot", "login": "b"}, **armed), fresh(6))
             self.flag(dry, s); self.assertEqual((sorted(int(a[2]) for a in self.writes if "--disable-auto" in a), len(self.posted("3" * 40))), (off, 0 if dry else 1), s)
         self.assertEqual(self.writes, [])  # the last was a dry run
-
 def new_file(path):
     return f"diff --git a/{path} b/{path}\nnew file mode 100644\nindex 0000000..abc1234\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1 @@\n+x\n"
 ORDER = {**S, "ordered_paths": ["db/migrations", "seeds"]}
-
 class Order(Base):
     def setUp(self):
         super().setUp(); self.folders = {"db/migrations": ["0004_d", "meta", "0002_b"], "seeds": []}
@@ -281,7 +269,6 @@ class Order(Base):
     def test_merge_stops_when_the_base_moved_and_the_next_goes(self):
         prs = [self.adds("db/migrations/0005_x.sql"), pr(2)]; self.assertEqual(self.one(*prs, s=ORDER), [1])
         self.folders["db/migrations"].append("0006_f"); self.assertEqual(self.one(*prs, s=ORDER), [2])
-
 class Reviews(Base):
     def next(self, s, m, *prs, **kw): return M.next_review("o/r", list(prs), s, M.ts(z(m)), **kw)[0]
     def test_g_discovers_only_reviewable(self):
@@ -308,7 +295,6 @@ class Reviews(Base):
         s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p, fresh(2)), 1)
         p["comments"]["nodes"] += [note(ASK, 0, "me"), note("Review rate limited. Try again in 12 minutes and 5 seconds.", 11)]
         self.assertEqual([self.next(s, m, p, fresh(2)) for m in (11, 23, 25)], [None, None, 1])
-
 class Tick(Base):
     def test_a_stalled_read_is_tried_again(self):
         self.add(pr(1)); self.stalls = 2; self.assertEqual(M.tick("o/r", False), 0); self.assertEqual(self.merged(), [1])
@@ -360,6 +346,20 @@ class Cards(Base):
     def move(self, cards, prs=(), gone=None):
         self.cards, self.gone = cards, gone or {}; self.edits.clear(); self.asked_states.clear()
         self.assertEqual(M.move_cards("o/r", list(prs), PLAN, False), 0); return dict(self.edits)
+    def test_report_keeps_candidates_out_of_delivery(self):
+        a = dict(card("A"), references=["branch:work@bbbbbbbb", "t3-thread://v2/host/thread:x"], dependencies=["B"])
+        b = dict(card("B", "Done", 7), references=["https://github.com/o/r/pull/7", "branch:local@aaaaaaaa"])
+        rows = [a, b, dict(card("C", "To Do", 7), parentTaskId="D"), dict(card("D"), labels=["paused"]), dict(card("E", "To Do"), dependencies=["B","D"])]
+        prs = [dict(pr(7), headRepository={"nameWithOwner":"o/r"}, headRefName="work", headRefOid=A), dict(pr(8), headRepository={"nameWithOwner":"fork/r"}, headRefName="work", headRefOid=A)]
+        r = M.reconcile("o/r", rows, prs, {"work":A,"local":A}, {"work":A}, [{"threadId":"thread:x","status":"completed"}])
+        self.assertEqual(r["cards"]["A"]["candidates"], [7])
+        self.assertEqual(r["cards"]["A"]["references"], [])
+        self.assertIn("stale pin: work", r["cards"]["A"]["issues"])
+        self.assertIn("completed lane without handoff evidence", r["cards"]["A"]["issues"])
+        self.assertEqual(r["staged"], {"B":["local"]})
+        self.assertEqual(r["shared"], {"7":["B","C"]})
+        self.assertEqual((r["cards"]["C"]["holds"], r["prepared"]), (["D"], {"E":["B"]}))
+        self.assertEqual((self.edits, self.writes, a["status"]), ([], [], "In Progress"))
     def test_open_pr(self):
         for why, status, refs, prs, gone, want in (
                 ("out of draft", "To Do", (7,), [pr(7)], {}, "In Review"),

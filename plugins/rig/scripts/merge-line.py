@@ -6,6 +6,7 @@
   merge-line.py why <pr>                                 what still holds it, or "ready"
   merge-line.py load                                     how full the line is, and whether to land before starting more
   merge-line.py add <pr> [--first] | drop <pr> | list    the review queue
+  merge-line.py report [--json] [--lanes FILE] [--installed SHA]           inspect board, delivery evidence and dependencies without writes
   merge-line.py tick [--dry-run]                         merge one PR that is ready, ask for the next review, move the board's cards
 
 All take --repo owner/name (default: the checkout's origin). `tick` is for a scheduler, every 2 minutes; no model runs.
@@ -16,7 +17,7 @@ diff alone, so the clearance holds; any other change needs a new one. GitHub's a
 import argparse, datetime as dt, hashlib, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import handoff
@@ -543,6 +544,186 @@ def board_lines(repo, prs, s):
             f"untouched for 30 days, to review: {names([c for c, _ in all_ if c['status'] not in ('In Progress', 'In Review') and old(c)])}"]
 
 
+
+def reconcile(repo, tasks, prs, local, remote, lanes):
+    """Observations only. A matching branch or a cited PR never establishes ownership."""
+    index = {c["id"]: c for c in tasks}
+    threads = {t["threadId"]: t for t in lanes}
+    refs, rows, by_branch, pulls, waiting = {}, {}, {}, {}, {}
+    for p in prs:
+        n, branch = p["number"], p["headRefName"]
+        source = (p.get("headRepository") or {}).get("nameWithOwner")
+        if source and source.lower() == repo.lower(): by_branch.setdefault(branch, []).append(n)
+        commits = nodes(p.get("commits"))
+        commit = commits[-1]["commit"] if commits else {}
+        ci = (commit.get("statusCheckRollup") or {}).get("state") if commit.get("oid") == p["headRefOid"] else None
+        pulls[n] = dict(title=p["title"], state="DRAFT" if p["state"] == "OPEN" and p["isDraft"] else p["state"],
+                        merged=(p.get("mergeCommit") or {}).get("oid"), source=source, branch=branch, head=p["headRefOid"], base=p["baseRefName"], ci=ci)
+    for ident, c in index.items():
+        issues, holds, deps, seen = [], [], set(), set()
+        at = ident
+        while at:
+            if at in seen or at not in index:
+                holds.append(at)
+                issues.append("parent cycle or missing card: " + at)
+                break
+            seen.add(at)
+            parent = index[at]
+            if (set(parent.get("labels") or []) & {"paused", "on-hold", "blocked", "needs-operator"}
+                    or parent.get("openQuestionCount") or parent.get("archived")):
+                holds.append(at)
+            deps.update(parent.get("dependencies") or [])
+            at = parent.get("parentTaskId")
+        blocked = sorted(d for d in deps if index.get(d, {}).get("status") != "Done")
+        if c["status"] != "Done":
+            for d in blocked: waiting.setdefault(d, []).append(ident)
+        links = c.get("references") or []
+        cited = {int(m[1]) for link in links if (m := re.fullmatch(
+            rf"https://github\.com/{re.escape(repo)}/pull/(\d+)/?", link, re.I))}
+        for n in cited: refs.setdefault(n, []).append(ident)
+        foreign = [link for link in links if re.match(r"https://github\.com/[^/]+/[^/]+/pull/\d+", link, re.I)
+                   and not link.lower().startswith(f"https://github.com/{repo.lower()}/")]
+        matched, pins = [], {}
+        for link in links:
+            if m := re.fullmatch(r"branch:(.+)@([0-9a-f]{7,64})", link): pins[m[1]] = m[2]
+            key = unquote(link.split("/", 4)[-1]) if link.startswith("t3-thread://v2/") else link
+            if key in threads:
+                t = threads[key]
+                matched.append(t["status"])
+                if t.get("branch"): pins.setdefault(t["branch"], None)
+        if foreign and pins:
+            pins.clear()
+            if cited: issues.append("multiple repositories: verify branch origin")
+        candidates, branches = set(), {}
+        for branch, pin in pins.items():
+            tip, published = (local or {}).get(branch), (remote or {}).get(branch)
+            branches[branch] = dict(pin=pin, local=tip, remote=published)
+            candidates.update(by_branch.get(branch, []))
+            if local is not None and not tip: issues.append("no local branch: " + branch)
+            if pin and tip and not tip.startswith(pin): issues.append("stale pin: " + branch)
+            if remote is not None and tip and not published and not (pin and tip.startswith(pin) and c["status"] == "Done"): issues.append("no remote branch: " + branch)
+            if tip and published and tip != published: issues.append("local and remote differ: " + branch)
+        states = {pulls.get(n, {}).get("state") for n in cited}
+        if None in states: issues.append("unverified PR reference")
+        if c["status"] == "Done" and states & {"OPEN", "DRAFT"}: issues.append("open PR referenced by Done card")
+        left = (c.get("acceptanceCriteriaCount") or 0) - (c.get("acceptanceCriteriaCompleted") or 0)
+        if "MERGED" in states and left: issues.append("merged reference with open criteria")
+        if matched and set(matched) == {"completed"} and not foreign and not cited and not any(
+                b["pin"] and (b["local"] or "").startswith(b["pin"]) for b in branches.values()):
+            issues.append("completed lane without handoff evidence")
+        if c["status"] in ("In Progress", "In Review") and not foreign and not cited and not pins:
+            issues.append("no structured branch or PR evidence")
+        if set(matched) & {"failed", "interrupted", "cancelled"} and c["status"] == "In Progress":
+            issues.append("check interrupted lane")
+        if c["status"] == "Done" and left: issues.append("unfinished criteria")
+        if c.get("isBlocked") and not blocked and not holds: holds.append(ident)
+        rows[ident] = dict(title=c["title"], status=c["status"], owners=c.get("assignees") or [],
+                           milestone=c.get("milestone"), questions=c.get("openQuestionCount", 0),
+                           references=sorted(cited), external=foreign, candidates=sorted(candidates - cited), branches=branches,
+                           lanes=matched, holds=holds, waiting=blocked, issues=issues)
+    staged = {k: [b for b, tip in v["branches"].items() if tip["local"] and tip["pin"]
+                  and tip["local"].startswith(tip["pin"]) and not tip["remote"]]
+              for k, v in rows.items() if remote is not None and v["status"] == "Done"}
+    staged = {k: b for k, b in staged.items() if b}
+    prep = {k: sorted(set(index[k].get("dependencies") or []) & staged.keys())
+            for k, v in rows.items() if v["waiting"] and not v["holds"] and v["status"] == "To Do"}
+    return dict(cards=rows, pulls=pulls, staged=staged, prepared={k: ids for k, ids in prep.items() if ids},
+                failed=[n for n, p in pulls.items() if p["state"] in ("OPEN", "DRAFT") and p["ci"] in ("FAILURE", "ERROR")],
+                shared={str(n): ids for n, ids in refs.items() if len(ids) > 1},
+                uncited=sorted(n for n in pulls.keys() - refs.keys() if pulls[n]["state"] in ("DRAFT", "OPEN")),
+                dependencies=waiting, ready=[k for k, v in rows.items() if v["status"] == "To Do"
+                    and not v["holds"] and not v["waiting"] and index[k].get("isReady", True)],
+                exceptions={k: v["issues"] for k, v in rows.items() if v["issues"]})
+
+
+def report_pulls(repo, tasks):
+    fields = ("number title state isDraft headRefName headRefOid baseRefName headRepository{nameWithOwner} mergeCommit{oid} "
+              "commits(last:1){nodes{commit{oid statusCheckRollup{state}}}}")
+    pulls, after = {}, "null"
+    while True:
+        page = query(repo, "pullRequests(states:OPEN,first:50,after:%s){pageInfo{hasNextPage endCursor} nodes{%s}}" % (after, fields))["pullRequests"]
+        pulls.update((p["number"], p) for p in nodes(page))
+        if not page["pageInfo"]["hasNextPage"]: break
+        after = json.dumps(page["pageInfo"]["endCursor"])
+    missing = sorted({n for c in tasks for n in linked_prs(repo, c)} - pulls.keys())
+    for i in range(0, len(missing), 25):
+        batch = " ".join("p%d:pullRequest(number:%d){%s}" % (n, n, fields) for n in missing[i:i+25])
+        for p in query(repo, batch).values():
+            if p: pulls[p["number"]] = p
+    return list(pulls.values())
+
+
+def branch_tips(remote):
+    cmd = ["ls-remote", "--heads", "origin"] if remote else ["for-each-ref", "--format=%(objectname)%09%(refname)", "refs/heads"]
+    out = subprocess.run(["git", *cmd], capture_output=True, text=True, encoding="utf-8", check=True,
+                         timeout=30, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    return {ref.removeprefix("refs/heads/"): oid for oid, ref in (line.split("\t") for line in out.stdout.splitlines())}
+
+
+def installed_evidence(installed, remote, pulls):
+    def git(*args):
+        return subprocess.run(["git", *args], capture_output=True, text=True, timeout=30, check=True).stdout.strip()
+    if not re.fullmatch("[0-9a-fA-F]{7,64}", installed): raise Refused("expected an installed commit SHA")
+    if git("rev-parse", "--is-shallow-repository") != "false": raise Refused("incomplete git history")
+    head = git("symbolic-ref", "--short", "refs/remotes/origin/HEAD").removeprefix("origin/")
+    base = remote[head]
+    app = git("rev-parse", "--verify", installed + "^{commit}")
+    for name, oid in (("installed", app), ("default", base)):
+        history = set(git("rev-list", oid).splitlines())
+        for p in pulls.values(): p[name] = p["head"] in history or p["merged"] in history
+    return dict(installed=app, defaultBranch=head, defaultHead=base, behind=int(git("rev-list", "--count", app+".."+base)))
+
+
+def report(repo, lanes, as_json, installed):
+    errors = {}
+    def read(name, fn, fallback):
+        try: return fn()
+        except (RuntimeError, Refused, OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as e:
+            errors[name] = str(e)[:300]
+            return fallback
+    def tasks():
+        plan = settings(repo).get("plan")
+        if not plan: raise Refused("no board configured")
+        return json.loads(board(plan, "task", "list", "--json"))["tasks"]
+    cards_now = read("board", tasks, [])
+    local = remote = None
+    if read("origin", origin, "").lower() == repo.lower():
+        local = read("local", lambda: branch_tips(False), None)
+        remote = read("remote", lambda: branch_tips(True), None)
+    else: errors.setdefault("origin", "run from the project's checkout to compare branches")
+    pulls = read("github", lambda: report_pulls(repo, cards_now), [])
+    data = reconcile(repo, cards_now, pulls, local, remote, lanes)
+    data.update(repo=repo, observed=now().isoformat(), errors=errors)
+    if installed and remote is not None:
+        data["build"] = read("installed", lambda: installed_evidence(installed, remote, data["pulls"]), None)
+    if "board" in errors or "github" in errors: data["uncited"] = None
+    if as_json: print(json.dumps(data))
+    else:
+        for name, error in errors.items(): print(f"Unavailable {name}: {error}")
+        print(f"{repo}: {len(cards_now)} cards, {len(pulls)} open or referenced PRs")
+        if data.get("build"):
+            build = data["build"]
+            print(f"Installed {build['installed'][:10]} lacks {build['behind']} commits from {build['defaultBranch']} {build['defaultHead'][:10]}")
+        for m in sorted({c["milestone"] for c in data["cards"].values() if c["milestone"]}):
+            states = [c["status"] for c in data["cards"].values() if c["milestone"] == m]
+            print(f"{m}: {states.count('Done')}/{len(states)} done")
+        for n, p in data["pulls"].items():
+            if p["state"] in ("OPEN", "DRAFT") or (p.get("installed") and not p.get("default")):
+                ids = [k for k, v in data["cards"].items() if n in v["references"]]
+                evidence = f" | installed {p['installed']}, default {p['default']}" if data.get("build") else ""
+                print(f"#{n} {p['title']} | {p['state']} {p['head'][:10]} CI {p['ci'] or '?'} | references {', '.join(ids) or '-'}{evidence}")
+        for k, v in data["cards"].items():
+            parts = v["issues"][:]
+            if k in data["staged"]: parts.append("pinned local work: " + ", ".join(data["staged"][k]))
+            if v["candidates"]: parts.append(f"possible PRs {v['candidates']}")
+            if v["questions"]: parts.append(f"questions {v['questions']}")
+            if k in data["prepared"]: parts.append("staged inputs " + ", ".join(data["prepared"][k]) + ", waiting for " + ", ".join(v["waiting"]))
+            if k in data["ready"]: parts.append("dependencies clear")
+            if v["holds"] and v["status"] != "Done": parts.append("held by " + ", ".join(v["holds"]))
+            if parts: print(f"{k} {v['title']} | {', '.join(v['owners']) or '-'} | " + "; ".join(parts))
+        for k, ids in data["dependencies"].items(): print(f"{k} blocks {', '.join(ids)}")
+    return int(bool(errors))
+
 def tick(repo, dry):
     prs, who, s = every(repo), me(), settings(repo)
     bad = flag_changed(repo, prs, s, who, dry) + merge_one(repo, prs, s, who, dry)
@@ -565,14 +746,24 @@ def origin():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["clear", "check", "why", "load", "add", "drop", "list", "tick"])
+    p.add_argument("cmd", choices=["clear", "check", "why", "load", "add", "drop", "list", "tick", "report"])
     p.add_argument("pr", nargs="?", type=int); p.add_argument("sha", nargs="?")
     p.add_argument("--repo"); p.add_argument("--first", action="store_true"); p.add_argument("--dry-run", action="store_true"); p.add_argument("--review-again", action="store_true")
     p.add_argument("--session", help="the session that built the screens; stays on this machine"); p.add_argument("--operator-chose", metavar="WORDS", help="clear although the handoff check refuses")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--lanes", type=Path, help="optional JSON array of threadId, status and branch observations")
+    p.add_argument("--installed", help="compare PR commit ancestry with this installed commit and origin HEAD")
     a = p.parse_args()
+    if a.cmd != "report" and (a.json or a.lanes or a.installed): p.error("--json, --installed and --lanes require report")
     if a.cmd in ("clear", "check", "why", "add", "drop") and not a.pr: p.error("a PR number is needed")
     if a.cmd == "clear" and not re.fullmatch(r"[0-9a-f]{40}", a.sha or ""): p.error("the full 40-character SHA you read is needed")
     repo = a.repo or origin()
+    if a.cmd == "report":
+        try: lanes = json.loads(a.lanes.read_text("utf-8-sig")) if a.lanes else []
+        except (OSError, ValueError) as e: p.error(str(e))
+        if not isinstance(lanes, list) or not all(isinstance(t, dict) and all(isinstance(t.get(k), str) for k in ("threadId", "status")) and isinstance(t.get("branch") or "", str) for t in lanes):
+            p.error("expected an array of threadId, status and optional branch")
+        return report(repo, lanes, a.json, a.installed)
     if a.cmd == "clear": return clear(repo, a.pr, a.sha, a.review_again, a.session, a.operator_chose)
     if a.cmd == "check":
         bad = check(repo, one(repo, a.pr), a.session); print(f"#{a.pr}: {bad or 'no'} faults"); return 1 if bad else 0
