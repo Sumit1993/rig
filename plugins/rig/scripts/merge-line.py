@@ -208,13 +208,39 @@ def red(pr, ignore=None):
     return [n for n in names if n not in (CONTEXT, "CodeRabbit") and not (ignore and re.match(ignore, n))]
 
 
+def snapshot(repo, pr):
+    """(head, base branch, file count, base tip) as GitHub has them now."""
+    got = json.loads(gh("api", f"repos/{repo}/pulls/{pr['number']}"))
+    tip = gh("api", f"repos/{repo}/git/ref/heads/{quote(got['base']['ref'])}", "--jq", ".object.sha").strip()
+    return got["head"]["sha"], got["base"]["ref"], got["changed_files"], tip
+
+
+def listed_additions(repo, pr):
+    """New paths of a PR too large to diff, and the snapshot the list was read at. Raises unless the list is whole."""
+    count, expected = pr["changedFiles"], (pr["headRefOid"], pr["baseRefName"], pr["changedFiles"])
+    if count > 3000: raise ValueError("GitHub lists 3000 files at most")
+    at = snapshot(repo, pr)
+    if at[:3] != expected: raise ValueError("the PR moved")
+    rows = gh("api", "--paginate", f"repos/{repo}/pulls/{pr['number']}/files?per_page=100", "--jq", ".[] | {filename, status}", timeout=300)
+    files = [json.loads(line) for line in rows.split("\n") if line.strip()]
+    if len(files) != count or len({f["filename"] for f in files}) != count: raise ValueError("the list is short or repeats a file")
+    if unknown := {f["status"] for f in files} - {"added", "removed", "modified", "renamed", "copied", "changed", "unchanged"}:
+        raise ValueError(f"unknown status {sorted(map(str, unknown))}")
+    return [f["filename"] for f in files if f["status"] in ("added", "renamed", "copied")], at
+
+
 def order_hold(repo, pr, s):
     """`ordered_paths` in flow.json: folders whose numbered entries run in order, such as migrations. A new one must sort
     after the newest on the base as it is now; the PR's own checks ran against an older base."""
     if not s.get("ordered_paths"): return ""
-    diff = diff_of(repo, pr)
-    if diff is None: return "its diff could not be read, so the order of its migrations is unknown"
-    added = re.findall(r"^diff --git a/.* b/(.*)\nnew file mode", diff, re.M) + re.findall(r"^rename to (.*)$", diff, re.M)
+    large, unread = pr["changedFiles"] >= 300, (RuntimeError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError)
+    if large:
+        try: added, at = listed_additions(repo, pr)
+        except unread as e: return f"its file list could not be trusted ({e}), so the order of its migrations is unknown"
+    else:
+        diff = diff_of(repo, pr)
+        if diff is None: return "its diff could not be read, so the order of its migrations is unknown"
+        added = re.findall(r"^diff --git a/.* b/(.*)\nnew file mode", diff, re.M) + re.findall(r"^(?:rename|copy) to (.*)$", diff, re.M)
     number = lambda n: int(re.match(r"\d+", n)[0])
     for folder in s["ordered_paths"]:
         folder = folder.strip("/") + "/"
@@ -229,6 +255,10 @@ def order_hold(repo, pr, s):
         late = sorted((n for n in new if last and number(n) <= number(last)), key=number)
         if late: return f"{late[0]} sorts before {last} on {pr['baseRefName']}: rename it after taking the base in"
         if new and SKIP in labels(pr) and not reviews(pr): return f"a migration is always reviewed: remove {SKIP}"
+    if large:  # read again after the folders, so a push or a base commit during the check holds the PR
+        try: settled = snapshot(repo, pr) == at
+        except unread: settled = False
+        if not settled: return "it or its base moved while the order of its migrations was checked"
     return ""
 
 

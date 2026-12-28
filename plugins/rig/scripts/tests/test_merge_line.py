@@ -48,7 +48,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         for p in ROOT.iterdir(): shutil.rmtree(p) if p.is_dir() else p.unlink()
         self.prs, self.diffs, self.writes, self.broken, self.history, self.reads = {}, {}, [], set(), [], []
-        self.folders, self.stalls, self.body, self.files, self.found, self.base = {}, 0, "", [changed("f")], {}, "0" * 40
+        self.tips, self.folders, self.stalls, self.body, self.files, self.found, self.base = [], {}, 0, "", [changed("f")], {}, "0" * 40
         self.rules = [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": c} for c in ("CI", "lint", "never")]}}]
         M.gh = self.gh; self.flow(**S)
     def flow(self, **kw): (ROOT / "r").mkdir(exist_ok=True); (ROOT / "r" / "flow.json").write_text(json.dumps(kw))
@@ -75,6 +75,8 @@ class Base(unittest.TestCase):
             if isinstance(there, Exception): raise there
             return json.dumps([{"name": n} for n in there])
         if m := re.search(r"compare/\S+?\.\.\.([0-9a-f]{40})", text): return self.read(m[1], self.diffs.get(m[1], DIFF))
+        if "git/ref/heads/" in text: return self.tips.pop(0) if self.tips else "t"
+        if m := re.fullmatch(r"api repos/o/r/pulls/(\d+)", text): p = self.prs[int(m[1])]; return json.dumps({"head": {"sha": p["headRefOid"]}, "base": {"ref": p["baseRefName"]}, "changed_files": p["changedFiles"]})
         if "/files" in text: return "\n".join(map(json.dumps, self.files))
         if re.search(r"repos/o/r/pulls/\d+$|pulls/\d+ --jq", text): return json.dumps({"body": self.body, "base": self.base})
         if m := re.search(r"repos/o/r/(?:commits/|actions/runs/|(?=git/blobs/))(\S+)", text):
@@ -116,11 +118,6 @@ class Clear(Base):
                                ({"author": {"__typename": "Bot", "login": "d"}}, A, False), ({}, A, True)):
             self.add(pr(1, A, **kw)); self.broken = {A} if broke else set()
             self.assertRaises(M.Refused, M.clear, "o/r", 1, sha, False); self.assertEqual(self.writes, [])
-    def test_b_300_files_is_unhashed_for_that_commit_only(self):
-        p = self.add(fresh(1, changedFiles=300)); p["reviews"] = nodes(review(-60)); self.files *= 300; head = p["headRefOid"]
-        M.clear("o/r", 1, head, False)
-        self.assertEqual(self.posted(head)[0]["description"], "#1 content unhashed"); self.assertEqual(self.holds(p), [])
-        p["headRefOid"] = B; p["commits"]["nodes"].append(commit(B)); self.assertTrue(self.holds(p))
 class Clearance(Base):
     def test_c_only_by_who_and_for_this_pr(self):
         for n, who, st, want in ((1, "me", status(desc(1)), (A, M.fingerprint(DIFF), False)), (1, "me", status(desc(1, again=True)), (A, M.fingerprint(DIFF), True)),
@@ -266,6 +263,14 @@ class Order(Base):
         for said in ("gh: Server Error (HTTP 500)", "gh: rate limit exceeded (HTTP 403)"):
             self.folders["db/migrations"] = RuntimeError(said); self.assertRaises(RuntimeError, M.order_hold, "o/r", p, ORDER)
         p = self.adds("db/migrations/0005_x.sql"); self.broken = {p["headRefOid"]}; self.assertTrue(self.held(p))
+    def test_a_pr_too_large_to_diff_is_ordered_by_its_whole_file_list_and_cleared_for_one_commit(self):
+        moves, p = [changed(f"apps/{i}.ts", "renamed", old=f"src/{i}.ts") for i in range(2385)], self.add(pr(1, A, changedFiles=2385))
+        self.files = moves; M.clear("o/r", 1, A, False); self.assertEqual((self.posted(A)[0]["description"], self.holds(p, ORDER), self.held(p)), ("#1 content unhashed", [], False))
+        for status in ("added", "copied", "renamed"):
+            self.files = [*moves[1:], changed("db/migrations/0003_x.sql", status)]; self.assertIn("0003_x.sql sorts before", M.order_hold("o/r", p, ORDER), status)
+        for bad in (moves[1:], [*moves[1:], moves[1]], [*moves[1:], changed("x", "odd")]): self.files = bad; self.assertIn("could not be trusted", M.order_hold("o/r", p, ORDER))
+        self.files, self.tips = moves, ["t", "u"]; self.assertIn("moved while", M.order_hold("o/r", p, ORDER)); p["changedFiles"] = 3001; self.assertIn("3000 files at most", M.order_hold("o/r", p, ORDER)); p["changedFiles"], p["headRefOid"] = 300, B; p["commits"]["nodes"].append(commit(B)); self.assertEqual(self.holds(p), ["changed since it was cleared"])
+        self.assertIn("not reviewed yet, and too large for coderabbit_skip", self.holds(fresh(1, changedFiles=2385, labels=labels(M.SKIP), additions=999), {**ORDER, "review_over": 500}))
     def test_merge_stops_when_the_base_moved_and_the_next_goes(self):
         prs = [self.adds("db/migrations/0005_x.sql"), pr(2)]; self.assertEqual(self.one(*prs, s=ORDER), [1])
         self.folders["db/migrations"].append("0006_f"); self.assertEqual(self.one(*prs, s=ORDER), [2])
@@ -316,18 +321,15 @@ class Tick(Base):
         for text in ("{half", "{}"):
             M.STATE.write_text(text)
             self.assertRaises(M.Refused, M.tick, "o/r", False); self.assertEqual(M.STATE.read_text(), text); self.assertEqual(self.asked(), [])
-
 class LimitedTypes(Base):
     def test_mixed_line_and_the_other_lines_keep_every_pr(self):
         prs = [pr(1, title="feat: a"), fresh(2, title="fix: b"), pr(3, title="untyped"), fresh(4, title="docs: d")]
         out = M.load("o/r", prs, {**S, "limited_types": ["feat", "refactor", "perf"], "ready_prs": 5}, "me", [])
         for line in ("ready: 2 (#1, #3) of 5 places", "ready, no limit: 2 (#2, #4)", "ready but not cleared: 2 (#2, #4)"): self.assertIn(line, out)
-
 def card(i, status="In Progress", *prs, ticked=0, criteria=0):
     return {"id": i, "title": i, "status": status, "references": [f"https://github.com/o/r/pull/{n}" for n in prs], "openQuestionCount": 0,
         "acceptanceCriteriaCompleted": ticked, "acceptanceCriteriaCount": criteria, "updatedAt": z(), "createdAt": z()}
 PLAN = {**S, "plan": "plan-dir"}
-
 class Cards(Base):
     def setUp(self):
         super().setUp(); self.cards, self.edits, self.gone, self.asked_states, self.before, self.failing = [], [], {}, [], [], False
@@ -383,14 +385,12 @@ class Cards(Base):
         self.assertEqual((self.tick(), self.edits), (0, [("PL-1", "In Review")])); self.assertEqual(self.before[0], 2)
         M.STATE.unlink(); self.writes.clear(); self.before.clear(); self.failing = True
         self.assertEqual((self.tick(), self.merged(), self.asked(), self.before), (1, [1], [2], [2]))
-
 def imports(a, b): return f"@@ -1 +1 @@\n-import {{ x }} from \"{a}\";\n+import {{ x }} from \"{b}\";"
 def shifted(name, old, new): return changed(f"{new}/{name}", "renamed", None, f"{old}/{name}", 0)
 MOVE = [shifted("pay.service.ts", "lib/old", "lib/new"), shifted("tax.ts", "lib/old", "lib/new"),
         changed("app/a.ts", patch=imports("../lib/old/pay.service", "../lib/new/pay.service"))]
 SCOPE = "## Scope\n- move: `lib/new/**`\n- paths: `app/**`\n"
 BLOB, RUN = "https://github.com/o/r/blob/", "https://github.com/o/r/actions/runs/"
-
 class Handoff(Base):
     def account(self, want, body, files, title="refactor: move", head=A, count=None, session="good-0001", part=0, before=()):
         """What `check` refuses (part 0) or notes (part 1) names `want`; None is nothing at all."""
