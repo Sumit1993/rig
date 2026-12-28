@@ -1,54 +1,37 @@
 ---
 name: lane
-description: "Load before you design a change or write product code: a feature, an issue, a bug, a red check or a review finding, whether a brief launched you or the operator asked."
+description: "Load before designing or implementing one change, including CI and review fixes."
 metadata:
   version: "1.0.0"
 ---
 
 # Lane
 
-You own one job, its implementation and its evidence, from the brief to a pushed draft PR.
-
 ## 1. Before any code
 
-Read your card, its decisions and linked documents, open PRs, the other cards in progress and the project's `LANES.md`. What the card hook adds is only a summary. Then:
+Read the full card, decisions, links, active cards, open PRs and `LANES.md`. Verify the brief. Failed reads for limits, filters or checks fail closed.
 
-| You are | Read |
-| --- | --- |
-| designing or building a feature or a UI change, adopting or replacing something | the `feature` skill, from its next step |
-| fixing an issue, a bug, a red check or a finding | `references/issue-work.md`, and for a finding `pr-watcher`, `references/reviews.md` |
+- Features, UI, adoption or replacement: load `feature`.
+- Fixes: `references/issue-work.md`. Findings also need `pr-watcher` → `references/reviews.md`.
+- Write implementation yourself. Use `organizer` → `references/models.md` for parallel research, judges and tests. Start with failing tests. An independent agent writes feature tests from the interface alone.
+- Operator tooling needs automated tests only for silent work loss, wrong merges or operator blockage. Exercise everything else manually.
 
-You alone write the code. Readers, researchers and a judge (`judge`) run beside you, never in front (`organizer`, `references/models.md`).
+## 2. Evidence
 
-- Check each fact against the code or a primary source, the brief's included.
-- A failed read that decides a limit, a filter or a check fails closed.
-- Tests fail first. On a feature another agent writes them, from the interface and never your diff; otherwise you do.
-- The operator's own tooling, rig included, takes a test only where a silent failure could lose work, merge the wrong thing or block the operator. Try the rest once by hand.
+Reproduce bugs first. Observe each acceptance check yourself at the user boundary. Name external blockers. Only the operator drops requirements. Never weaken or skip tests to pass.
 
-## 2. Done when
+## 3. CI
 
-- Every Done-when line has real proof, or names what outside the lane blocks it. Dropping a line is the operator's call.
-- Proof is what you watched work in this session, where the user touches it; a green test, a mock or a delegate's word is not. For a fix, reproduce the failure first.
-- Never edit, skip or weaken a test to pass it.
-
-## 3. Local first, CI last
-
-- Before a push that runs CI, run the touched tests and the affected end-to-end shard locally (Linux jobs: rig's `dotfiles/local-ci/wsl-ci.sh`). macOS stays CI-only.
-- Reproduce and fix a red leg locally; never push to see whether it passes. After a second red round, `references/issue-work.md` §2 applies.
-- Interim pushes carry `[skip ci]`. One heavy local run at a time, in the background; never poll with model turns.
+Run affected tests and end-to-end shards locally before CI. Use `dotfiles/local-ci/wsl-ci.sh` for Linux. macOS stays CI-only. One heavy background run at once. Interim pushes use `[skip ci]`. Reproduce failures locally. After two red rounds apply `references/issue-work.md` §2.
 
 ## 4. Handover
 
-Link the draft PR on the card.
+Push a draft with accurate type, change, risks, proof per requirement and `closes #a, closes #b`. Use `coderabbit_skip` only as allowed by `pr-watcher` → `references/reviews.md`. For refactors and moves list every file under `## Scope` using `move:`, `paths:` or `edit:`, `new:`, `remove:` entries with `because` and reason. Split unrelated work.
 
-- The body carries the change, root cause and fix level for a fix, the Done-when with one proof line each, `closes #a, closes #b` with the keyword repeated, and the traps.
-- The title type is the true one: `fix:` only for a fix. Label a small or routine PR `coderabbit_skip` (`pr-watcher`, `references/reviews.md`).
-- A refactor or a move lists every change under `## Scope`: `` - move: `new/folder/**` ``, `- paths:` for imports that follow it, and `- edit:`, `- new:` or `- remove:` with `because` and the reason. What nobody asked for goes to its own PR.
-- Run `python3 <skill-dir>/../../scripts/merge-line.py check <n>` in the session that did the work, and fix what it refuses.
-- Bring your card up to date before you stop: checks, a picture of a changed screen, the next step.
-- Hand the PR to the watcher and stop; a later finding or red check gets a new lane. With no watcher, or on "full send" from the operator for one small task, load `pr-watcher` and take it on.
-- Tell the organizer once per changed agreement or unresolved cross-lane blocker. Use `Plan change, <matter>:` or `Blocker, <matter>:`.
+Pass `python3 <skill-dir>/../../scripts/merge-line.py check <n>` here. Update the card with PR, checks, UI pictures and next step. Hand off and stop. Later fixes get a new lane. Without a watcher or on explicit small-task “full send”, load `pr-watcher`.
+
+Notify the organizer once per `Plan change, <matter>:` or unresolved cross-lane `Blocker, <matter>:`.
 
 ## 5. The operator
 
-Show the evidence and your recommendation in your thread. Check existing decisions first.
+Check existing decisions before presenting evidence and your recommendation.

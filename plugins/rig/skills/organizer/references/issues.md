@@ -1,52 +1,39 @@
-# Writing issues
+# Issues
 
-For a project with no board, and for issues other people opened. With a board, an issue that becomes our work gets a card that links it, and is closed when that card is done.
-
-Search open and closed issues and PRs first, with synonyms.
+Use for outside reports and projects without a board. Link accepted work to its card where available.
 
 ## 1. Fold or file
 
-| The best hit is | Do |
-| --- | --- |
-| Open, same unit of work (same files, same verification) | Comment on it. Do not file. |
-| Closed, and its ruling still covers this | Act on the ruling. Comment only with a new fact. |
-| Closed, and wrong now | File new; Pointers names it with the evidence that changed. |
-| Related, a different unit | File; Pointers names it. |
-| Nothing | File. |
-
-Findings on one surface are one umbrella issue. When an issue and a ruling disagree, the ruling wins and the issue is rewritten to match.
+Search open and closed issues and PRs with synonyms. Comment on matching open work (same files and verification). Honour closed rulings, commenting only with new facts. Otherwise file and link related issues or changed evidence. Group findings per surface.
 
 ## 2. Shape
 
-The title is the outcome. The body has three sections and the agent marker line:
+Title by outcome. After the agent disclosure use:
 
 ```
 ## Goal
-At most two lines.
+Two lines maximum.
 ## Done when
-- [ ] A check a stranger can run: a file, a command, an observable result.
+- [ ] Independently reproducible check
 ## Pointers
-Files, `#N - title`, PRs. No summaries.
+Files, #N - title, PRs
 ```
 
-- Evidence and exact commands go in one comment, copied in: a local path is a broken link to anyone else. A comment is the decision and its delta, under 25 lines.
-- A parked issue adds one line to Goal: `Parked because <reason>`. One parked because no model could do it keeps the prompt and the failing check in a comment, and is run again when a new model ships.
-- An umbrella's Done when has one checkbox per folded member with its `#N - title`, and the member's surviving checks under it.
+Keep comments under 25 lines. Include evidence and commands directly. For parked work add `Parked because <reason>` to Goal. For model limitations preserve prompt and failing check in a comment and retry on new models.
 
 ## 3. Rewrite, fold, close
 
-- Every present-tense claim ("main is red", "not built") is checked against the remote default branch first, never a working tree; an organizer has a lane check it.
-- A ruling that changes the work edits the body's Done when; the comment holds the why.
-- Done means merged. Close done work as `completed` with a pointer to the PR; close a fold as `not planned` with `Folded into #m - title`, after the umbrella's edit has landed.
+Have a lane verify current claims against the remote default branch. Update Done when to reflect rulings and comment why. Close merged work as `completed` with PR. Before closing as `not planned` with `Folded into #m - title`, add a checkbox per member with title and surviving checks to the umbrella.
 
 ## 4. Labels and milestones
 
-Nine labels, and nothing else, in every repo that has them installed. A repo without them is not drift: leave labels and milestones off.
+Where installed use only:
 
-| kind | state | priority |
-| --- | --- | --- |
-| `bug`, `enhancement`, `documentation`, `decision` | `blocked`, `parked`, `needs-operator` | `p0`, `p1` |
+- `bug`, `enhancement`, `documentation`, `decision`
+- `blocked`, `parked`, `needs-operator`
+- `p0`, `p1`
+- Bot and review labels
 
-Bot labels and the review labels (`coderabbit_skip` and the like) are mechanism, not vocabulary. A milestone is titled with the version it ships, `0.5.0`; a repo has at most two open, and line one of its description is the done-when. Never create, rename or delete either: report drift to the operator in one line.
+Allow two open version milestones with acceptance on line one. Report drift. Never create, rename or delete labels or milestones.
 
-Without a board, the last comment on the repo's pinned issue says where the previous session stopped, and the order is the lowest open milestone, `p0` first, then oldest, skipping `blocked`. An issue with no milestone is not startable. Pick a batch, not an issue: the lead plus every startable issue on the same files, in one PR under the reviewer's 100-file limit.
+Without a board resume from the pinned issue's last comment. Take unblocked work in the earliest open milestone, `p0` then oldest. Batch startable issues touching the same files within 100 files.
