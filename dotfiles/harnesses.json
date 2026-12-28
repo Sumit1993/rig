@@ -8,7 +8,7 @@
       "hooks": ["card-context.sh", "dispatch.sh", "no-thread-resolve.sh", "ready-limit.sh", "safe-stash.sh"],
       "agents": ["planner"],
       "runtime": ["hooks/lib/card_context.py", "hooks/lib/dispatch.py", "hooks/lib/gh-command.sh", "hooks/lib/json.sh", "hooks/lib/report-guard.sh", "scripts/ai-context-sweep.sh", "scripts/lint-skill-docs.sh", "scripts/borrowed.sh", "scripts/drift.py", "scripts/handoff.py", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json", "data/borrowed.tsv"],
-      "doctrine": {"mode": "import", "overlay": ["host/t3.md"]}
+      "doctrine": {"mode": "import"}
     },
     "codex": {
       "$comment": "WSL Codex CLI, the adversary seat, and an organizer when the operator runs it directly.",
@@ -18,7 +18,7 @@
       "hook_events": {"PreToolUse": {}, "UserPromptSubmit": {}, "SessionStart": {}},
       "agents": [],
       "runtime": ["hooks/lib/card_context.py", "hooks/lib/dispatch.py", "hooks/lib/gh-command.sh", "hooks/lib/json.sh", "hooks/lib/report-guard.sh", "scripts/borrowed.sh", "scripts/drift.py", "scripts/handoff.py", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json", "data/borrowed.tsv"],
-      "doctrine": {"mode": "generate", "overlay": ["host/t3.md"]}
+      "doctrine": {"mode": "generate"}
     },
     "claude-windows": {
       "$comment": "Windows Claude Code: hill-climb stays out, since a climb runs inside a host; no hooks, being bash scripts that read WSL paths.",

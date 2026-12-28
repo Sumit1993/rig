@@ -1,6 +1,6 @@
 # The brief
 
-One page that restates neither the card nor a rule. Its head:
+Launch build lanes as top-level threads. Reconfigure only idle threads.
 
 ```
 lane. Card PL-20.

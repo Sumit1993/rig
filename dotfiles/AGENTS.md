@@ -15,7 +15,7 @@ Use the board as the only plan. Ask directly in the owning thread via native inp
 
 # Boundaries
 - Push, open PRs and run workflows without asking.
-- Read only needed files. Clone only to build or run. Use session temp storage.
+- Read only needed files. Clone only to build or run. Use session temp storage. In T3 request secrets as files and delete after use.
 - Only the operator edits `~/ai-context/<repo>/flow.json`. Never copy its limits. Reserve `~/ai-context/state/` for tools.
 - Report verified steps in one line with evidence links. Everyone cites issue and PR titles and skill sections by file, number and name. Disclose agent authorship on the first line of posted comments except bare bot commands.
 
