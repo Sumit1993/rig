@@ -27,23 +27,16 @@ send() { # name hook want payload
 }
 cmd() { send "$1: $3" "$1" "$2" "$(jq -nc --arg c "$3" --arg d "$T/${4:-r}" '{tool_name:"Bash",cwd:$d,tool_input:{command:$c}}')"; }
 
-cmd safe-stash 2 'git stash'
-cmd safe-stash 2 'git status && git stash pop'
-cmd safe-stash 2 'git -C /x stash push -u'
-cmd safe-stash 0 'git stash push -u -m "tag"'
-cmd safe-stash 0 'git commit -m "do not git stash pop"'
+each() { local hook=$1 want=$2 c; shift 2; for c in "$@"; do cmd "$hook" "$want" "$c"; done; } # hook want command...
+each safe-stash 2 'git stash' 'git status && git stash pop' 'git -C /x stash push -u'
+each safe-stash 0 'git stash push -u -m "tag"' 'git commit -m "do not git stash pop"'
 
 m='mutation{resolveReviewThread(input:{threadId:"x"}){clientMutationId}}'
-cmd no-thread-resolve 2 "gh api graphql -f query='$m'"
-cmd no-thread-resolve 2 "gh api graphql -F query=@- <<EOF"$'\n'"$m"$'\nEOF'
-cmd no-thread-resolve 0 'git commit -m "never resolveReviewThread" && gh api repos/o/r/pulls/1/comments'
+each no-thread-resolve 2 "gh api graphql -f query='$m'" "gh api graphql -F query=@- <<EOF"$'\n'"$m"$'\nEOF'
+each no-thread-resolve 0 'git commit -m "never resolveReviewThread" && gh api repos/o/r/pulls/1/comments'
 
-cmd ready-limit 2 'gh pr create --title "feat: x" --body y'
-cmd ready-limit 2 'gh pr create --fill'
-cmd ready-limit 2 'gh pr ready 8'
-cmd ready-limit 0 'gh pr create --draft --title "feat: x" --body y'
-cmd ready-limit 0 'gh pr create --title "fix: x" --body y'
-cmd ready-limit 0 'gh pr ready 7'
+each ready-limit 2 'gh pr create --title "feat: x" --body y' 'gh pr create --fill' 'gh pr ready 8'
+each ready-limit 0 'gh pr create --draft --title "feat: x" --body y' 'gh pr create --title "fix: x" --body y' 'gh pr ready 7'
 cmd ready-limit 0 'gh pr create --title "feat: x" --body y' none
 cmd ready-limit 2 'gh pr create --title "fix: x" --body y' bad
 send "ready-limit: a PR tool" ready-limit 2 "$(jq -nc --arg d "$T/r" '{tool_name:"mcp__a__pull_request_create",cwd:$d,tool_input:{title:"feat: x"}}')"
