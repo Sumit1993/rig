@@ -16,7 +16,7 @@ Read the level at every launch: `"models"` in the project's `flow.json`, else th
 | `plan` | the planner seat | `seats.md` | Opus 5.6 or GPT-6.2 Astra | GPT-6.2 Astra; Opus 5.6 |
 | `deterministic` | counting, listing, renaming, a fixed script | no agent: run it | no agent: run it | no agent: run it |
 
-- Every launch and delegate names model and effort, and its brief says `Task: <kind>`; `pr-watcher`, `organizer` and `judge` briefs have theirs. Below `best`, the `dispatch` hook refuses what this table doesn't allow and says which line is missing.
+- Every launch and delegate names model and effort, and its brief says `Task: <kind>`; `pr-watcher`, `organizer` and `judge` briefs have theirs.
 - A cell's first model is the pick. Effort is `medium` unless the cell says otherwise. Lower it before the model. Above it: `High because: <reason>`, never for `lookup`, `watch` or `coordinate`. Opus: `Opus because: <reason>`.
 - The operator's own pick: `Operator chose: <model>, <their words>`, never on your own account.
 - Models out of reach: `Fallback because: <which one and why>` with the nearest tier. Work never stalls on a model.

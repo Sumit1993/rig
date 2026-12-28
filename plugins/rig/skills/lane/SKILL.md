@@ -47,8 +47,8 @@ The lane ends with its branch pushed and a draft PR open, linked on the card.
 - Run `python3 <skill-dir>/../../scripts/merge-line.py check <n>` in the session that did the work, and fix what it refuses.
 - Bring your card up to date before you stop: checks, a picture of a changed screen, the next step.
 - Hand the PR to the watcher and stop; a later finding or red check gets a new lane. With no watcher, or on "full send" from the operator for one small task, load `pr-watcher` and take it on.
-- Write to the organizer only what waits for the operator, a changed agreement, or a blocker you and the watcher can't clear. Open with `Operator`, `Plan change`, `Blocker` or `Handoff` and the matter, as in `Blocker, npm token: ...`; each goes once until they answer.
+- Tell the organizer once per changed agreement or unresolved cross-lane blocker. Use `Plan change, <matter>:` or `Blocker, <matter>:`.
 
 ## 5. The operator
 
-Put a question or pictures in your own thread, complete and with your pick, and on your card, and send the organizer the link. Nobody answers for the operator; go on with what isn't blocked.
+Show the evidence and your recommendation in your thread. Check existing decisions first. A counter-question keeps the discussion open.
