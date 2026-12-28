@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.33.0](https://github.com/Sumit1993/rig/compare/rig-v0.32.0...rig-v0.33.0) (2026-12-28)
+
+
+### Features
+
+* a card brings its parents' rulings, and its own again once they change ([2742df0](https://github.com/Sumit1993/rig/commit/2742df0c9448514df36d9bc75c6466eec87b6087))
+* a feature step counts when its work was done, not when its file exists ([beb3544](https://github.com/Sumit1993/rig/commit/beb35448e10577616299ae1814327047c6530620))
+* a launch, a ping and a handoff are checked before they go, and the role skills are a quarter shorter ([599bfdb](https://github.com/Sumit1993/rig/commit/599bfdb9d12e1c43bd8a9f6900dc1d7875dac55f))
+* a message that names a card brings the card into the session ([adbe39d](https://github.com/Sumit1993/rig/commit/adbe39d64bf32a2e6a1011e73e5af72b3da5b7a4))
+* a named card arrives as a short assignment, and later only what changed ([dc84f32](https://github.com/Sumit1993/rig/commit/dc84f32a73ea5ea438afda5de624860b80fd0ebf))
+* merge-line.py load names a Done card whose pull request is still open ([9661e77](https://github.com/Sumit1993/rig/commit/9661e7753a4c5061dc0fc016f9c082b900c15a24))
+* route work from the board and check launches and PR handoffs ([cd9b60a](https://github.com/Sumit1993/rig/commit/cd9b60aca4495911c119bb5491e0538343379a3c))
+* the board is the only plan, and every lane starts from its card ([0894baa](https://github.com/Sumit1993/rig/commit/0894baa15e78be506ae5d50d45654fd5550b601d))
+
+
+### Bug Fixes
+
+* a later assignment owns the thread, an unreadable card is said, and a promoted one comes whole ([919b78a](https://github.com/Sumit1993/rig/commit/919b78ac5eef59438d816c7a761c2f6d67a41a2a))
+* five ways past the board, model and handoff checks, and two in how they read sessions ([c89306a](https://github.com/Sumit1993/rig/commit/c89306a5bb9eaeea7dff63b7ca5952bd8f64c598))
+
+
+### Tests
+
+* every earlier merge line test is back, and the handoff tests have their own module ([8950314](https://github.com/Sumit1993/rig/commit/89503146085b233a221b88b7619f1a72a25bfa35))
+* one merge line module again, with shared fixtures and tables, at the 600-line cap ([68e2290](https://github.com/Sumit1993/rig/commit/68e22906740f61719fb25346f421aacd8e09b1de))
+
 ## [0.32.0](https://github.com/Sumit1993/rig/compare/rig-v0.31.1...rig-v0.32.0) (2026-12-26)
 
 
