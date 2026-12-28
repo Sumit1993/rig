@@ -23,7 +23,7 @@ Discuss ideas here or with the existing lane. Record agreed work as an outcome a
 
 ## 3. Launch
 
-Use `references/launch.md` for briefs, `references/models.md` for every launch or delegate and `references/seats.md` for seats. Verify ownership, model and effort after launch. Start the watcher with the first lane. A lone lane may watch its PR.
+Use `references/launch.md` for briefs, `references/models.md` for every launch or delegate and `references/seats.md` for seats. Verify ownership, model and effort after launch. Assign one watcher per PR, the lane itself or a dedicated watcher.
 
 ## 4. Decisions
 
