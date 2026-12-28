@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.33.1](https://github.com/Sumit1993/rig/compare/rig-v0.33.0...rig-v0.33.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* keep design ownership and preview features in the running app ([7807db1](https://github.com/Sumit1993/rig/commit/7807db1dfdd1c950bbe9ab9234f2ffae36d37be6))
+* keep operator questions in the owning lane and trim repeated instructions ([d519218](https://github.com/Sumit1993/rig/commit/d519218b2f299fe07e400d6a35f6377e86344827))
+* keep operator questions in the owning lane and trim repeated instructions ([46e64f8](https://github.com/Sumit1993/rig/commit/46e64f88f8154ba25457fced32ea620a8a2bd553))
+
+
+### Documentation
+
+* restore explicit disagreement with the operator when evidence warrants it ([65db874](https://github.com/Sumit1993/rig/commit/65db874d5c62f6bb5a7be60bfd130bf7b46cf535))
+
+
+### Miscellaneous Chores
+
+* halve shared and role instructions while retaining workflow decisions ([2dc6250](https://github.com/Sumit1993/rig/commit/2dc6250b7521de79d6c96dd2c7b5376dfe87cf02))
+* recommend Gemini Helium for low-stakes work ([00b991a](https://github.com/Sumit1993/rig/commit/00b991a9f37cca1f2b295822c5258bb9e1fa9c78))
+* remove the T3 overlay and its installer references ([6e5eda4](https://github.com/Sumit1993/rig/commit/6e5eda46703d9577b4596bb385cb9eb393d377e0))
+* remove thread settlement instructions from the organizer ([5e28b8e](https://github.com/Sumit1993/rig/commit/5e28b8eeae3628d71387cd5a3ae24591674404d7))
+* trim duplicate host, lane and review instructions ([3609a2c](https://github.com/Sumit1993/rig/commit/3609a2c172628cc4b32362393b1f119f6dbbbddd))
+* trim redundant Rig instructions across hosts and roles ([ad92728](https://github.com/Sumit1993/rig/commit/ad927288d1260bbd3d4843e234c6049a285c9118))
+
 ## [0.33.0](https://github.com/Sumit1993/rig/compare/rig-v0.32.0...rig-v0.33.0) (2026-12-28)
 
 
