@@ -2,7 +2,7 @@
 
 For a project with no board, and for issues other people opened. With a board, an issue that becomes our work gets a card that links it, and is closed when that card is done.
 
-Search open and closed issues and PRs first, with synonyms. Filing without searching is how one story ends up in three issues.
+Search open and closed issues and PRs first, with synonyms.
 
 ## 1. Fold or file
 

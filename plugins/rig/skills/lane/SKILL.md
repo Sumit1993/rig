@@ -7,7 +7,7 @@ metadata:
 
 # Lane
 
-You own one job, its implementation and its evidence, from the brief to a pushed draft PR. A lane that designs or builds a feature or a UI change loads `feature`; a wording or bug fix does not.
+You own one job, its implementation and its evidence, from the brief to a pushed draft PR.
 
 ## 1. Before any code
 
@@ -29,7 +29,7 @@ You alone write the code. Readers, researchers and a judge (`judge`) run beside 
 
 - Every Done-when line has real proof, or names what outside the lane blocks it. Dropping a line is the operator's call.
 - Proof is what you watched work in this session, where the user touches it; a green test, a mock or a delegate's word is not. For a fix, reproduce the failure first.
-- Never edit, skip or weaken a test to pass it. Name what you could not prove.
+- Never edit, skip or weaken a test to pass it.
 
 ## 3. Local first, CI last
 
@@ -39,7 +39,7 @@ You alone write the code. Readers, researchers and a judge (`judge`) run beside 
 
 ## 4. Handover
 
-The lane ends with its branch pushed and a draft PR open, linked on the card.
+Link the draft PR on the card.
 
 - The body carries the change, root cause and fix level for a fix, the Done-when with one proof line each, `closes #a, closes #b` with the keyword repeated, and the traps.
 - The title type is the true one: `fix:` only for a fix. Label a small or routine PR `coderabbit_skip` (`pr-watcher`, `references/reviews.md`).
@@ -51,4 +51,4 @@ The lane ends with its branch pushed and a draft PR open, linked on the card.
 
 ## 5. The operator
 
-Show the evidence and your recommendation in your thread. Check existing decisions first. A counter-question keeps the discussion open.
+Show the evidence and your recommendation in your thread. Check existing decisions first.

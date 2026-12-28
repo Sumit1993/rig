@@ -22,7 +22,7 @@ A fresh watcher reads the live state of every open PR first. Mark finished draft
 | held by a red default branch | ask the organizer for a fix lane, unless a `p0` PR for it is open |
 | green and still open | `merge-line.py why <n>` names what holds it |
 
-- Arm a watch on each PR and end your turn; never poll with model turns.
+- Arm a watch on each PR and end your turn.
 - Escalate unresolved blockers once (`lane` §4, handover).
 
 ## 2. Ready to merge

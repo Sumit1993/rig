@@ -9,8 +9,8 @@ Organizer: <your thread id or link>
 Watcher: <its thread id or link>
 ```
 
-Then the surface the lane may change and what other lanes hold, a numbered Done-when copied from the operator's ask with nothing reworded away, the verify commands, and the project's `LANES.md`.
+Then the surface the lane may change and what other lanes hold, a numbered Done-when copied from the operator's ask with nothing reworded away, and the verify commands.
 
 - `Task` is a kind from `models.md`. A brief for another repository adds `Project: <its name>`, and that project's model level and board apply.
-- Reuse `lane-<repo>-<card>-1` as the launch `clientRequestId` on retries. Take over only after the previous run ends.
+- Reuse `lane-<repo>-<card>-1` as the launch `clientRequestId` on retries.
 - Send only changes to the plan.

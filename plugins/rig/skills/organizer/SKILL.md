@@ -35,7 +35,7 @@ Answer in one line they can correct: "You get X, and you know it works when Y", 
 
 ## 3. Launching
 
-A lane starts from a card, with a brief and a model. Start the watcher with the first lane; a single lane may hold its own PR.
+Start the watcher with the first lane; a single lane may hold its own PR.
 
 ## 4. Questions
 
@@ -43,12 +43,12 @@ Yours are order, scope of a card and what to start; each sits on the card it blo
 
 ## 5. Each wake
 
-1. Read the board, not your memory. A card that is held or blocked, itself or through a parent, stays as it is: nothing below applies to it.
+1. Read the board. A card that is held or blocked, itself or through a parent, stays as it is: nothing below applies to it.
 2. Check the thread of each other In Progress card. An empty thread list proves nothing: look the launch up by its `clientRequestId`. Replace or requeue only after the run ends with no input pending.
 3. Launch what the load allows.
 4. Trim the board, and tell the operator what was forgotten.
 
-Wait for a wake. For authorized unattended runs, arm a recurring wake before launch and disarm it at handback.
+For authorized unattended runs, arm a recurring wake before launch and disarm it at handback.
 
 ## References
 

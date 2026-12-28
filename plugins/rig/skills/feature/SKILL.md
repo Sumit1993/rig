@@ -30,7 +30,7 @@ Everything else takes these steps in order. Each leaves one file in the card's f
 
 ## Talking to the operator
 
-You show the pictures and take the answer in your own thread (`lane` §5, the operator). Facts are yours to find, never theirs. Say what they would see, then ask the one question that changes the design most, worded so a plain yes takes your pick.
+Show the pictures. Facts are yours to find, never theirs. Say what they would see, then ask the one question that changes the design most, worded so a plain yes takes your pick.
 
 ## Look and past choices
 

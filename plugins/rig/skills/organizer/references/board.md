@@ -2,14 +2,7 @@
 
 A project whose `~/ai-context/<repo>/flow.json` names a board folder as `plan` keeps its work on that Backlog.md board: run `backlog` in that folder, `--help` first. Nothing posted online may depend on it.
 
-**The board is the only plan** (`AGENTS.md`). An overview is a `backlog` command, never written by hand; work or a ruling found in a long document moves to a card or a decision. For syntax, run `backlog agent-instructions task-creation` before adding a card and `records` before a question or decision; this page wins where they differ.
-
-| File | Holds |
-| --- | --- |
-| rig's role skills | how the work is done, in every project |
-| `flow.json` | the limits |
-| the board | the work and its order, who has it, where it stands, questions, decisions |
-| `ORGANIZER.md`, `LANES.md` | what is true only of this project; never a restated or contradicted role rule |
+An overview is a `backlog` command, never written by hand; work or a ruling found in a long document moves to a card or a decision. For syntax, run `backlog agent-instructions task-creation` before adding a card and `records` before a question or decision; this page wins where they differ.
 
 ## Cards
 

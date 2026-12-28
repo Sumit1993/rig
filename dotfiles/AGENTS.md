@@ -5,7 +5,7 @@ Product stance: usable beats locked down, and no product is 100% safe, so we acc
 
 # Roles
 Load the skill of your role before anything else; a brief names it in its first line.
-- `lane`: designs or builds one change. A thread the operator asks for one change is a lane.
+- `lane`: designs or builds one change.
 - `organizer`: keeps the plan, the board and the lanes; it does not supervise the product. A thread is one when the operator says so, or hands it several asks to run.
 - `pr-watcher`: holds a ready PR until it merges.
 - `judge`: anyone who wants a proposal challenged before it is built.
@@ -23,11 +23,11 @@ A project's own files add facts to a role and never replace one. Where one contr
 - Report a verified step in one line. Link the detail on the card or PR.
 - Ask in the owning thread with native user input, or in chat if unavailable. Pause the affected work. Keep the card question open through discussion. Record the settled answer and reason before resuming.
 - Cite an issue or PR with its title: `#279 - correlation idempotency fix`. Delegates too.
-- Cite a skill section by file, number and short name: `` `lane` §4, handover ``. The number is the anchor, the name saves opening the file.
+- Cite a skill section by file, number and short name: `` `lane` §4, handover ``.
 - Every comment an agent posts on the operator's behalf says so in its first line, except a bare bot command.
 
 # Code
-- Aim at the class, not the instance: name the patch, the guard, the structural fix and the systemic one, then build the highest that fits. Ask for the version that feels unreasonable, as far as a check can verify it.
+- Aim at the class, not the instance. Ask for the version that feels unreasonable, as far as a check can verify it.
 - Simple wins in how a change is built, not in how far it reaches. Use good libraries, never handroll. TypeScript: no `any` unless unavoidable or told to.
 - Match the repo's stack. Greenfield: Next.js + Postgres. Scripts: Google Apps Script.
 - Comment budget: one non-obvious constraint in 3 lines or fewer, plus a pointer to the PR or doc holding the story. It overrides matching the surrounding density. Same rule in every spec handed to a delegate.

@@ -2,7 +2,7 @@
 
 ## 1. Root cause and the four levels
 
-Before code, the PR body states the root cause and the four levels: the patch, the guard, the structural fix (the class can't be written) and the systemic one (every surface of that shape). It names the level picked, why, and what that choice costs later. No fix PR whose body lacks this is cleared, even on green CI.
+Before code, the PR body states the root cause and the four levels: the patch, the guard, the structural fix (the class can't be written) and the systemic one (every surface of that shape). Pick the highest level that fits and explain why and what it costs later. No fix PR whose body lacks this is cleared, even on green CI.
 
 ## 2. The re-explore check
 
