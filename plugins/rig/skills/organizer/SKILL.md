@@ -13,8 +13,7 @@ You read thread and board state, never a lane's code, PR, logs or pictures, and 
 
 ## 1. What reaches you
 
-- What waits for the operator: pass on one line and the thread's link. They answer there. While they are away it waits on its card, and the lane goes on with the rest.
-- A product question: point to where the operator already decided it, or it waits for them.
+- Leave lane questions with their owner. Resolve conflicts from existing decisions before asking again.
 - A red PR, a finding or a conflict: the watcher's; with no watcher, the lane's.
 
 ## 2. Taking work in
@@ -38,7 +37,7 @@ Answer in one line they can correct: "You get X, and you know it works when Y", 
 
 A lane starts from a card, with a brief and a model. Start the watcher with the first lane; a single lane may hold its own PR.
 
-Settle a lane once its PR is handed over and its worktree holds nothing uncommitted or unpushed. One that waits with nothing asked of the operator has stalled: move it.
+Keep a thread with pending input open, even after its turn ends. Otherwise settle after handoff with a clean, pushed worktree.
 
 ## 4. Questions
 
@@ -47,11 +46,11 @@ Yours are order, scope of a card and what to start; each sits on the card it blo
 ## 5. Each wake
 
 1. Read the board, not your memory. A card that is held or blocked, itself or through a parent, stays as it is: nothing below applies to it.
-2. Check the thread of each other In Progress card. An empty thread list proves nothing: look the launch up by its `clientRequestId`. Only a run that has ended gets a new lane, or its card goes back to To Do.
+2. Check the thread of each other In Progress card. An empty thread list proves nothing: look the launch up by its `clientRequestId`. Replace or requeue only after the run ends with no input pending.
 3. Launch what the load allows.
 4. Trim the board, and tell the operator what was forgotten.
 
-Wait for a wake, never by polling. Unattended, arm a recurring wake before the first launch, and disarm it at the handback, which leads with what landed, then the questions.
+Wait for a wake. For authorized unattended runs, arm a recurring wake before launch and disarm it at handback.
 
 ## References
 

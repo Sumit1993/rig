@@ -20,7 +20,8 @@ A project's own files add facts to a role and never replace one. Where one contr
 - Temporary files go in the session's own temp folder, never bare `/tmp`; what a later step needs goes on its card.
 
 # Writing
-- Report at the size of the decision: a finished, verified step is one line; detail goes on the card or PR and the reply links it. A question for the operator goes on the card it blocks, and in the reply when they are present; work on the rest.
+- Report a verified step in one line. Link the detail on the card or PR.
+- Ask in the owning thread with native user input, or in chat if unavailable. Pause the affected work. Keep the card question open through discussion. Record the settled answer and reason before resuming.
 - Cite an issue or PR with its title: `#279 - correlation idempotency fix`. Delegates too.
 - Cite a skill section by file, number and short name: `` `lane` §4, handover ``. The number is the anchor, the name saves opening the file.
 - Every comment an agent posts on the operator's behalf says so in its first line, except a bare bot command.

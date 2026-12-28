@@ -176,9 +176,9 @@ def message_faults(inp, state):
     """A lane's or watcher's message to its organizer: what kind it is, and each matter once until someone answers."""
     organizer = state / "organizer"
     if not organizer.is_file() or organizer.read_text("utf-8") != cards.thread(str(inp.get("threadId") or "")): return []
-    m = re.match(r"\W*((operator|plan change|blocker|handoff)\b[^:\n]{0,80}):", str(inp.get("message") or ""), re.I)
+    m = re.match(r"\W*((plan change|blocker|handoff)\b[^:\n]{0,80}):", str(inp.get("message") or ""), re.I)
     if not m:
-        return ["The organizer takes `Operator:`, `Plan change:`, `Blocker:` or `Handoff:`, with the matter named before the colon (`Blocker, npm token:`).",
+        return ["Ask the operator directly. The organizer takes `Plan change:`, `Blocker:` or `Handoff:`. Name the matter before the colon.",
                 "Progress goes on your card. A red check, a retry or a finding goes to the watcher, or stays yours with none."]
     mark = hashlib.sha256(" ".join(re.findall(r"\w+", m[1].lower())).encode()).hexdigest()[:12]
     key = f"ping-{state.name[:12]}-{mark}"
