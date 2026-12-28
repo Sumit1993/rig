@@ -1,26 +1,22 @@
-# Working an issue: the fix levels and the re-explore check
+# Fixes
 
-## 1. Root cause and the four levels
+## 1. Before code
 
-Before code, the PR body states the root cause and the four levels: the patch, the guard, the structural fix (the class can't be written) and the systemic one (every surface of that shape). It names the level picked, why, and what that choice costs later. No fix PR whose body lacks this is cleared, even on green CI.
+The PR must explain root cause, patch, guard, structural prevention and prevention across surfaces. Choose the highest feasible level. Explain tradeoffs and future costs.
 
-## 2. The re-explore check
+## 2. Reconsider the approach
 
-Before patching, ask whether a better way exists: a library, a tool, or a replacement for the code in question. The check fires when any of these holds:
+Run `feature` step 2 only for:
 
-1. **Repeat failure.** This surface or class failed before, this is its third fix, or the PR's CI went red a second time. Findings that keep returning on the same thing get the class fix in the first round.
-2. **Workaround core.** The fix comes down to a timeout, retry, sleep, skip or allowlist. It also gets a second opinion on the approach before the build (the adversary seat, or the planner seat when the adversary is out).
-3. **Slow loop.** CI, or any slow outside system, is the feedback loop. Research the tooling that brings the loop local before the next attempt.
-4. **Handwritten generic code.** The code being patched solves a problem a maintained library already solves.
-5. **Changed premise.** A recorded decision's premise no longer holds: a dropped compatibility promise, a new scale, a retired dependency. Its `Revisit when` fires (`feature`).
-6. **Patching costs more.** The patch costs more than adopting the better option.
+- Repeat failures, third fixes or a second red CI round. Fix recurring findings across the class immediately.
+- Timeout, retry, sleep, skip or allowlist workarounds. Get an adversary's opinion first, or the planner's if unavailable.
+- Slow external feedback. Find local tooling before retrying.
+- Handwritten equivalents of maintained libraries, triggered `Revisit when` conditions or patches costlier than replacement.
 
-A red round is one PR head on which a gating job failed (the required checks, or every job its CI runs when none are required), counting a failure seen before a cancel; reruns on that head are the same round, and the watcher counts them. Before the next push that runs CI, the PR records each failed job's link and its local reproduction or disposition, naming failures the base shows too and checks only hosted CI can prove.
+The watcher counts distinct heads with failing required jobs (all jobs if none required), including failures before cancellation. Before triggering CI again, link each failure and record local reproduction or disposition, including base failures and hosted-only checks.
 
-When one fires, load `feature` and do its step 2 for the surface. When none fires, fix it and move on; the check is not research on every bug.
+## 3. Every fix
 
-## 3. Rules that hold on every fix
-
-- No quarantine, ever: a failing or flaky test gets its root cause fixed, and a rerun to green is not a pass.
-- Enumerate the negative paths: failure, empty, timeout, revoked, removed upstream, deprecated. A sync with an outside list handles removals, not only additions. Each path gets a test.
-- A dependency bump that breaks something moves forward: lift the cap and fix what breaks; never hold the dependency at the old version.
+- Fix flaky tests. Never quarantine or accept a passing rerun alone.
+- Test failure, empty, timeout, revocation, upstream removal and deprecation paths. Sync deletions too.
+- Lift dependency caps and fix breakage instead of pinning old versions.

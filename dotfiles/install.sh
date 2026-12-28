@@ -90,7 +90,7 @@ check() {
   doctrine_check() { # <target> <dest>
     if [ -L "$2" ]; then flag "$2 is a symlink; install.sh generates it now"
     elif [ ! -f "$2" ]; then flag "$2 missing"
-    elif ! cmp -s <(rig_doctrine "$1" "$DOT") "$2"; then flag "$2 differs from AGENTS.md + $(rig_overlay_names "$1"); re-run install.sh"
+    elif ! cmp -s <(rig_doctrine "$1" "$DOT") "$2"; then flag "$2 differs from AGENTS.md inputs; re-run install.sh"
     else echo "  doctrine: $2 current"; fi
   }
 
@@ -107,7 +107,7 @@ check() {
     flag "rig@rig is not in $CLAUDE/plugins/installed_plugins.json"
   fi
   if [ -f "$CLAUDE/CLAUDE.md" ] && cmp -s <(claude_md_wanted) "$CLAUDE/CLAUDE.md"; then echo "  doctrine: CLAUDE.md imports current"
-  else flag "$CLAUDE/CLAUDE.md does not import AGENTS.md and $(rig_overlay_names claude) from $DOT"; fi
+  else flag "$CLAUDE/CLAUDE.md does not import AGENTS.md from $DOT"; fi
 
   if command -v codex >/dev/null 2>&1; then
     echo "codex (WSL Codex CLI)"
@@ -208,7 +208,7 @@ for f in AGENTS.md $(for t in $(rig_targets); do rig_overlays "$t"; done | sort 
 done
 mkdir -p "$CLAUDE"
 
-echo "→ CLAUDE.md (imports AGENTS.md + $(rig_overlay_names claude))"
+echo "→ CLAUDE.md (imports AGENTS.md)"
 if [ -f "$CLAUDE/CLAUDE.md" ] && cmp -s <(claude_md_wanted) "$CLAUDE/CLAUDE.md"; then
   echo "  imports current, machine-local lines untouched"
 else

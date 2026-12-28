@@ -19,6 +19,6 @@ Ranked by tier, strongest first. The GPT models are weaker at coding. The level 
 | GPT-6.1 Terra | medium | Sonnet's work outside code: queue review, mapping, logs, config, drafts |
 | Haiku 5.5 | medium | Reading one thing at a time: file summaries, search, classification, small checked tasks; never coordinating, unattended runs or merge-readiness |
 | GPT-6 Luna | medium | Haiku's work: reading one thing at a time |
-| Gemini 4 Hydrogen | medium | Low-stakes side work, mechanical tests and the council's jester; check its output |
+| Gemini Helium | medium | Low-stakes side work, mechanical tests and the council's jester; check its output |
 
 Within a tier, outside code, pick the provider by quota.

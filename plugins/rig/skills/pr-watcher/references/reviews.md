@@ -2,20 +2,14 @@
 
 ## Asking
 
-CodeRabbit's allowance is one rolling window for every repo, so a request is spent, not sprayed.
+Require CodeRabbit for features, security, migrations, large changes and agent permissions or limits. For small mechanical changes (tests, docs, renames, dead code, config, Dependabot minor or patch) or `rig-meta.sh get <repo> review_free`, lanes apply `coderabbit_skip`. Remove unjustified skips. Budget 100 files after base `.coderabbit.yaml` path filters.
 
-- It reviews features, security, migrations and large PRs. Small, mechanical and routine ones (tests, docs, renames, dead code, config, a Dependabot minor or patch), and any repo where `rig-meta.sh get <repo> review_free` is true, merge without it once cleared and green. The lane labels such a PR `coderabbit_skip`; remove the label when the description or the changed files say otherwise.
-- A change to a permission or a limit an agent runs under is never routine.
-- `merge-line.py tick`, run by the machine's scheduler, asks for one review at a time; `add <n> --first` moves a blocker up. Without a scheduler, post `@coderabbitai review` alone in a comment.
-- Ask again only for behaviour no finding asked for, never for commits that answer threads, fix CI, touch only tests or take the base in.
-- `Rate limited` is not a review. `skipped` is not one either, except after a base merge, rebase or retarget, where the earlier review stands.
-- Its limit is 100 files, counted after the base branch's `.coderabbit.yaml` `path_filters`.
+Scheduled `merge-line.py tick` requests reviews serially. Prioritize blockers with `add <n> --first`. Without scheduling post only `@coderabbitai review`.
+
+Request another review only for unrelated new behaviour. Rate limits and skips never count. Previous reviews survive base updates, rebases and retargeting.
 
 ## Answering
 
-Whoever fixes a finding answers it: the lane launched for it, or the lane that holds its own PR.
+The fixing lane reads threads, review bodies, comments and edited summaries. Verify against source. Fix real findings here or explain declines.
 
-- Read every review, thread and comment since the last pass. Outside-diff, nitpick and additional comments sit in the review body with no thread, and CodeRabbit edits its summary comment in place.
-- Check each finding against the source. Fix every real one in this PR, by deleting or narrowing where you can; decline the rest with a reason.
-- Reply in each thread once its fix is pushed: `@coderabbitai (agent, for the maintainer) Fixed in <sha>: <what>.` A finding with no thread gets one PR comment. Replies are limited to about 25 an hour across every PR.
-- The reviewer that opened a thread closes it, never you (`no-thread-resolve` refuses it). Never write "resolve" in a reply: CodeRabbit reads it as a command. A thread left open without an answer gets one nudge; a declined finding it will not concede goes to the operator.
+After pushing, reply per thread with `@coderabbitai (agent, for the maintainer) Fixed in <sha>: <what>.` Use one PR comment for unthreaded findings. Only the opening reviewer closes threads. Avoid “resolve” in replies. Nudge once, then escalate unresolved disagreements to the operator.

@@ -1,37 +1,23 @@
-# The board and the project's files
+# Board
 
-A project whose `~/ai-context/<repo>/flow.json` names a board folder as `plan` keeps its work on that Backlog.md board: run `backlog` in that folder, `--help` first. Nothing posted online may depend on it.
-
-**The board is the only plan** (`AGENTS.md`). An overview is a `backlog` command, never written by hand; work or a ruling found in a long document moves to a card or a decision. For syntax, run `backlog agent-instructions task-creation` before adding a card and `records` before a question or decision; this page wins where they differ.
-
-| File | Holds |
-| --- | --- |
-| rig's role skills | how the work is done, in every project |
-| `flow.json` | the limits |
-| the board | the work and its order, who has it, where it stands, questions, decisions |
-| `ORGANIZER.md`, `LANES.md` | what is true only of this project; never a restated or contradicted role rule |
+Run `backlog` in the `plan` directory from `~/ai-context/<repo>/flow.json`. Use `--help` and `backlog agent-instructions task-creation` or `records` as appropriate. Rig policy wins. Public posts must stand alone.
 
 ## Cards
 
-- A card says what the person gets, in a title in the operator's words and one to three sentences, how they will know it works, in up to three checks a person can make, and links the rest: board documents, pictures in `backlog/assets/<card>/`, the PR.
-- Look for a card that covers the work before adding one. Only the operator's asks and real blockers become cards; a small finding goes in its PR or the report.
-- A hold is a label (`paused`, `on-hold`, `blocked`) or a dependency, on the card or a parent; the same word in a note binds nobody.
-- You own the board's order. A lane writes only on its own card, and the rulings it hears.
-- The lane is the assignee; its thread's link and its branch or PR are references. Before anyone stops, its notes say where the work stands and the one next step (`--notes` replaces; no diary, no handover file).
-- Ask on the blocked card (`task ask`), with your pick; `task list --needs-feedback` lists the open ones.
-- `merge-line.py tick` moves a card with its PR. One merged with checks open returns to In Progress: list it for the operator or launch a lane.
-- On agreement, answer the original question (`task answer`). Record a wider ruling once in the operator's words that turn, dated and linked to affected cards. Supersede any prior ruling.
-- `merge-line.py load` names cards nobody touched for 30 days: check whether each still stands, a hold or an open question included. Age never archives unfinished work; the operator's word does. At a release, archive the Done ones.
+- Search first. Track operator requests and real blockers. Keep minor findings on PRs. Extract decisions and work from long documents. Generate overviews from Backlog.
+- Use the operator's title, one to three sentences and up to three observable checks. Link documents, `backlog/assets/<card>/`, thread and branch or PR.
+- Organizer orders. Assign the lane, which updates only its card and decisions it hears. Record current state and next action. When parking work, link reusable evidence, why it stopped and what resumes it. `--notes` replaces.
+- Honour dependencies and `paused`, `on-hold`, `blocked` labels on cards or ancestors. Notes alone never hold work.
+- Use `task ask` with a recommendation, `task list --needs-feedback` for open questions and `task answer` on agreement. Date broader rulings once in the operator's words, link affected cards and supersede old decisions.
+- `merge-line.py tick` tracks PRs. For merged cards returned to In Progress with open checks, alert the operator or launch follow-up work. Review stale cards from `load`, including holds. Only the operator archives unfinished work. Archive Done at release.
 
 ## No board
 
-GitHub issues are for other people's reports and automation. A project with no board keeps its work in issues (`issues.md`); when the operator hands you several asks, offer a board.
+Use issues (`issues.md`). Offer a board for multiple asks.
 
-A rule that turns out to be needed in every project goes to rig, not into a project file.
+## Weekly handoff
 
-## Weekly
+From `<skill-dir>/../../scripts/` run:
 
-At the handoff, run both:
-
-- `bash <skill-dir>/../../scripts/borrowed.sh` shows what changed upstream in the parts rig borrows; the operator or you take or skip each, and the line in `data/borrowed.tsv` moves to the commit read.
-- `python3 <skill-dir>/../../scripts/drift.py --days 7` counts whether threads follow the rules. A rule that isn't followed is fixed at its cause in rig: deleted, moved to where the role sees it, or made a small check.
+- `bash borrowed.sh` — adopt or skip each upstream change and advance `data/borrowed.tsv` to the commit reviewed.
+- `python3 drift.py --days 7` — address missed rules at their source in Rig. Prefer deletion.
