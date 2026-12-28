@@ -261,8 +261,8 @@ class Order(Base):
     def test_what_cannot_be_read_whole_or_has_moved_is_held(self):
         p = self.adds("db/migrations/0005_x.sql")
         self.tips = [TIP, "f" * 40]; self.assertIn("moved", self.held(p))
-        self.prs[1] = pr(1, B); self.assertIn("moved", self.held(p))
-        for bad in ({"truncated": True, "tree": []}, {"tree": []}, {"truncated": False, "tree": [{}]}, RuntimeError("HTTP 500")):
+        self.prs[1] = pr(1, B); self.assertIn("moved", self.held(p)); self.add(p)
+        for bad in ({"truncated": True, "tree": []}, {"tree": []}, {"truncated": False, "tree": {}}, {"truncated": False, "tree": [{}]}, RuntimeError("HTTP 500")):
             self.trees[TIP] = bad; self.assertIn("order of its migrations is unknown", self.held(p), bad)
     def test_a_pr_too_large_to_diff_is_ordered_cleared_for_one_commit_and_still_needs_review(self):
         p = self.adds("db/migrations/0005_x.sql", changedFiles=3982); self.files *= 3982; head = p["headRefOid"]

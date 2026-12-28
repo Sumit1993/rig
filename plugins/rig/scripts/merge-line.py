@@ -215,8 +215,9 @@ def base_tip(repo, branch):
 def tree_paths(repo, sha):
     got = json.loads(gh("api", f"repos/{repo}/git/trees/{sha}?recursive=1", timeout=120))
     if got["truncated"] is not False: raise ValueError("GitHub cut a tree short")
+    if not isinstance(got["tree"], list): raise ValueError("expected a list of tree entries")
     paths = [e["path"] for e in got["tree"]]
-    if not all(isinstance(p, str) for p in paths): raise ValueError("a tree is malformed")
+    if not all(isinstance(p, str) and p for p in paths): raise ValueError("a tree is malformed")
     return paths
 
 
