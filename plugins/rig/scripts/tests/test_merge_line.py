@@ -8,6 +8,7 @@ os.environ["AI_CONTEXT_ROOT"] = str(ROOT)
 spec = importlib.util.spec_from_file_location("ml", os.environ.get("MERGE_LINE") or Path(__file__).resolve().parent.parent / "merge-line.py")
 M = importlib.util.module_from_spec(spec); spec.loader.exec_module(M)
 A, B = "a" * 40, "b" * 40
+TIP, FORK = "d" * 40, "e" * 40
 T = dt.datetime.now(dt.timezone.utc)
 DIFF = "diff --git a/f b/f\nindex 111..222 100644\n--- a/f\n+++ b/f\n@@ -1,3 +1,3 @@ def one():\n keep\n-old\n+new\n"
 CHANGED = DIFF + "+sneaky\n"
@@ -48,7 +49,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         for p in ROOT.iterdir(): shutil.rmtree(p) if p.is_dir() else p.unlink()
         self.prs, self.diffs, self.writes, self.broken, self.history, self.reads = {}, {}, [], set(), [], []
-        self.tips, self.folders, self.stalls, self.body, self.files, self.found, self.base = [], {}, 0, "", [changed("f")], {}, "0" * 40
+        self.trees, self.tips, self.stalls, self.body, self.files, self.found, self.base = {}, [], 0, "", [changed("f")], {}, "0" * 40
         self.rules = [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": c} for c in ("CI", "lint", "never")]}}]
         M.gh = self.gh; self.flow(**S)
     def flow(self, **kw): (ROOT / "r").mkdir(exist_ok=True); (ROOT / "r" / "flow.json").write_text(json.dumps(kw))
@@ -70,13 +71,15 @@ class Base(unittest.TestCase):
             return json.dumps({"data": {"repository": self.graphql(text)}})
         if a[:2] == ("api", "user"): return "me\n"
         if "rules/branches/" in text: return self.read("rules", json.dumps(self.rules))
-        if m := re.search(r"repos/o/r/contents/(.+?)\?ref=(\S+)", text):
-            self.reads.append(m[2]); there = self.folders[m[1]]
-            if isinstance(there, Exception): raise there
-            return json.dumps([{"name": n} for n in there])
+        if "git/ref/heads/" in text: return self.tips.pop(0) if self.tips else TIP
+        if m := re.search(r"compare/(\w{40})\.\.\.\w{40}\?per_page=1", text): return json.dumps({"base_commit": {"sha": m[1]}, "merge_base_commit": {"sha": FORK}})
+        if m := re.search(r"git/trees/(\w{40})\?recursive=1", text):
+            if isinstance(got := self.trees.get(m[1], []), Exception): raise got
+            return json.dumps(got if isinstance(got, dict) else {"truncated": False, "tree": [{"path": x} for x in got]})
+        if m := re.fullmatch(r"api repos/o/r/pulls/(\d+)", text):
+            p = self.prs.get(int(m[1])) or pr(int(m[1]))
+            return json.dumps({"head": {"sha": p["headRefOid"]}, "base": {"ref": p["baseRefName"]}})
         if m := re.search(r"compare/\S+?\.\.\.([0-9a-f]{40})", text): return self.read(m[1], self.diffs.get(m[1], DIFF))
-        if "git/ref/heads/" in text: return self.tips.pop(0) if self.tips else "t"
-        if m := re.fullmatch(r"api repos/o/r/pulls/(\d+)", text): p = self.prs[int(m[1])]; return json.dumps({"head": {"sha": p["headRefOid"]}, "base": {"ref": p["baseRefName"]}, "changed_files": p["changedFiles"]})
         if "/files" in text: return "\n".join(map(json.dumps, self.files))
         if re.search(r"repos/o/r/pulls/\d+$|pulls/\d+ --jq", text): return json.dumps({"body": self.body, "base": self.base})
         if m := re.search(r"repos/o/r/(?:commits/|actions/runs/|(?=git/blobs/))(\S+)", text):
@@ -241,39 +244,36 @@ class Flag(Base):
                      pr(5, author={"__typename": "Bot", "login": "b"}, **armed), fresh(6))
             self.flag(dry, s); self.assertEqual((sorted(int(a[2]) for a in self.writes if "--disable-auto" in a), len(self.posted("3" * 40))), (off, 0 if dry else 1), s)
         self.assertEqual(self.writes, [])  # the last was a dry run
-def new_file(path):
-    return f"diff --git a/{path} b/{path}\nnew file mode 100644\nindex 0000000..abc1234\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1 @@\n+x\n"
 ORDER = {**S, "ordered_paths": ["db/migrations", "seeds"]}
 class Order(Base):
     def setUp(self):
-        super().setUp(); self.folders = {"db/migrations": ["0004_d", "meta", "0002_b"], "seeds": []}
-    def adds(self, *paths, n=1, **kw):
-        """A cleared, reviewed PR whose diff adds these files."""
-        diff = "".join(map(new_file, paths)); p = pr(n, **kw); self.diffs[p["headRefOid"]] = diff
-        p["commits"]["nodes"][0]["commit"]["status"] = status(desc(n, diff)); return p
-    def held(self, p, s=ORDER): got = M.order_hold("o/r", p, s); self.assertIsInstance(got, str); return bool(got)
+        super().setUp()
+        self.trees[FORK] = ["db/migrations/0002_b"]
+        self.trees[TIP] = ["db/migrations/0004_d/migration.sql", "db/migrations/meta", "db/migrations/0002_b"]
+    def adds(self, *paths, **kw):
+        p = self.add(pr(1, **kw)); self.trees[p["headRefOid"]] = [*self.trees[FORK], *paths]; return p  # cleared and reviewed
+    def held(self, p): return M.order_hold("o/r", p, ORDER)
     def test_entry_must_sort_after_the_newest_on_the_base(self):
-        for want, path in ((True, "0003_x.sql"), (True, "0004_x.sql"), (False, "0005_x.sql"), (True, "0003_x/migration.sql"),
-                           (False, "0005_x/migration.sql"), (False, "0002_b/extra.sql"), (False, "notes.sql"), (False, ".gitkeep"), (False, "archive/0001_x.sql")):
-            self.assertEqual(self.held(self.adds("db/migrations/" + path)), want, path)
-        self.assertIn("main", self.reads)  # the base as it is now
-    def test_missing_folder_holds_nothing_and_what_cannot_be_read_does(self):
-        p = self.adds("db/migrations/0001_x.sql")
-        self.folders["db/migrations"] = RuntimeError("gh: Not Found (HTTP 404)"); self.assertFalse(self.held(p))
-        for said in ("gh: Server Error (HTTP 500)", "gh: rate limit exceeded (HTTP 403)"):
-            self.folders["db/migrations"] = RuntimeError(said); self.assertRaises(RuntimeError, M.order_hold, "o/r", p, ORDER)
-        p = self.adds("db/migrations/0005_x.sql"); self.broken = {p["headRefOid"]}; self.assertTrue(self.held(p))
-    def test_a_pr_too_large_to_diff_is_ordered_by_its_whole_file_list_and_cleared_for_one_commit(self):
-        moves, p = [changed(f"apps/{i}.ts", "renamed", old=f"src/{i}.ts") for i in range(2385)], self.add(pr(1, A, changedFiles=2385))
-        self.files = moves; M.clear("o/r", 1, A, False); self.assertEqual((self.posted(A)[0]["description"], self.holds(p, ORDER), self.held(p)), ("#1 content unhashed", [], False))
-        for status in ("added", "copied", "renamed"):
-            self.files = [*moves[1:], changed("db/migrations/0003_x.sql", status)]; self.assertIn("0003_x.sql sorts before", M.order_hold("o/r", p, ORDER), status)
-        for bad in (moves[1:], [*moves[1:], moves[1]], [*moves[1:], changed("x", "odd")]): self.files = bad; self.assertIn("could not be trusted", M.order_hold("o/r", p, ORDER))
-        self.files, self.tips = moves, ["t", "u"]; self.assertIn("moved while", M.order_hold("o/r", p, ORDER)); p["changedFiles"] = 3001; self.assertIn("3000 files at most", M.order_hold("o/r", p, ORDER)); p["changedFiles"], p["headRefOid"] = 300, B; p["commits"]["nodes"].append(commit(B)); self.assertEqual(self.holds(p), ["changed since it was cleared"])
-        self.assertIn("not reviewed yet, and too large for coderabbit_skip", self.holds(fresh(1, changedFiles=2385, labels=labels(M.SKIP), additions=999), {**ORDER, "review_over": 500}))
+        for late, path in ((True, "0003_x.sql"), (True, "0004_x.sql"), (False, "0005_x.sql"), (True, "0003_x/migration.sql"),
+                           (False, "0005_x/migration.sql"), (False, "0002_b/extra.sql"), (False, "notes.sql"), (False, "archive/0001_x.sql")):
+            self.assertEqual("sorts before 0004_d" in self.held(self.adds("db/migrations/" + path)), late, path)
+        self.assertEqual(self.held(self.adds("seeds/0001_x.sql")), "")  # a folder the base lacks
+    def test_what_cannot_be_read_whole_or_has_moved_is_held(self):
+        p = self.adds("db/migrations/0005_x.sql")
+        self.tips = [TIP, "f" * 40]; self.assertIn("moved", self.held(p))
+        self.prs[1] = pr(1, B); self.assertIn("moved", self.held(p))
+        for bad in ({"truncated": True, "tree": []}, {"tree": []}, {"truncated": False, "tree": [{}]}, RuntimeError("HTTP 500")):
+            self.trees[TIP] = bad; self.assertIn("order of its migrations is unknown", self.held(p), bad)
+    def test_a_pr_too_large_to_diff_is_ordered_cleared_for_one_commit_and_still_needs_review(self):
+        p = self.adds("db/migrations/0005_x.sql", changedFiles=3982); self.files *= 3982; head = p["headRefOid"]
+        M.clear("o/r", 1, head, False); self.assertEqual(self.posted(head)[0]["description"], "#1 content unhashed")
+        self.assertEqual((self.held(p), self.holds(p, ORDER)), ("", []))
+        p["headRefOid"] = B; p["commits"]["nodes"].append(commit(B)); self.assertTrue(self.holds(p))
+        unreviewed = fresh(changedFiles=3982, labels=labels(M.SKIP), additions=999)
+        self.assertIn("not reviewed yet, and too large for coderabbit_skip", self.holds(unreviewed, {**ORDER, "review_over": 500}))
     def test_merge_stops_when_the_base_moved_and_the_next_goes(self):
         prs = [self.adds("db/migrations/0005_x.sql"), pr(2)]; self.assertEqual(self.one(*prs, s=ORDER), [1])
-        self.folders["db/migrations"].append("0006_f"); self.assertEqual(self.one(*prs, s=ORDER), [2])
+        self.trees[TIP].append("db/migrations/0006_f"); self.assertEqual(self.one(*prs, s=ORDER), [2])
 class Reviews(Base):
     def next(self, s, m, *prs, **kw): return M.next_review("o/r", list(prs), s, M.ts(z(m)), **kw)[0]
     def test_g_discovers_only_reviewable(self):
