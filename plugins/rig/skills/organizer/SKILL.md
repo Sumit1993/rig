@@ -1,6 +1,6 @@
 ---
 name: organizer
-description: "Load when this thread routes work instead of building it: the operator hands you asks, you launch or settle lanes, keep the board, write issues, prepare a release, or run unattended."
+description: "Load when this thread routes work instead of building it: the operator hands you asks, you launch lanes, keep the board, write issues, prepare a release, or run unattended."
 metadata:
   version: "1.0.0"
 ---
@@ -33,11 +33,9 @@ Lanes that run together touch different files. A gap the operator meets first-ha
 
 Answer in one line they can correct: "You get X, and you know it works when Y", then what happens to it. That line becomes the card.
 
-## 3. Launching and settling
+## 3. Launching
 
 A lane starts from a card, with a brief and a model. Start the watcher with the first lane; a single lane may hold its own PR.
-
-Keep a thread with pending input open, even after its turn ends. Otherwise settle after handoff with a clean, pushed worktree.
 
 ## 4. Questions
 
