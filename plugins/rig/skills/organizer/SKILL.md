@@ -13,7 +13,7 @@ Own order, holds and exceptions. Read board and thread state only unless asked t
 
 ## 2. Intake
 
-Start first-hand user gaps immediately. Record each ask immediately as an outcome and observable check. Respect operator priority, otherwise append. Apply the first match after running `python3 <skill-dir>/../../scripts/merge-line.py load`:
+Discuss ideas here or with the existing lane. Record agreed work as an outcome and observable check. Prioritize firsthand faults. Respect operator priority, otherwise append. Apply the first match after running `python3 <skill-dir>/../../scripts/merge-line.py load`:
 
 1. Data loss, security, red default branch or blocked operator overrides limits. Start immediately.
 2. Route overlapping files to their owner. Parallel lanes need disjoint files.
@@ -23,7 +23,7 @@ Start first-hand user gaps immediately. Record each ask immediately as an outcom
 
 ## 3. Launch
 
-Use `references/launch.md` for briefs, `references/models.md` for every launch or delegate and `references/seats.md` for seats. Start the watcher with the first lane. A lone lane may watch its PR.
+Use `references/launch.md` for briefs, `references/models.md` for every launch or delegate and `references/seats.md` for seats. Verify ownership, model and effort after launch. Start the watcher with the first lane. A lone lane may watch its PR.
 
 ## 4. Decisions
 
