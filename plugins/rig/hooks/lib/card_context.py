@@ -113,13 +113,19 @@ def note_organizer(prompt, state):
     known = state / "organizer"
     if not known.is_file():
         if not (named and re.match(r"\W*(lane|pr-watcher)\b", brief, re.I)): return
-        for old in state.parent.glob("*"):
-            if time.time() - old.stat().st_mtime > 30 * 86400: shutil.rmtree(old, True)
         state.mkdir(parents=True, exist_ok=True)
         known.write_text(named, "utf-8")
     elif sender and sender == known.read_text("utf-8") or not re.match(r"\[T3 Code:|<|\[SYSTEM|Update on pull request", prompt):
         for mark in state.iterdir():
             if mark != known: mark.unlink(missing_ok=True)
+
+
+def trim(state):
+    """An idle session's state, down to its assignment: a thread may wake after months, and the rest is read again."""
+    try: kept = {k: v for k, v in json.loads(state.read_text("utf-8")).items() if k in ("own", "pending") and v}
+    except (OSError, ValueError, AttributeError): kept = {}
+    if kept: state.write_text(json.dumps({"own": None, "added": {}, **kept}), "utf-8")
+    else: state.unlink(missing_ok=True)
 
 
 def loader(plan):
@@ -289,7 +295,7 @@ def main():
             seen = {"own": None, "added": {}}
             state.parent.mkdir(parents=True, exist_ok=True)
             for old in state.parent.glob("*.json"):
-                if time.time() - old.stat().st_mtime > 30 * 86400: old.unlink(missing_ok=True)
+                if time.time() - old.stat().st_mtime > 30 * 86400: trim(old)
         if not seen["own"]: claim = assigned(said["prompt"], card_id)
     if seen is None: return
     own = seen["own"]

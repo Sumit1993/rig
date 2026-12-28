@@ -39,7 +39,7 @@ The PR body has a "Frontend gate" section with one entry per matched row and per
 - for a shared token, component or API, every screen it reaches;
 - every open material finding and what was done about it.
 
-Link each picture or report at the commit that made it, never at a branch: `merge-line.py check` opens them. Session ids, local paths and board cards never go on the PR.
+Link each picture and report at the commit that made it, never at a branch. `merge-line.py check` needs a picture; it leaves a report to the reader. Session ids, local paths and board cards never go on the PR.
 
 A commit after that SHA that changes a reviewed surface reopens that entry. The gate fails on any of these:
 

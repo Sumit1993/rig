@@ -540,7 +540,7 @@ def board_lines(repo, prs, s):
             f"in progress, but every PR has ended: {names([c for c, x in all_ if c['status'] == 'In Progress' and x and x.startswith('its PR')])}",
             f"done, but a PR is still open: {names([c for c in done if linked_prs(repo, c) & open_])}",
             f"questions for the operator: {sum(c.get('openQuestionCount') or 0 for c, _ in all_)}",
-            f"untouched for 30 days, to archive: {names([c for c, _ in all_ if c['status'] not in ('In Progress', 'In Review') and old(c)])}"]
+            f"untouched for 30 days, to review: {names([c for c, _ in all_ if c['status'] not in ('In Progress', 'In Review') and old(c)])}"]
 
 
 def tick(repo, dry):

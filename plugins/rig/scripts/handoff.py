@@ -3,7 +3,7 @@
 It proves that every changed file is accounted for and that UI evidence exists and is current. Whether a reason is good,
 or a screen looks right, is for the person who clears: the totals are printed for them.
 """
-import fnmatch, json, os, posixpath, re, subprocess
+import base64, fnmatch, json, os, posixpath, re, subprocess
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -11,7 +11,9 @@ HOME = Path.home()
 KINDS = ("move", "paths", "edit", "new", "remove")
 UI = re.compile(r"(?<!\.test)(?<!\.spec)(?<!\.stories)\.(tsx|jsx|vue|svelte|astro|css|scss|less|html|swift)$", re.I)
 IMPORT = re.compile(r"""^(\s*(?:import\b|export\b|\}\s*from\b|[\w\s{},:]*=\s*(?:await\s+)?(?:require|import)\()[^"']*)(["'])(\.[^"']*)\2([\s;)]*(?:\.\w+;?)?\s*)$""")
-WRITES = r">|\bsed -i|write|apply_patch|\btee\b"
+MOVES = r"\s*\w+(\([^)]*\))?!?:\s*(mov|renam|relocat|reorgani[sz]|restructur)(e|es|ed|ing)?\b"
+PICTURE = re.compile(rb"\x89PNG\r\n|\xff\xd8\xff|GIF8|RIFF....WEBP", re.S)
+WRITES = r"\bsed\b[^|;]* -\w*i|write_text|writeFile|WriteAll|\.write\(|Set-Content|Out-File|\btee\b"
 
 
 def section(body, name):
@@ -71,11 +73,14 @@ def from_git(base, head):
 
 
 def scope(pr, body, files):
-    """Every changed file under a line of `## Scope`, for a refactor, a mostly-moved PR or one that has the section."""
+    """Every changed file under a line of `## Scope`: for a refactor, a mostly-moved PR, one that has the section, and one
+    called a move or a chore that moves files and also does something else."""
     moves = {stem(f["previous_filename"]): stem(f["filename"]) for f in files if f["status"] == "renamed"}
     text, moved = section(body, "Scope"), sum(kinds(f, moves) == ("move",) for f in files)
     if text is None:
-        if not re.match(r"\s*refactor\b", pr["title"], re.I) and moved <= len(files) - moved: return [], []
+        mixed = any(f["status"] in ("renamed", "removed") for f in files) and any(not {"move", "paths"} & set(kinds(f, moves)) for f in files)
+        named = re.match(MOVES, pr["title"], re.I) or re.match(r"\s*chore\b", pr["title"], re.I) and moves
+        if not re.match(r"\s*refactor\b", pr["title"], re.I) and moved <= len(files) - moved and not (mixed and named): return [], []
         return [f"It moves or restructures code and has no `## Scope`. List every change as `- <{'|'.join(KINDS)}>: `path/**`, because ...`."], []
     out, notes, left = [], [], [(f, kinds(f, moves)) for f in files]
     for line in re.findall(rf"^\s*[-*] +((?:{'|'.join(KINDS)}):.*)$", text, re.M | re.I):
@@ -102,6 +107,14 @@ def session_log(ident):
     return next((f for d, g in ((".claude/projects", f"*/{ident}.jsonl"), (".codex/sessions", f"**/rollout-*{ident}.jsonl")) for f in (HOME / d).glob(g)), None)
 
 
+def writes(name, text, ui):
+    """Whether a tool call changes one of these files; reading one, or `2>/dev/null`, does not."""
+    if name in ("Edit", "Write", "MultiEdit"): return any(f in text for f in ui)
+    if name not in ("Bash", "PowerShell", "exec"): return False
+    into = "|".join(map(re.escape, ui))
+    return bool(re.search(rf"(>|\*\*\* (Add|Update) File:)\s*[^\s|;&<>]*({into})", text) or re.search(WRITES, text) and re.search(into, text))
+
+
 def loaded_late(log, ui):
     """The design skills that session had not loaded when it first wrote one of these files; None when it wrote none."""
     need = {"frontend"} | ({"impeccable"} if any((HOME / d / "skills" / "impeccable").exists() for d in (".claude", ".codex", ".agents")) else set())
@@ -115,21 +128,23 @@ def loaded_late(log, ui):
         for name, given in calls:
             text = re.sub(r"[\\/]+", "/", json.dumps(given))
             if name == "Skill": need.discard(str(given.get("skill")).split(":")[-1])
-            elif any(f in text for f in ui) and (name in ("Edit", "Write", "MultiEdit") or name in ("Bash", "PowerShell", "exec") and re.search(WRITES, text)): return need
+            elif writes(name, text, ui): return need
             else: need -= {s for s in need if f"{s}/SKILL.md" in text}
     return None
 
 
 def builders(state, session, ui):
-    """The sessions that built these screens, and what each had not loaded. A lane's own `check` puts its session on the
-    local list, so no session id is ever written on the PR."""
+    """The sessions that built these screens, and what each had not loaded; None for one whose log is not here. A lane's own
+    `check` puts its session on the local list, so no session id is ever written on the PR."""
     known = state.read_text("utf-8").split() if state.is_file() else []
     out = {}
     for s in dict.fromkeys([*known, session or os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("CODEX_THREAD_ID") or ""]):
-        if (log := session_log(s)) and (late := loaded_late(log, ui)) is not None: out[s] = late
-    if set(out) - set(known):
+        if not (log := session_log(s)):
+            if s and s in (*known, session): out[s] = None
+        elif (late := loaded_late(log, ui)) is not None: out[s] = late
+    if new := [s for s in out if out[s] is not None and s not in known]:
         state.parent.mkdir(parents=True, exist_ok=True)
-        state.write_text("\n".join(dict.fromkeys([*known, *out])), "utf-8")
+        state.write_text("\n".join([*known, *new]), "utf-8")
     return out
 
 
@@ -153,10 +168,11 @@ def evidence(gh, repo, pr, body, files, state, session):
             if m := re.match(here, link, re.I):
                 sha, name = m[1], unquote(m[2])
                 if not re.fullmatch(r"[0-9a-f]{40}", sha): out.append(f"Pin this link to a commit, since a branch moves on: {link}"); continue
-                if not re.search(r"\.(png|jpe?g|webp|gif)$", name, re.I) and sha not in commits: out.append(f"{name} is neither a picture nor part of this PR."); continue
+                if not re.search(r"\.(png|jpe?g|webp|gif)$", name, re.I): notes.append(f"not a picture, read it: {link}"); continue
                 got = made(sha); blob = (got["files"] or {}).get(name)
                 if not blob or ran and got["at"] < made(ran[-1])["at"]: out.append(f"{name} was not made for this version of the screens."); continue
                 if blob in seen: out.append(f"{name} is the same file as {seen[blob]}."); continue
+                if not PICTURE.match(base64.b64decode(gh("api", f"repos/{repo}/git/blobs/{blob}", "--jq", ".content"))): out.append(f"{name} is not a picture."); continue
                 seen[blob] = name
             elif m := re.match(rf"https://github\.com/{re.escape(repo)}/actions/runs/(\d+)", link, re.I):
                 sha, _, end = gh("api", f"repos/{repo}/actions/runs/{m[1]}", "--jq", '.head_sha+" "+(.conclusion//"unfinished")').strip().partition(" ")
@@ -165,10 +181,11 @@ def evidence(gh, repo, pr, body, files, state, session):
         except RuntimeError as e:
             if not re.search(r"HTTP 4(04|22)", str(e)): raise
             out.append(f"Its evidence does not exist: {link}")
-    if not seen: out.append("Its Frontend gate links no picture or report that can be checked.")  # a green run says nothing about a look
+    if not seen: out.append("Its Frontend gate links no picture that shows this version of the screens.")  # a document or a green run shows no screen
     built = builders(state, session, ui)
-    if not built: out.append("No session log on this machine shows who built these screens: the lane runs `merge-line.py check` itself, or pass --session <id>.")
-    elif all(built.values()): out.append(f"The session that built these screens had not loaded {' and '.join(sorted(min(built.values(), key=len)))} first.")
+    if not built or None in built.values(): out.append(f"No session log on this machine shows who built these screens{''.join(f' ({s})' for s in built if built[s] is None)}: the lane runs `merge-line.py check` itself, or pass --session <id>.")
+    for s, late in built.items():
+        if late: out.append(f"Session {s}, which built some of these screens, had not loaded {' and '.join(sorted(late))} first.")
     return out, notes
 
 

@@ -29,7 +29,7 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/dispatch.sh\"",
-            "commandWindows": "& \"$env:ProgramFiles\\Git\\bin\\bash.exe\" \"${CLAUDE_PLUGIN_ROOT}/hooks/dispatch.sh\"; exit $LASTEXITCODE",
+            "commandWindows": "& \"$env:ProgramFiles\\Git\\bin\\bash.exe\" \"${CLAUDE_PLUGIN_ROOT}/hooks/dispatch.sh\"; if ($null -eq $LASTEXITCODE) { exit 2 }; exit $LASTEXITCODE",
             "timeout": 15,
             "statusMessage": "dispatch"
           }

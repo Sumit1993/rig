@@ -93,24 +93,43 @@ def owners(card):
     return [a.lstrip("@") for a in card.get("assignees") or []] + [cards.thread(r) or r for r in card.get("references") or [] if re.match(r"t3-thread:|mcp:|thread:", r)]
 
 
+def card_in(brief, prefix):
+    return re.search(rf"(?<![A-Za-z0-9]){prefix}-\d+(?:\.\d+)*", "\n".join(lines(brief)[:cards.HEAD]), re.I)
+
+
+def destination(brief, cwd, root):
+    """The repository a brief is for. The host's projectId doesn't say which that is, so `Project: <name>` does."""
+    here, named = cards.project(cwd), said(brief, "Project")
+    name = named.split()[0].strip("`.,;").removesuffix(".git").split("/")[-1] if named else here
+    if name != here and not (root / name / "flow.json").is_file() and (own := cards.board(here, root)) and card_in(brief, own[1]): return here
+    return name
+
+
+def level_of(brief, cwd, root):
+    """The model level of the project the work goes to, not of the one that sends it."""
+    try: name = destination(brief, cwd, root)
+    except Exception: name = ""  # the board check asks again and refuses
+    for f in ([root / name / "flow.json"] if name else []) + [root / "models"]:
+        try: level = json.loads(f.read_text("utf-8")).get("models") if f.suffix else f.read_text("utf-8").strip()
+        except (OSError, ValueError): continue
+        if level: return level if level in ("best", "saving") else "balanced"
+    return "balanced"
+
+
 def board_faults(tool, brief, inp, cwd, root):
     """A build lane of a project with a board: its card, that card's holds, and one launch per attempt."""
     task = said(brief, "Task").split(" ")[0].strip("`.,;").lower()
     lane = role(brief) == "lane"
     if not lane and (task not in CODE or tool == "delegate_task"): return []
-    # The host's projectId says nothing about which repository it is, so another project is named by its repository.
-    name = here = cards.project(cwd)
-    if named := said(brief, "Project"): name = named.split()[0].strip("`.,;").removesuffix(".git").split("/")[-1]
-    named_card = lambda prefix: re.search(rf"(?<![A-Za-z0-9]){prefix}-\d+(?:\.\d+)*", "\n".join(lines(brief)[:cards.HEAD]), re.I)
+    name = destination(brief, cwd, root)
     found = cards.board(name, root)
-    if not found and name != here and (own := cards.board(here, root)) and named_card(own[1]): name, found = here, own
     if not found: return []
     plan, prefix = found
-    m = named_card(prefix)
+    m = card_in(brief, prefix)
     if not m:
         if inp.get("scratch"): return []  # a scratch thread has no repository to build in
         return [f"{name} has a board: name the lane's card ({prefix}-<n>) in the first lines, after finding or creating it.",
-                *([] if named else ["A lane for another repository says `Project: <its name>`; projectId alone does not show which one it is."])]
+                *([] if said(brief, "Project") else ["A lane for another repository says `Project: <its name>`; projectId alone does not show which one it is."])]
     if tool == "create_threads": return ["Launch a card's lane alone with t3_thread_launch: one request id can't stand for several lanes."]
     ident, view = m[0].upper(), cards.loader(plan)
     card, out, chain = view("task", ident), [], []
@@ -181,14 +200,7 @@ def main():
     elif tool == "delegate_task": asked = [(str(inp.get("task") or ""), inp.get("target") or {})]
     elif tool == "t3_thread_launch": asked = [(str(inp.get("message") or ""), inp.get("modelSelection") or {})]
     else: return []
-    level = ""
-    try: name = cards.project(cwd)
-    except Exception: name = ""  # the board check below asks again and refuses
-    for f in (root / name / "flow.json", root / "models"):
-        try: level = level or (str(json.loads(f.read_text("utf-8")).get("models") or "") if f.suffix else f.read_text("utf-8").strip())
-        except (OSError, ValueError): pass
-    if level not in ("best", "saving"): level = "balanced"
-    faults = [x for brief, pick in asked for x in model_faults(brief, pick, level)]
+    faults = [x for brief, pick in asked for x in model_faults(brief, pick, level_of(brief, cwd, root))]
     if faults: return faults  # before the board, so a refused launch reserves nothing
     try: return [x for brief, _ in asked for x in board_faults(tool, brief, inp, cwd, root)]
     except Exception as e: return [f"The board could not be checked ({type(e).__name__}: {e}), so this lane may not start."]

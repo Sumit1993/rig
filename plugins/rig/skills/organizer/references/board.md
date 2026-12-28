@@ -21,7 +21,7 @@ A project whose `~/ai-context/<repo>/flow.json` names a board folder as `plan` k
 - Ask on the blocked card (`task ask`), with your pick; `task list --needs-feedback` lists the open ones.
 - `merge-line.py tick` moves a card with its PR. One merged with checks open returns to In Progress: list it for the operator or launch a lane.
 - Only what the operator said is a decision: in their words, dated, written the same turn, linked on the cards it governs. A new ruling supersedes the old one. A choice inside one card is the answer to its question (`task answer`).
-- `merge-line.py load` names cards nobody touched for 30 days: archive them, and tell the operator in one line. At a release, archive the Done ones. Archived cards can be searched and brought back.
+- `merge-line.py load` names cards nobody touched for 30 days: check whether each still stands, a hold or an open question included. Age never archives unfinished work; the operator's word does. At a release, archive the Done ones.
 
 ## No board
 

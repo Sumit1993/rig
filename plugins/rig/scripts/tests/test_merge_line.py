@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Behaviour tests for merge-line.py. No network: the module's gh() is a fake; AI_CONTEXT_ROOT is a temp dir."""
-import atexit, contextlib, datetime as dt, importlib.util, io, json, os, re, shutil, sys, tempfile, time, unittest
+import atexit, base64, contextlib, datetime as dt, importlib.util, io, json, os, re, shutil, sys, tempfile, time, unittest
 from pathlib import Path
 from unittest import mock
 
@@ -15,7 +15,6 @@ CHANGED = DIFF + "+sneaky\n"
 ASK = "@coderabbitai review"
 S = {"auto_merge": True, "merge_method": "squash"}
 def z(m=0): return (T + dt.timedelta(minutes=m)).isoformat().replace("+00:00", "Z")
-def at(m): return T + dt.timedelta(minutes=m)
 def state(): return {"queue": []}
 def note(body, m, who="coderabbitai"): return {"author": {"login": who}, "createdAt": z(m), "updatedAt": z(m), "body": body}
 def review(m, body="ok", who="coderabbitai", of=None): return {"author": {"login": who}, "submittedAt": z(m), "body": body, "commit": {"oid": of} if of else None}
@@ -81,9 +80,9 @@ class Base(unittest.TestCase):
         if m := re.search(r"compare/\S+?\.\.\.([0-9a-f]{40})", text): return self.read(m[1], self.diffs.get(m[1], DIFF))
         if "/files" in text: return "\n".join(map(json.dumps, self.files))
         if re.search(r"repos/o/r/pulls/\d+$|pulls/\d+ --jq", text): return json.dumps({"body": self.body, "base": self.base})
-        if m := re.search(r"repos/o/r/(commits|actions/runs)/(\S+)", text):
-            if m[2] not in self.found: raise RuntimeError("HTTP 404")
-            return self.found[m[2]]
+        if m := re.search(r"repos/o/r/(?:commits/|actions/runs/|(?=git/blobs/))(\S+)", text):
+            if m[1] not in self.found: raise RuntimeError("HTTP 404")
+            return self.found[m[1]]
         self.writes.append(a)
         if "--disable-auto" in a: self.prs[int(a[2])]["autoMergeRequest"] = None
         elif "merge" in a: self.read(("merge", int(a[2])), "")
@@ -134,12 +133,11 @@ class Clearance(Base):
                                  (1, "other", status(desc(1)), None), (2, "me", status(desc(1)), None), (1, "me", status(desc(1), st="FAILURE"), None)):
             got = M.clearance(pr(n, A, commits=nodes(commit(A, st))), who)
             self.assertEqual(got and (got["sha"], got["hash"], bool(got["again"])), want); self.assertTrue(not got or got["at"])
-    def test_c_newest_wins_and_force_push_counts(self):
+    def test_c_newest_wins_force_push_counts_and_a_new_base_ends_it(self):
         old, new = commit(B, status(desc(1, CHANGED), -60)), commit(A, status(desc(1), -10))
         for order in ([old, new], [new, old]): self.assertEqual(M.clearance(pr(1, A, commits=nodes(*order)), "me")["sha"], A)
         gone = pr(1, B, commits=nodes(commit(B)), timelineItems=nodes({"beforeCommit": commit(A, status(desc(1)))["commit"]}))
         self.assertEqual(M.clearance(gone, "me")["sha"], A); self.assertEqual(self.holds(gone), [])
-    def test_c_retargeted_base_ends_it(self):
         self.diffs[A] = CHANGED; self.assertTrue(self.holds(pr(1, A, baseRefName="other")))
 
 class Holds(Base):
@@ -147,8 +145,6 @@ class Holds(Base):
         """`cases` say how each PR differs from one that may merge, `count` how many reasons hold it."""
         for kw in cases:
             with self.subTest(kw=kw, s=s): self.assertEqual(len(self.holds(pr(**kw), s)), count, self.holds(pr(**kw), s))
-    def test_d_ready_and_base_merged_in_hold_nothing(self):
-        self.held(0, *({"mergeStateStatus": x} for x in ("CLEAN", "UNSTABLE", "HAS_HOOKS"))); self.assertEqual(self.holds(moved()), [])
     def test_d_each_reason(self):
         self.held(1, {"state": "CLOSED"}, {"state": "MERGED"}, {"isDraft": True}, {"headRefName": "release-please--x"}, {"author": {"__typename": "Bot", "login": "b"}},
                   {"reviewThreads": nodes({"isResolved": False})}, {"commits": nodes(commit("1" * 40))},
@@ -161,7 +157,8 @@ class Holds(Base):
     def test_d_changed_or_unreadable(self):
         p = moved(); self.diffs[p["headRefOid"]] = CHANGED; self.assertTrue(self.holds(p))
         self.broken.add(p["headRefOid"]); self.assertTrue(self.holds(p))
-    def test_d_exceptions(self):
+    def test_d_what_holds_nothing(self):
+        self.held(0, *({"mergeStateStatus": x} for x in ("CLEAN", "UNSTABLE", "HAS_HOOKS"))); self.assertEqual(self.holds(moved()), [])
         self.held(0, {"labels": labels("coderabbit_skip"), "reviews": nodes()}, {"reviews": nodes(), "comments": nodes(note("No actionable comments were generated", -40))},
                   {"checks": checks(legacy("FAILURE", "rig/cleared"), legacy("ERROR", "CodeRabbit"))}, {"checks": checks(legacy("PENDING", "ci/x"), run(None))},
                   {"reviewThreads": nodes({"isResolved": True})}, {"reviews": nodes(review(-60, "Outside diff range comments (2)"))})
@@ -174,9 +171,8 @@ class Holds(Base):
             self.assertEqual(["coderabbit_skip" in x for x in got], [True] * held, (add, delete, over))
     def test_d_a_cancelled_run_counts_until_a_newer_one_has_the_check(self):
         old, new = run("FAILURE", suite="CANCELLED"), {**run("SUCCESS"), "startedAt": z(-1)}
-        self.assertEqual(self.holds(pr(checks=checks(old, new))), [])
-        for c in ([old], [old, {**new, "name": "other"}], [old, {**new, "conclusion": "FAILURE"}], [run("FAILURE"), new]):  # the last passed only on a rerun
-            self.assertTrue(self.holds(pr(checks=checks(*c))), c)
+        for held, *c in ((False, old, new), (True, old), (True, old, {**new, "name": "other"}), (True, old, {**new, "conclusion": "FAILURE"}), (True, run("FAILURE"), new)):  # the last passed only on a rerun
+            self.assertEqual(bool(self.holds(pr(checks=checks(*c)))), held, c)
     def test_d_review_again_needs_a_review_of_that_commit_or_later(self):
         old, later = "c" * 40, "1" * 40; said = "No actionable comments. Reviewing files between " + B + " and "
         line = nodes(commit(old), commit(A, status(desc(1, again=True))), commit(later))
@@ -185,8 +181,7 @@ class Holds(Base):
             got = self.holds(pr(1, later, commits=line, reviews=nodes(*[review(-10, of=of)] * bool(of)), comments=nodes(*[note(text, -10)] * bool(text))))
             self.assertEqual(bool(got), held, (of, text))
 
-class Moved(Base):
-    """Clearance after the head moved: cleared at A, now at 1111."""
+class Moved(Base):  # cleared at A, now at 1111
     def case(self, was, now):
         p = moved(); self.diffs = {A: was, p["headRefOid"]: now}; self.broken = set(); return p
     def test_4_untouched_base_needs_the_same_blob(self):
@@ -203,6 +198,7 @@ class Merge(Base):
     def test_e_merges_one_p0_first_then_lowest(self):
         self.assertEqual(self.one(pr(3), pr(1), pr(2)), [1]); self.assertEqual(self.one(pr(1), pr(3, labels=labels("p0")), pr(2)), [3])
         self.assertEqual(self.one(pr(1, isDraft=True), pr(2)), [2]); self.assertEqual(self.one(pr(1, isDraft=True)), [])
+        for s in ({}, {"auto_merge": False}): self.assertEqual(self.one(pr(1), s=s), [])
     def test_e_method_head_and_subject(self):
         for method in ("merge", "squash", "rebase"):
             self.one(pr(1, A), s={"auto_merge": True, "merge_method": method})
@@ -217,8 +213,6 @@ class Merge(Base):
             with mock.patch.object(M.time, "sleep"), contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(M.merge_one("o/r", [self.prs[1]], S, "me", False), errors)
             self.assertIn(told, out.getvalue()); self.assertEqual((answers, self.writes), ([], []))
-    def test_e_auto_merge_off(self):
-        for s in ({}, {"auto_merge": False}): self.assertEqual(self.one(pr(1), s=s), [])
     def test_2_base_hold(self):
         ok, bad, cancelled = rollup(run("SUCCESS")), rollup(run("FAILURE")), rollup(run("FAILURE", suite="CANCELLED"))
         lint = lambda c, **kw: run(c, "lint", **kw)
@@ -248,7 +242,6 @@ class Merge(Base):
 
 class Flag(Base):
     def flag(self, dry=False, s=S): return M.flag_changed("o/r", list(self.prs.values()), s, "me", dry)
-    def off(self): return [int(a[2]) for a in self.writes if "--disable-auto" in a]
     def test_f_flags_changed_content_once(self):
         p = self.add(moved()); self.diffs[p["headRefOid"]] = CHANGED
         self.assertFalse(self.flag()); self.assertFalse(self.flag())
@@ -259,7 +252,7 @@ class Flag(Base):
             self.writes.clear(); self.prs = {}; p = moved(3, **armed); self.diffs[p["headRefOid"]] = CHANGED
             self.add(fresh(1, **armed), pr(2, **armed), p, pr(4, headRefName="release-please--x", **armed),
                      pr(5, author={"__typename": "Bot", "login": "b"}, **armed), fresh(6))
-            self.flag(dry, s); self.assertEqual((sorted(self.off()), len(self.posted("3" * 40))), (off, 0 if dry else 1), s)
+            self.flag(dry, s); self.assertEqual((sorted(int(a[2]) for a in self.writes if "--disable-auto" in a), len(self.posted("3" * 40))), (off, 0 if dry else 1), s)
         self.assertEqual(self.writes, [])  # the last was a dry run
 
 def new_file(path):
@@ -279,26 +272,25 @@ class Order(Base):
                            (False, "0005_x/migration.sql"), (False, "0002_b/extra.sql"), (False, "notes.sql"), (False, ".gitkeep"), (False, "archive/0001_x.sql")):
             self.assertEqual(self.held(self.adds("db/migrations/" + path)), want, path)
         self.assertIn("main", self.reads)  # the base as it is now
-    def test_missing_folder_holds_nothing_other_failures_raise(self):
+    def test_missing_folder_holds_nothing_and_what_cannot_be_read_does(self):
         p = self.adds("db/migrations/0001_x.sql")
         self.folders["db/migrations"] = RuntimeError("gh: Not Found (HTTP 404)"); self.assertFalse(self.held(p))
         for said in ("gh: Server Error (HTTP 500)", "gh: rate limit exceeded (HTTP 403)"):
             self.folders["db/migrations"] = RuntimeError(said); self.assertRaises(RuntimeError, M.order_hold, "o/r", p, ORDER)
-    def test_unreadable_diff_holds(self):
         p = self.adds("db/migrations/0005_x.sql"); self.broken = {p["headRefOid"]}; self.assertTrue(self.held(p))
     def test_merge_stops_when_the_base_moved_and_the_next_goes(self):
         prs = [self.adds("db/migrations/0005_x.sql"), pr(2)]; self.assertEqual(self.one(*prs, s=ORDER), [1])
         self.folders["db/migrations"].append("0006_f"); self.assertEqual(self.one(*prs, s=ORDER), [2])
 
 class Reviews(Base):
-    def next(self, s, m, *prs, **kw): return M.next_review("o/r", list(prs), s, at(m), **kw)[0]
+    def next(self, s, m, *prs, **kw): return M.next_review("o/r", list(prs), s, M.ts(z(m)), **kw)[0]
     def test_g_discovers_only_reviewable(self):
         for p in (pr(), fresh(labels=labels("coderabbit_skip")), fresh(isDraft=True), fresh(headRefName="release-please--x"),
                   fresh(author={"__typename": "Bot", "login": "b"}), fresh(comments=nodes(note(ASK, -30, "me"))),
                   fresh(comments=nodes(note(ASK, -200, "me"), note(ASK, -90, "me")))):
             with self.subTest(p=p): self.assertIsNone(self.next(state(), 0, p))
         s = state(); self.next(s, 0, fresh(isDraft=True)); self.assertEqual(self.next(s, 1, fresh(2), fresh()), 2)  # a draft takes no place
-        n, log = M.next_review("o/r", [fresh()], state(), at(0)); self.assertEqual((n, type(log)), (1, list))
+        n, log = M.next_review("o/r", [fresh()], state(), T); self.assertEqual((n, type(log)), (1, list))
     def test_g_blocked_or_parked_is_not_asked_needs_operator_is(self):
         for label, asked in (("blocked", 2), ("parked", 2), ("needs-operator", 1)):
             with self.subTest(label=label):
@@ -382,8 +374,9 @@ class Cards(Base):
         self.assertEqual(self.move(cards, gone={7: "MERGED", 8: "MERGED", 9: "CLOSED"}), {"PL-1": "Done", "PL-2": "Done", "PL-3": "Done"})
         self.assertEqual(self.asked_states, [[7, 8, 9]])
     def test_load_names_a_done_card_with_an_open_pr(self):
-        self.cards = [card("PL-1", "Done", 7), card("PL-2", "Done", 8), card("PL-3", "In Review", 7)]; self.gone = {8: "MERGED"}
-        self.assertIn("done, but a PR is still open: 1 (PL-1)", M.board_lines("o/r", [pr(7, isDraft=True)], PLAN))
+        self.cards = [card("PL-1", "Done", 7), card("PL-2", "Done", 8), card("PL-3", "In Review", 7), {**card("PL-4", "To Do"), "openQuestionCount": 1, "updatedAt": z(-50000)}]
+        self.gone = {8: "MERGED"}; out = M.board_lines("o/r", [pr(7, isDraft=True)], PLAN); self.assertIn("done, but a PR is still open: 1 (PL-1)", out)
+        self.assertIn("untouched for 30 days, to review: 1 (PL-4)", out); self.assertNotIn("archive", " ".join(out))
         self.failing = True; self.assertEqual(len(M.board_lines("o/r", [], PLAN)), 1)
     def test_tick_moves_cards_last_and_a_broken_board_stops_nothing(self):
         self.flow(**PLAN); self.add(pr(1), fresh(2)); self.cards = [card("PL-1", "To Do", 2)]
@@ -399,15 +392,17 @@ SCOPE = "## Scope\n- move: `lib/new/**`\n- paths: `app/**`\n"
 BLOB, RUN = "https://github.com/o/r/blob/", "https://github.com/o/r/actions/runs/"
 
 class Handoff(Base):
-    def account(self, want, body, files, title="refactor: move", head=A, count=None, session="good-0001", part=0):
+    def account(self, want, body, files, title="refactor: move", head=A, count=None, session="good-0001", part=0, before=()):
         """What `check` refuses (part 0) or notes (part 1) names `want`; None is nothing at all."""
-        self.body, self.files = body, files; p = self.add(pr(1, head, title=title, changedFiles=count or len(files)))
+        self.body, self.files = body, files; p = self.add(pr(1, head, title=title, changedFiles=count or len(files), commits=nodes(*map(commit, [*before, head]))))
         got = M.handoff.check(self.gh, "o/r", p, ROOT, session)[part]
         self.assertIn(want, " ".join(got)) if want else self.assertEqual(got, [])
     def test_a_move_accounts_for_every_change(self):
         feature, other = changed("app/export.ts", "added"), changed("app/b.ts")
         for want, body, files, title in ((None, SCOPE, MOVE, "refactor: x"), ("no `## Scope`", "", MOVE, "chore: x"), (None, "", MOVE[2:], "fix: x"),
                 (None, SCOPE + "- new: `app/export.ts`, because the operator asked for export", [*MOVE, feature], "refactor: x"),
+                ("no `## Scope`", "", [MOVE[0], feature], "chore: move panels"), ("no `## Scope`", "", [MOVE[0], feature, other], "chore: tidy"),
+                (None, "", [MOVE[0], MOVE[2]], "chore: move panels"), (None, "", [MOVE[0], feature], "feat: export"), (None, "", [feature, other], "chore: move on"),
                 ("Name a folder", SCOPE + "- edit: `**`, because all", [*MOVE, other], "refactor: x"),
                 ("Say why", SCOPE + "- edit: `app/b.ts`", [*MOVE, other], "refactor: x")):
             with self.subTest(body=body, title=title): self.account(want, body, files, title)
@@ -431,25 +426,29 @@ class Handoff(Base):
         for want, head, count in ((None, clean, 3101), ("Not in `## Scope`: new app/export.ts (+1 -0)", mixed, 3102), ("Git here counts 3101", clean, 3102)):
             with self.subTest(want=want): self.account(want, SCOPE, MOVE, head=head, count=count)
     def test_ui_evidence_is_real_current_and_built_with_the_skills(self):
-        ui, home, C, D = [changed("web/a.tsx")], ROOT / "home", "c" * 40, "d" * 40; (home / ".claude/projects/p").mkdir(parents=True)
-        for name, *calls in (("good-0001", "Skill", "Edit"), ("late-0001", "Edit", "Skill"), ("idle-0001", "Skill")):
-            given = {"Skill": {"skill": "frontend"}, "Edit": {"file_path": "C:\\w\\web\\a.tsx"}}
-            rows = [{"message": {"content": [{"type": "tool_use", "name": c, "input": given[c]}]}} for c in calls]
-            (home / f".claude/projects/p/{name}.jsonl").write_text("\n".join(map(json.dumps, rows)))
-        made = {A: ("2", {}), C: ("3", {"a.png": "s1", "b.png": "s1", "README.md": "s2"}), D: ("1", {"old.png": "s3"})}
+        ui, home, C, D = [changed("web/a.tsx")], ROOT / "home", "c" * 40, "d" * 40
+        def claude(name, **given): return {"message": {"content": [{"type": "tool_use", "name": name, "input": given}]}}
+        def codex(name, text): return {"payload": {"type": "custom_tool_call", "name": name, "input": text}}
+        load, write = claude("Skill", skill="frontend"), claude("Edit", file_path="C:\\w\\web\\a.tsx")
+        for path, *rows in ((".claude/projects/p/good-0001", load, write), (".claude/projects/p/late-0001", write, load), (".claude/projects/p/idle-0001", load),
+                (".codex/sessions/rollout-1-codex-01", codex("exec", "cat web/a.tsx 2>/dev/null; cat frontend/SKILL.md"), codex("apply_patch", "*** Update File: web\\a.tsx")),
+                (".codex/sessions/rollout-1-codex-02", codex("apply_patch", "*** Update File: web\\a.tsx"))):
+            log = home / f"{path}.jsonl"; log.parent.mkdir(parents=True, exist_ok=True); log.write_text("\n".join(map(json.dumps, rows)))
+        made = {A: ("2", {"README.md": "s4", "fake.png": "s5"}), C: ("3", {"a.png": "s1", "b.png": "s1", "README.md": "s2"}), D: ("1", {"old.png": "s3"})}
         self.found = {"7": A + " success", "8": B + " success", **{sha: json.dumps({"at": at, "files": files}) for sha, (at, files) in made.items()}}
+        self.found.update({f"git/blobs/{x}": base64.b64encode(b"\x89PNG\r\n\x1a\n" if x != "s5" else b"# words").decode() for x in ("s1", "s3", "s5")})
         gate = f"## Frontend gate\nran on {A[:9]}\n"; shot = f"{gate}{BLOB}{C}/a.png"; other = "e" * 40
         self.enterContext(mock.patch.object(M.handoff, "HOME", home))
         self.enterContext(mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "", "CODEX_THREAD_ID": ""}))
-        for want, body in (('no "Frontend gate"', ""), ("no picture or report", gate + "https://example.com/x.png"), ("does not exist", f"{gate}{BLOB}{other}/c.png"),
-                ("Pin this link", f"{gate}{BLOB}main/README.md"), ("nor part of this PR", f"{gate}{BLOB}{C}/README.md"), ("not made for this", f"{gate}{BLOB}{D}/old.png"),
-                ("not made for this", f"{gate}{BLOB}{C}/z.png"), ("the same file", f"{shot} {BLOB}{C}/b.png"), ("no picture or report", gate + RUN + "7"),
+        for want, body in (('no "Frontend gate"', ""), ("no picture that", gate + "https://example.com/x.png"), ("does not exist", f"{gate}{BLOB}{other}/c.png"),
+                ("Pin this link", f"{gate}{BLOB}main/README.md"), ("no picture that", f"{gate}{BLOB}{A}/README.md"), ("is not a picture", f"{gate}{BLOB}{A}/fake.png"), ("not made for this", f"{gate}{BLOB}{D}/old.png"),
+                ("not made for this", f"{gate}{BLOB}{C}/z.png"), ("the same file", f"{shot} {BLOB}{C}/b.png"), ("no picture that", gate + RUN + "7"),
                 ("Run 8", gate + RUN + "8"), ("names no commit", shot.replace(A[:9], B[:9]))):
-            with self.subTest(want=want): self.account(want, body, ui, "feat: x")
-        for want, session in (("No session log", None), ("No session log", "fake-0001"), ("No session log", "idle-0001"), ("had not loaded frontend", "late-0001")):
-            shutil.rmtree(ROOT / "state", True); self.account(want, shot, ui, "feat: x", session=session)
-        shutil.rmtree(ROOT / "state", True)
-        for session in ("good-0001", None): self.account(None, shot, ui, "feat: x", session=session)  # the second finds the lane's own check
+            with self.subTest(want=want): self.account(want, body, ui, "feat: x", session=None)
+        for want, session in (("No session log", None), ("No session log", "fake-0001"), ("No session log", "idle-0001"), (None, "codex-01"), (None, "good-0001"), (None, None),
+                ("No session log", "fake-0001"), ("Session codex-02", "codex-02"), ("Session late-0001", "late-0001"), ("Session codex-02", "good-0001")):
+            self.account(want, shot, ui, "feat: x", session=session)  # each lane's own check is remembered, and one good lane hides no late one
+        self.diffs[B] = "web/a.tsx"; self.account("changed after that", shot, ui, "feat: x", head=B, before=[A])
         self.account(None, "", ui, "fix: a word")
 
 if __name__ == "__main__":
