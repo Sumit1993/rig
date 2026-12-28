@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.34.0](https://github.com/Sumit1993/rig/compare/rig-v0.33.1...rig-v0.34.0) (2026-12-28)
+
+
+### Features
+
+* report delivery evidence and dependency gaps without changing the board ([4696db0](https://github.com/Sumit1993/rig/commit/4696db0c9cd6c8b81a782c5e43dfd0a8853e6dab))
+
+
+### Bug Fixes
+
+* route coordination and research by task and scope PR watches ([17f7165](https://github.com/Sumit1993/rig/commit/17f7165e9ba80fcbedf9b84234da16b4433f53c2))
+* route work by task, scope PR watches and report delivery gaps ([78af7eb](https://github.com/Sumit1993/rig/commit/78af7eb47d367dfd4415f167bee46058b1648f44))
+
 ## [0.33.1](https://github.com/Sumit1993/rig/compare/rig-v0.33.0...rig-v0.33.1) (2026-12-28)
 
 
