@@ -5,12 +5,13 @@ The text goes to stdout alone; the state file keeps card ids and hashes, never c
 import hashlib, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import unquote
 
 LIMIT, MAIN, OTHER, OTHERS, HEAD = 5000, 3200, 700, 2, 8  # characters; other cards added; brief lines naming the own card
 DEADLINE = time.monotonic() + 9  # no lookup starts after this, so hooks.json's 15 s never drops what was read
 HOLD = r"\b(on hold|parked|paused|is held|waiting for the operator|no release)\b"
 LIFT = r"\b(resumed|unparked|lifted)\b|(\b(not|never|no longer)|n't)\W+(\w+\W+){0,2}(on hold|parked|paused|held|waiting)\b"
-LABEL = r"paused|hold|held|parked|blocked|withdrawn"
+LABEL = r"^(on[ -]?)?(paused|hold|held|parked|blocked|withdrawn)$"
 MUST = r"^(do not|never|no |park|hold|pause)|\b(no release|do not|must not|never|only|until)\b"
 QUIET = ("status", "blocked", "gap", "hold", "rule", "decision", "questions")  # own card changes that arrive unasked
 
@@ -21,18 +22,22 @@ def run(*args, **kw):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
-def board(cwd, root):
-    """The board folder of the project in `cwd` and its card prefix, or None."""
-    url = run("git", "-C", cwd, "remote", "get-url", "origin")
-    flow = root / re.split(r"[/:]", url.removesuffix(".git"))[-1] / "flow.json"
-    if not url or not flow.is_file(): return None
+def project(cwd):
+    """The name of the repository in `cwd`, "" when there is none."""
+    return re.split(r"[/:]", run("git", "-C", cwd, "remote", "get-url", "origin").removesuffix(".git"))[-1]
+
+
+def board(name, root):
+    """The board folder of the project `name` and its card prefix; None without one, an error when it can't be read."""
+    flow = root / name / "flow.json"
+    if not name or not flow.is_file(): return None
     plan = json.loads(flow.read_text("utf-8")).get("plan")
     if not plan: return None
     plan = Path(plan).expanduser()
     for f in ("backlog/config.yml", ".backlog/config.yml", "backlog.config.yml"):
         if (plan / f).is_file() and (m := re.search(r"^task_prefix:\W*([A-Za-z]+)", (plan / f).read_text("utf-8"), re.M)):
             return plan, m[1]
-    return None
+    raise FileNotFoundError(f"no board in {plan}")
 
 
 def assigned(text, card):
@@ -85,6 +90,36 @@ def hold(card):
 
 def plain(text):
     return " ".join(re.findall(r"\w+", text.lower()))
+
+
+def thread(text):
+    """The bare T3 thread id in an id, a t3-thread:// link or a line that holds one; "" when there is none."""
+    m = re.search(r"t3-thread://[^/\s]+/[^/\s]+/([\w%:-]{8,})", text) or re.search(r"(?<![\w%:/-])(?!t3-thread)((?=mcp:|thread:|[\w%:-]*\d)[\w%:-]{8,})", text)
+    return unquote(m[1]).rstrip(":") if m else ""
+
+
+def pings(root, session):
+    """The folder of what this session told its organizer: who that is, and a mark per matter."""
+    return root / "state" / "rig" / "pings" / re.fullmatch(r"[\w-]{8,}", session)[0]
+
+
+def note_organizer(prompt, state):
+    """Keep who briefed this lane or watcher, and forget what was told once they or a person write again."""
+    sender = re.match(r'\[T3 Code: the agent in T3 thread "([^"]+)"', prompt)
+    sender = thread(sender[1]) if sender else ""
+    brief = re.sub(r"^\[T3 Code:[^\]]*\]\s*", "", prompt)
+    line = re.search(r"\borganizer:([^\n]+)", brief, re.I)
+    named = line and thread(line[1]) or sender
+    known = state / "organizer"
+    if not known.is_file():
+        if not (named and re.match(r"\W*(lane|pr-watcher)\b", brief, re.I)): return
+        for old in state.parent.glob("*"):
+            if time.time() - old.stat().st_mtime > 30 * 86400: shutil.rmtree(old, True)
+        state.mkdir(parents=True, exist_ok=True)
+        known.write_text(named, "utf-8")
+    elif sender and sender == known.read_text("utf-8") or not re.match(r"\[T3 Code:|<|\[SYSTEM|Update on pull request", prompt):
+        for mark in state.iterdir():
+            if mark != known: mark.unlink(missing_ok=True)
 
 
 def loader(plan):
@@ -237,7 +272,8 @@ def main():
     said = json.loads(sys.stdin.buffer.read())
     root = Path(os.environ.get("AI_CONTEXT_ROOT") or Path.home() / "ai-context")
     session = re.fullmatch(r"[\w-]{8,}", said["session_id"])[0]
-    plan, prefix = board(said["cwd"], root)
+    if said["hook_event_name"] == "UserPromptSubmit": note_organizer(said["prompt"], pings(root, session))
+    plan, prefix = board(project(said["cwd"]), root)
     card_id = rf"(?<![A-Za-z0-9]){prefix}-\d+(?:\.\d+)*"
     ids = lambda text: list(dict.fromkeys(m.upper() for m in re.findall(card_id, text, re.I)))
     state = root / "state" / "rig" / "cards" / f"{session}.json"
@@ -326,4 +362,4 @@ def main():
     sys.stdout.buffer.write("\n\n".join([head, *out, ""])[:LIMIT].encode("utf-8"))
 
 
-main()
+if __name__ == "__main__": main()

@@ -18,7 +18,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
 | `scripts/drift.py` | Counts from session logs whether threads follow the rules; run at the weekly handoff |
 | `agents/planner` | The planner seat: specs and advice on Opus 5.6 at effort medium |
-The rig plugin ships only the gates that stop real harm: `no-thread-resolve`, `safe-stash` `ready-limit` and `model-reason` (a T3 launch or delegate names its model, and Opus carries an `Opus because:` line; quiet at level `best`). `card-context` gates nothing: for a board card a message names it adds a short assignment from `backlog --json` (status, holds, blockers, open criteria and questions, restrictions and pointers to decisions on it and its parents, the next step), at most 5,000 characters, the own card first. After that only what changed, a reworded decision with its new words; the whole again after a compaction. The thread's card is the first one a brief or a work order hands it, on any message; while it can't be read, that is said once. It reads `plan` in `flow.json`, and keeps only card ids and hashes in `~/ai-context/state/rig/cards/`.
+The rig plugin ships only the gates that stop real harm: `no-thread-resolve`, `safe-stash`, `ready-limit` and `dispatch`. `dispatch` refuses a T3 launch or delegate whose model or effort doesn't fit its declared `Task:` in `models.md` (quiet at level `best`), a build lane whose board card is held, blocked, finished or already launched, and a lane's repeated or routine message to its organizer. It reserves each launch in `~/ai-context/state/rig/launches/` and keeps who briefed a session in `state/rig/pings/`. `card-context` gates nothing: for a board card a message names it adds a short assignment from `backlog --json` (status, holds, blockers, open criteria and questions, restrictions and pointers to decisions on it and its parents, the next step), at most 5,000 characters, the own card first. After that only what changed, a reworded decision with its new words; the whole again after a compaction. The thread's card is the first one a brief or a work order hands it, on any message; while it can't be read, that is said once. It reads `plan` in `flow.json`, and keeps only card ids and hashes in `~/ai-context/state/rig/cards/`.
 
 `dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedure lives in a skill that loads on demand. It is harness-neutral: it names seats (organizer, planner, adversary, reader) and actions, and each harness reaches them with what it already exposes. `dotfiles/host/t3.md` holds the few facts a host does not tell an agent itself.
 
@@ -39,6 +39,7 @@ A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits 
 - `ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together.
 - `limited_types` narrows that to pull requests whose title has one of those types, so a `fix:` never waits. Without it every pull request counts; a title without a type always does.
 - `plugins/rig/scripts/merge-line.py` keeps the review queue, records what was cleared, and, where `auto_merge` is true, merges a cleared pull request at the exact commit it checked.
+- `merge-line.py clear` first compares the pull request with its own account of itself (`check` asks only that): every changed file of a refactor or a move under a line of its `## Scope`, and for new UI a "Frontend gate" whose evidence exists, is current, and comes from a session that loaded the design skills. `--operator-chose "<words>"` clears anyway.
 - `merge-line.py tick` runs from the machine's scheduler every 2 minutes, without a model; try it first with `tick --dry-run --repo <owner/name>`.
 - `merge-line.py load` shows the ready places taken, the drafts waiting for one, the review queue, and whether to land what is waiting before starting more.
 - `plan` is the folder of a [Backlog.md](https://github.com/MrLesk/Backlog.md) board (`npm i -g backlog.md`) with the columns To Do, In Progress, In Review and Done. `tick` moves a card that links a pull request: ready is In Review, merged with every check ticked is Done, merged with checks open goes back to In Progress. `load` adds what the board needs from a person, and Done cards whose pull request is still open.
@@ -62,7 +63,7 @@ Hooks that block or rewrite tool calls report their firing to `mage observe`. Th
 | `plugins/rig/hooks/safe-stash.sh` | `rig/guard/safe-stash` |
 | `plugins/rig/hooks/no-thread-resolve.sh` | `rig/guard/no-thread-resolve` |
 | `plugins/rig/hooks/ready-limit.sh` | `rig/guard/ready-limit` |
-| `plugins/rig/hooks/model-reason.sh` | `rig/guard/model-reason` |
+| `plugins/rig/hooks/dispatch.sh` | `rig/guard/dispatch` |
 
 ### Header convention and reporting
 

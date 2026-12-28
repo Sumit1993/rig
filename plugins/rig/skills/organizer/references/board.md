@@ -15,6 +15,7 @@ A project whose `~/ai-context/<repo>/flow.json` names a board folder as `plan` k
 
 - A card says what the person gets, in a title in the operator's words and one to three sentences, how they will know it works, in up to three checks a person can make, and links the rest: board documents, pictures in `backlog/assets/<card>/`, the PR.
 - Look for a card that covers the work before adding one. Only the operator's asks and real blockers become cards; a small finding goes in its PR or the report.
+- A hold is a label (`paused`, `on-hold`, `blocked`) or a dependency, on the card or a parent; the same word in a note binds nobody.
 - You own the board's order. A lane writes only on its own card, and the rulings it hears.
 - The lane is the assignee; its thread's link and its branch or PR are references. Before anyone stops, its notes say where the work stands and the one next step (`--notes` replaces; no diary, no handover file).
 - Ask on the blocked card (`task ask`), with your pick; `task list --needs-feedback` lists the open ones.

@@ -24,13 +24,14 @@
         ]
       },
       {
-        "matcher": "mcp__.+__(t3_thread_launch|delegate_task)",
+        "matcher": "mcp__.+__(t3_thread_launch|delegate_task|create_threads|t3_thread_send)",
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/model-reason.sh\"",
-            "timeout": 5,
-            "statusMessage": "model-reason"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/dispatch.sh\"",
+            "commandWindows": "& \"$env:ProgramFiles\\Git\\bin\\bash.exe\" \"${CLAUDE_PLUGIN_ROOT}/hooks/dispatch.sh\"; exit $LASTEXITCODE",
+            "timeout": 15,
+            "statusMessage": "dispatch"
           }
         ]
       },

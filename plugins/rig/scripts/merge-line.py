@@ -2,6 +2,7 @@
 """The merge line: the parts of landing a pull request that neither GitHub nor the harness does.
 
   merge-line.py clear <pr> <full sha> [--review-again]   record that this content may merge
+  merge-line.py check <pr>                               whether the PR's own account of itself holds; `clear` asks this too
   merge-line.py why <pr>                                 what still holds it, or "ready"
   merge-line.py load                                     how full the line is, and whether to land before starting more
   merge-line.py add <pr> [--first] | drop <pr> | list    the review queue
@@ -16,6 +17,9 @@ import argparse, datetime as dt, hashlib, json, os, re, shutil, subprocess, sys,
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import handoff
 
 CONTEXT, HOLD = "rig/cleared", {"needs-operator", "blocked", "parked"}
 BOT, ASK, SKIP = "coderabbitai", "@coderabbitai review", "coderabbit_skip"
@@ -270,10 +274,19 @@ def holds(repo, pr, s, who):
     return out
 
 
-def clear(repo, n, sha, again):
+def check(repo, pr, session=None):
+    """Print how the PR's body compares with the PR; returns the number of faults."""
+    faults, notes = handoff.check(gh, repo, pr, HOME, session)
+    for line in [*("  " + x for x in notes), *("REFUSED: " + x for x in faults)]: print(line)
+    return len(faults)
+
+
+def clear(repo, n, sha, again, session=None, chose=None):
     pr = one(repo, n)
     if pr["headRefOid"] != sha: raise Refused(f"#{n} is at {pr['headRefOid']}, not {sha}: check the new head first")
     if automatic(pr): raise Refused(f"#{n} is a release or bot PR")
+    if check(repo, pr, session) and not chose: raise Refused(f"#{n} is not cleared: its handoff does not hold")
+    if chose: say(f"#{n} cleared on the operator's word: {chose}")
     diff = diff_of(repo, pr); h = diff and fingerprint(diff)
     if h is None and pr["changedFiles"] < 300: raise Refused(f"could not read the diff of #{n}, try again")
     mark(repo, sha, "success", f"#{n} content {h or 'unhashed'}{', review again' if again else ''}")
@@ -552,14 +565,17 @@ def origin():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["clear", "why", "load", "add", "drop", "list", "tick"])
+    p.add_argument("cmd", choices=["clear", "check", "why", "load", "add", "drop", "list", "tick"])
     p.add_argument("pr", nargs="?", type=int); p.add_argument("sha", nargs="?")
     p.add_argument("--repo"); p.add_argument("--first", action="store_true"); p.add_argument("--dry-run", action="store_true"); p.add_argument("--review-again", action="store_true")
+    p.add_argument("--session", help="the session that built the screens; stays on this machine"); p.add_argument("--operator-chose", metavar="WORDS", help="clear although the handoff check refuses")
     a = p.parse_args()
-    if a.cmd in ("clear", "why", "add", "drop") and not a.pr: p.error("a PR number is needed")
+    if a.cmd in ("clear", "check", "why", "add", "drop") and not a.pr: p.error("a PR number is needed")
     if a.cmd == "clear" and not re.fullmatch(r"[0-9a-f]{40}", a.sha or ""): p.error("the full 40-character SHA you read is needed")
     repo = a.repo or origin()
-    if a.cmd == "clear": return clear(repo, a.pr, a.sha, a.review_again)
+    if a.cmd == "clear": return clear(repo, a.pr, a.sha, a.review_again, a.session, a.operator_chose)
+    if a.cmd == "check":
+        bad = check(repo, one(repo, a.pr), a.session); print(f"#{a.pr}: {bad or 'no'} faults"); return 1 if bad else 0
     if a.cmd == "why":
         pr = one(repo, a.pr); out = holds(repo, pr, s := settings(repo), me())
         if pr["state"] == "OPEN" and (h := base_hold(repo, pr, s)): out.append(h)

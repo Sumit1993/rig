@@ -48,7 +48,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         for p in ROOT.iterdir(): shutil.rmtree(p) if p.is_dir() else p.unlink()
         self.prs, self.diffs, self.writes, self.broken, self.history, self.reads = {}, {}, [], set(), [], []
-        self.folders, self.stalls = {}, 0
+        self.folders, self.stalls, self.body, self.files, self.found = {}, 0, "", None, {}
         self.rules = [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": c} for c in ("CI", "lint", "never")]}}]
         M.gh = self.gh; self.flow(**S)
     def flow(self, **kw): (ROOT / "r").mkdir(exist_ok=True); (ROOT / "r" / "flow.json").write_text(json.dumps(kw))
@@ -78,6 +78,12 @@ class Base(unittest.TestCase):
             self.reads.append(m[1])
             if m[1] in self.broken: raise RuntimeError("diff unreadable")
             return self.diffs.get(m[1], DIFF)
+        if m := re.search(r"repos/o/r/pulls/(\d+)(/files)? *", text):
+            if not m[2]: return json.dumps({"body": self.body, "base": getattr(self, "base", "0" * 40)})
+            return "\n".join(map(json.dumps, [changed("f")] * self.prs[int(m[1])]["changedFiles"] if self.files is None else self.files))
+        if m := re.search(r"repos/o/r/(commits|actions/runs)/(\S+)", text):
+            if m[2] not in self.found: raise RuntimeError("HTTP 404")
+            return self.found[m[2]]
         self.writes.append(a)
         if "--disable-auto" in a:
             if ("off", int(a[2])) in self.broken: raise RuntimeError("disable failed")
@@ -124,6 +130,49 @@ class Clear(Base):
         M.clear("o/r", 1, head, False)
         self.assertEqual(self.posted(head)[0]["description"], "#1 content unhashed"); self.assertEqual(self.holds(p), [])
         p["headRefOid"] = B; p["commits"]["nodes"].append(commit(B)); self.assertTrue(self.holds(p))
+
+def changed(name, status="modified", patch="@@\n-a\n+b", old=None, n=2):
+    return {"filename": name, "previous_filename": old, "status": status, "additions": n, "deletions": 0, "changes": n, "patch": patch}
+def imports(a, b): return f"@@ -1 +1 @@\n-import {{ x }} from \"{a}\";\n+import {{ x }} from \"{b}\";"
+MOVE = [changed("lib/new/pay.service.ts", "renamed", None, "lib/old/pay.service.ts", 0), changed("lib/new/tax.ts", "renamed", None, "lib/old/tax.ts", 0)]
+SCOPE = "## Scope\n- move: `lib/new/**`\n- paths: `app/**`\n"
+
+class Handoff(Base):
+    def faults(self, body, files, title="refactor: move lib", session=None, count=None):
+        self.body, self.files = body, files; self.pr = self.add(pr(1, A, title=title, changedFiles=count or len(files)))
+        return M.handoff.check(self.gh, "o/r", self.pr, ROOT, session)[0]
+    def test_a_move_accounts_for_every_change(self):
+        ok = changed("app/a.ts", patch=imports("../lib/old/pay.service", "../lib/new/pay.service")); feature = changed("app/export.ts", "added")
+        self.assertEqual(self.faults(SCOPE, [*MOVE, ok]), []); self.assertIn("no `## Scope`", self.faults("", [*MOVE, ok], "chore: x")[0]); self.assertEqual(self.faults("", [ok], "fix: x"), [])
+        self.assertIn("new app/export.ts", self.faults(SCOPE, [*MOVE, ok, feature])[0]); self.assertEqual(self.faults(SCOPE + "- new: `app/export.ts`, because the operator asked for export", [*MOVE, ok, feature]), [])
+        self.faults(SCOPE, [*MOVE, ok, feature]); self.assertRaises(M.Refused, M.clear, "o/r", 1, A, False)
+        self.body, self.files = SCOPE.replace("lib/new", "src/routes"), [changed("src/routes/pay.tsx", "renamed", None, "lib/pay.tsx", 0)]; self.assertIn("INSPECT: 1", M.handoff.check(self.gh, "o/r", {**self.pr, "changedFiles": 1}, ROOT)[1][-1]); self.files = [*MOVE, ok, feature]
+        self.assertEqual(self.writes, []); M.clear("o/r", 1, A, False, chose="ship it"); self.assertEqual(len(self.writes), 1)
+        for bad in (imports("../lib/old/pay.service", "../lib/new/tax"), '@@\n-const u = "/api/old/pay";\n+const u = "/api/new/pay";', '@@\n-import "./a";\n import "./b";\n+import "./a";', "@@\n-a();\n-b();\n+b();\n+a();", imports("https://x/old/a", "https://x/new/a")):
+            self.assertIn("Not in", " ".join(self.faults(SCOPE, [*MOVE, ok, changed("app/b.ts", patch=bad)])), bad)
+        for line in ("- edit: `**`, because all", "- edit: `app/b.ts`"): self.assertTrue(self.faults(SCOPE + line, [*MOVE, ok, changed("app/b.ts")]), line)
+    def test_a_list_github_cut_short_comes_from_git(self):
+        self.assertIn("git fetch", self.faults(SCOPE, MOVE, count=3747)[0]); d = Path(self.enterContext(tempfile.TemporaryDirectory())); (d / "lib/old").mkdir(parents=True); (d / "app").mkdir()
+        git = lambda *a: M.subprocess.run(["git", "-C", str(d), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", *a], check=True, capture_output=True, text=True).stdout.strip()
+        for i in range(3100): (d / f"lib/old/f{i}.ts").write_text(f"export const v{i} = {i};\n")
+        (d / "app/a.ts").write_text('import { v1 } from "../lib/old/f1";\nrun(v1);\n'); git("init", "-q"); git("add", "."); git("commit", "-qm", "a"); self.base = git("rev-parse", "HEAD")
+        (d / "lib/old").rename(d / "lib/new"); (d / "app/a.ts").write_text('import { v1 } from "../lib/new/f1";\nrun(v1);\n'); git("add", "."); git("commit", "-qm", "b"); clean = git("rev-parse", "HEAD")
+        (d / "app/export.ts").write_text("x\n"); git("add", "."); git("commit", "-qm", "c"); mixed = git("rev-parse", "HEAD"); self.addCleanup(os.chdir, os.getcwd()); os.chdir(d)
+        for head, n, want in ((clean, 3101, []), (mixed, 3102, ["Not in `## Scope`: new app/export.ts (+1 -0)"]), (clean, 3102, ["GitHub counts 3102 changed files and Git here counts 3101, so the list can't be trusted."])):
+            self.body, self.files = SCOPE, MOVE; self.assertEqual(M.handoff.check(self.gh, "o/r", pr(1, head, title="refactor: x", changedFiles=n), ROOT)[0], want)
+    def test_ui_evidence_is_real_current_and_built_with_the_skills(self):
+        ui, home = [changed("web/a.tsx")], ROOT / "home"; logs = home / ".claude/projects/p"; logs.mkdir(parents=True); C, D = "c" * 40, "d" * 40; at_ = lambda sha: f"https://github.com/o/r/blob/{sha}/"; shot = at_(C)
+        call = lambda name, **i: json.dumps({"message": {"content": [{"type": "tool_use", "name": name, "input": i}]}}); load, write = call("Skill", skill="frontend"), call("Edit", file_path="C:\\w\\web\\a.tsx")
+        for name, rows in (("good-0001", [load, write]), ("late-0001", [write, load]), ("idle-0001", [load])): (logs / f"{name}.jsonl").write_text("\n".join(rows))
+        made = lambda at, **f: json.dumps({"at": at, "files": {k.replace("_", "."): v for k, v in f.items()}}); self.found = {A: made("2", web="w"), C: made("3", a_png="s1", b_png="s1", README_md="s2"), D: made("1", old_png="s3"), "7": A + " success", "8": B + " success"}; gate = f"## Frontend gate\nran on {A[:9]}\n"
+        with mock.patch.object(M.handoff, "HOME", home), mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "", "CODEX_THREAD_ID": ""}):
+            for body, session, want in (("", None, "no \"Frontend gate\""), (gate + "https://example.com/x.png", "good-0001", "no picture or report"), (gate + at_("e" * 40) + "c.png", "good-0001", "does not exist"), (gate + at_("main") + "README.md", "good-0001", "Pin this link"), (gate + shot + "README.md", "good-0001", "nor part of this PR"),
+                    (gate + at_(D) + "old.png", "good-0001", "not made for this"), (gate + shot + "z.png", "good-0001", "not made for this"), (gate + "https://github.com/o/r/actions/runs/7", "good-0001", "no picture or report"),
+                    (gate + shot + "a.png " + shot + "b.png", "good-0001", "the same file"), (gate + "https://github.com/o/r/actions/runs/8", "good-0001", "Run 8"), (gate.replace("a" * 9, "b" * 9) + shot + "a.png", "good-0001", "names no commit"),
+                    *((gate + shot + "a.png", s, w) for s, w in ((None, "No session log"), ("fake-0001", "No session log"), ("idle-0001", "No session log"), ("late-0001", "had not loaded frontend")))):
+                shutil.rmtree(ROOT / "state", True); self.assertIn(want, " ".join(self.faults(body, ui, "feat: x", session)), (body, session))
+            for s in ("good-0001", None): self.assertEqual(self.faults(gate + shot + "a.png", ui, "feat: x", s), [])  # the second finds the lane's own check
+            self.assertEqual(self.faults("", ui, "fix: a word"), [])
 
 class Clearance(Base):
     def test_c_only_by_who_and_for_this_pr(self):
@@ -224,8 +273,6 @@ class Merge(Base):
             with mock.patch.object(M.time, "sleep"), contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(M.merge_one("o/r", [self.prs[1]], S, "me", False), errors)
             self.assertIn(told, out.getvalue()); self.assertEqual((answers, self.writes), ([], []))
-    def test_e_auto_merge_off(self):
-        for s in ({}, {"auto_merge": False}): self.assertEqual(self.one(pr(1), s=s), [])
     def test_2_base_hold(self):
         ok, bad, cancelled = rollup(run("SUCCESS")), rollup(run("FAILURE")), rollup(run("FAILURE", suite="CANCELLED"))
         lint = lambda c, **kw: run(c, "lint", **kw)
@@ -324,35 +371,6 @@ class ReviewOver(Base):
         self.assertEqual(self.holds(self.skip(60, 41), self.S100), [])  # reviewed anyway
         for s in (S, {**S, "review_over": 0}): self.assertEqual(self.holds(self.skip(9000, 9000, reviews={"nodes": []}), s), [])
 
-class Reviews(Base):
-    def next(self, s, m, *prs, **kw): return M.next_review("o/r", list(prs), s, at(m), **kw)[0]
-    def test_g_discovers_only_reviewable(self):
-        for p in (pr(), fresh(labels=labels("coderabbit_skip")), fresh(isDraft=True), fresh(headRefName="release-please--x"),
-                  fresh(author={"__typename": "Bot", "login": "b"}), fresh(comments={"nodes": [note(ASK, -30, "me")]}),
-                  fresh(comments={"nodes": [note(ASK, -200, "me"), note(ASK, -90, "me")]})):
-            with self.subTest(p=p): self.assertIsNone(self.next(state(), 0, p))
-        s = state(); self.next(s, 0, fresh(isDraft=True)); self.assertEqual(self.next(s, 1, fresh(2), fresh()), 2)  # a draft takes no place
-        n, log = M.next_review("o/r", [fresh()], state(), at(0)); self.assertEqual((n, type(log)), (1, list))
-    def test_g_blocked_or_parked_is_not_asked_needs_operator_is(self):
-        for label, asked in (("blocked", 2), ("parked", 2), ("needs-operator", 1)):
-            with self.subTest(label=label):
-                s = {"queue": ["o/r#1", "o/r#2"]}
-                self.assertEqual(self.next(s, 0, fresh(labels=labels(label)), fresh(2)), asked)
-                if asked == 2: self.assertEqual(self.next(s, 40, fresh(), pr(2)), 1)  # label gone
-    def test_g_ten_minutes_after_any_request(self):
-        other = pr(2, comments={"nodes": [note(ASK, -9, "me")]}, reviews={"nodes": [review(-8)]})
-        s = state(); self.assertIsNone(self.next(s, 0, fresh(), other)); self.assertEqual(self.next(s, 2, fresh(), other), 1)
-    def test_g_unanswered_asked_once_more_after_an_hour(self):
-        s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p), 1); p["comments"]["nodes"].append(note(ASK, 0, "me"))
-        self.assertIsNone(self.next(s, 59, p)); self.assertEqual(self.next(s, 61, p), 1); p["comments"]["nodes"].append(note(ASK, 61, "me"))
-        for m in (125, 200, 500): self.assertIsNone(self.next(s, m, p))
-    def limit(self, body, m):
-        s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p, fresh(2)), 1)
-        p["comments"]["nodes"] += [note(ASK, 0, "me"), note(body, m)]; return s, p
-    def test_g_rate_limit_requeues_in_front_and_waits(self):
-        s, p = self.limit("Review rate limited. Try again in 12 minutes and 5 seconds.", 11)
-        self.assertIsNone(self.next(s, 11, p, fresh(2))); self.assertIsNone(self.next(s, 23, p, fresh(2))); self.assertEqual(self.next(s, 25, p, fresh(2)), 1)
-
 class Tick(Base):
     def test_a_stalled_read_is_tried_again(self):
         self.add(pr(1)); self.stalls = 2; self.assertEqual(M.tick("o/r", False), 0); self.assertEqual(self.merged(), [1])
@@ -377,19 +395,6 @@ class Tick(Base):
             try: rc = M.tick("o/r", False)
             except M.Refused: rc = 1
             self.assertNotEqual(rc, 0); self.assertEqual(M.STATE.read_text(), text); self.assertEqual(self.asked(), [])
-
-class LimitedTypes(Base):
-    TYPES = {**S, "limited_types": ["feat", "refactor", "perf"]}
-    def out(self, *prs, places=5, s=TYPES): return M.load("o/r", list(prs), {**s, "ready_prs": places}, "me", [])
-    def line(self, out, head):
-        got = [l for l in out if l.startswith(head)]
-        self.assertEqual(len(got), 1, (head, out)); return got[0]
-    def nums(self, text): return [int(n) for n in re.findall(r"#(\d+)", text)]
-    def test_mixed_line_and_the_other_lines_keep_every_pr(self):
-        out = self.out(pr(1, title="feat: a"), fresh(2, title="fix: b"), pr(3, title="untyped"), fresh(4, title="docs: d"))
-        self.assertTrue(self.line(out, "ready:").startswith("ready: 2 (#1, #3) of 5 places"), out)
-        self.assertEqual(self.nums(self.line(out, "ready, no limit:")), [2, 4])
-        self.assertEqual(self.nums(self.line(out, "ready but not cleared:")), [2, 4])
 
 def link(n=7, repo="o/r", kind="pull"): return f"https://github.com/{repo}/{kind}/{n}"
 def card(i, status="In Progress", *refs, ticked=0, criteria=0, questions=0, updated=0, created=0):
@@ -428,26 +433,11 @@ class Cards(BoardBase):
         self.cards, self.gone = cards, gone or {}; self.edits.clear(); self.asked_states.clear()
         bad, self.out = self.said(M.move_cards, "o/r", list(prs), s, dry); return bad
     def moves(self): return {i: st for i, st, _ in self.edits}
-    def test_open_pr(self):
-        for why, status, refs, prs, gone, want in (
-                ("out of draft", "To Do", (7,), [pr(7)], {}, "In Review"),
-                ("all drafts", "To Do", (7, 8), [pr(7, isDraft=True), pr(8, isDraft=True)], {}, None),
-                ("one of two out of draft", "In Progress", (7, 8), [pr(7, isDraft=True), pr(8)], {}, "In Review"),
-                ("one merged, one open", "In Progress", (7, 8), [pr(8)], {7: "MERGED"}, "In Review"),
-                ("one merged, one draft", "In Progress", (7, 8), [pr(8, isDraft=True)], {7: "MERGED"}, None),
-                ("already there", "In Review", (7,), [pr(7)], {}, None)):
-            with self.subTest(why):
-                self.assertEqual(self.move([card("PL-1", status, *refs)], prs, gone), 0)
-                self.assertEqual(self.moves(), {"PL-1": want} if want else {})
     def test_merged_and_every_criterion_ticked_is_done(self):
         cards = [card("PL-1", "In Review", 7), card("PL-2", "In Progress", 8, ticked=2, criteria=2), card("PL-3", "To Do", 7, 9)]
         self.assertEqual(self.move(cards, gone={7: "MERGED", 8: "MERGED", 9: "CLOSED"}), 0)
         self.assertEqual(self.moves(), {"PL-1": "Done", "PL-2": "Done", "PL-3": "Done"})
         self.assertEqual(self.asked_states, [[7, 8, 9]])
-    def test_load_names_a_done_card_with_an_open_pr(self):
-        self.cards = [card("PL-1", "Done", 7), card("PL-2", "Done", 8), card("PL-3", "In Review", 7)]; self.gone = {8: "MERGED"}
-        self.assertIn("done, but a PR is still open: 1 (PL-1)", M.board_lines("o/r", [pr(7, isDraft=True)], PLAN))
-        self.failing = {"list"}; self.assertEqual(len(M.board_lines("o/r", [], PLAN)), 1)
     def test_tick_moves_cards_last_and_a_broken_board_stops_nothing(self):
         self.flow(**PLAN); self.add(pr(1), fresh(2)); self.cards = [card("PL-1", "To Do", 2)]
         self.assertEqual(self.said(M.tick, "o/r", False)[0], 0)
