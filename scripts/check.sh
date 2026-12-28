@@ -45,7 +45,7 @@ fi
 echo
 
 echo "=== 2.4 merge line tests"
-if python3 plugins/rig/scripts/tests/test_merge_line.py; then
+if python3 -m unittest discover -b -s plugins/rig/scripts/tests; then
   echo "PASS: merge line tests"
 else
   echo "FAIL: merge line tests"

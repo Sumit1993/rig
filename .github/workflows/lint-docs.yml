@@ -31,7 +31,7 @@ jobs:
       # is a break in every session.
       - run: bash plugins/rig/hooks/tests/test-hooks.sh
       - run: bash plugins/rig/scripts/tests/test-ai-context-sweep.sh
-      - run: python plugins/rig/scripts/tests/test_merge_line.py
+      - run: python -m unittest discover -b -s plugins/rig/scripts/tests
 
   builders:
     runs-on: ubuntu-latest
