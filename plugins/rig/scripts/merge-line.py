@@ -2,6 +2,7 @@
 """The merge line: the parts of landing a pull request that neither GitHub nor the harness does.
 
   merge-line.py clear <pr> <full sha> [--review-again]   record that this content may merge
+  merge-line.py check <pr>                               whether the PR's own account of itself holds; `clear` asks this too
   merge-line.py why <pr>                                 what still holds it, or "ready"
   merge-line.py load                                     how full the line is, and whether to land before starting more
   merge-line.py add <pr> [--first] | drop <pr> | list    the review queue
@@ -16,6 +17,9 @@ import argparse, datetime as dt, hashlib, json, os, re, shutil, subprocess, sys,
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import handoff
 
 CONTEXT, HOLD = "rig/cleared", {"needs-operator", "blocked", "parked"}
 BOT, ASK, SKIP = "coderabbitai", "@coderabbitai review", "coderabbit_skip"
@@ -270,10 +274,19 @@ def holds(repo, pr, s, who):
     return out
 
 
-def clear(repo, n, sha, again):
+def check(repo, pr, session=None):
+    """Print how the PR's body compares with the PR; returns the number of faults."""
+    faults, notes = handoff.check(gh, repo, pr, HOME, session)
+    for line in [*("  " + x for x in notes), *("REFUSED: " + x for x in faults)]: print(line)
+    return len(faults)
+
+
+def clear(repo, n, sha, again, session=None, chose=None):
     pr = one(repo, n)
     if pr["headRefOid"] != sha: raise Refused(f"#{n} is at {pr['headRefOid']}, not {sha}: check the new head first")
     if automatic(pr): raise Refused(f"#{n} is a release or bot PR")
+    if check(repo, pr, session) and not chose: raise Refused(f"#{n} is not cleared: its handoff does not hold")
+    if chose: say(f"#{n} cleared on the operator's word: {chose}")
     diff = diff_of(repo, pr); h = diff and fingerprint(diff)
     if h is None and pr["changedFiles"] < 300: raise Refused(f"could not read the diff of #{n}, try again")
     mark(repo, sha, "success", f"#{n} content {h or 'unhashed'}{', review again' if again else ''}")
@@ -469,6 +482,11 @@ def pr_states(repo, numbers):
     return out
 
 
+def linked_prs(repo, c):
+    link = re.compile(rf"https://github\.com/{re.escape(repo)}/pull/(\d+)", re.I)
+    return {int(m[1]) for r in c.get("references") or [] if (m := link.match(r))}
+
+
 def cards(repo, prs, s):
     """Every card that isn't done, as (card, state). State is what its PRs say: "review", "draft", "done", why it needs a
     person, or None when it links no PR or one can't be read."""
@@ -476,8 +494,7 @@ def cards(repo, prs, s):
     if not isinstance(plan, str) or not plan.strip(): raise RuntimeError("plan in flow.json is not a folder")
     try: found = json.loads(board(plan, "task", "list", "--json", "--exclude-status", "Done"))["tasks"]
     except (ValueError, KeyError, TypeError) as e: raise RuntimeError(f"cannot read the board in {plan}: {e!r}")
-    link = re.compile(rf"https://github\.com/{re.escape(repo)}/pull/(\d+)", re.I)
-    linked = {c["id"]: {int(m[1]) for r in c.get("references") or [] if (m := link.match(r))} for c in found}
+    linked = {c["id"]: linked_prs(repo, c) for c in found}
     open_ = {p["number"]: p for p in prs}
     ask = sorted({n for ns in linked.values() if not ns & open_.keys() for n in ns})
     ended = pr_states(repo, ask) if ask else {}
@@ -514,14 +531,16 @@ def move_cards(repo, prs, s, dry):
 def board_lines(repo, prs, s):
     """The board at a glance. It warns and never refuses: what gets built is the operator's choice."""
     if "plan" not in s: return []
-    try: all_ = cards(repo, prs, s)
-    except (RuntimeError, subprocess.TimeoutExpired) as e: return [f"the board could not be read: {e}"]
+    try: all_, done = cards(repo, prs, s), json.loads(board(s["plan"], "task", "list", "--json", "--status", "Done"))["tasks"]
+    except (RuntimeError, subprocess.TimeoutExpired, ValueError, KeyError) as e: return [f"the board could not be read: {e}"]
+    open_ = {p["number"] for p in prs}
     names = lambda cs: f"{len(cs)}" + (" (" + ", ".join(c["id"] for c in cs) + ")" if cs else "")
     old = lambda c: now() - ts(c.get("updatedAt") or c["createdAt"]) > dt.timedelta(days=30)
     return [f"cards in progress: {names([c for c, _ in all_ if c['status'] == 'In Progress'])}",
             f"in progress, but every PR has ended: {names([c for c, x in all_ if c['status'] == 'In Progress' and x and x.startswith('its PR')])}",
+            f"done, but a PR is still open: {names([c for c in done if linked_prs(repo, c) & open_])}",
             f"questions for the operator: {sum(c.get('openQuestionCount') or 0 for c, _ in all_)}",
-            f"untouched for 30 days, to archive: {names([c for c, _ in all_ if c['status'] not in ('In Progress', 'In Review') and old(c)])}"]
+            f"untouched for 30 days, to review: {names([c for c, _ in all_ if c['status'] not in ('In Progress', 'In Review') and old(c)])}"]
 
 
 def tick(repo, dry):
@@ -546,14 +565,17 @@ def origin():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["clear", "why", "load", "add", "drop", "list", "tick"])
+    p.add_argument("cmd", choices=["clear", "check", "why", "load", "add", "drop", "list", "tick"])
     p.add_argument("pr", nargs="?", type=int); p.add_argument("sha", nargs="?")
     p.add_argument("--repo"); p.add_argument("--first", action="store_true"); p.add_argument("--dry-run", action="store_true"); p.add_argument("--review-again", action="store_true")
+    p.add_argument("--session", help="the session that built the screens; stays on this machine"); p.add_argument("--operator-chose", metavar="WORDS", help="clear although the handoff check refuses")
     a = p.parse_args()
-    if a.cmd in ("clear", "why", "add", "drop") and not a.pr: p.error("a PR number is needed")
+    if a.cmd in ("clear", "check", "why", "add", "drop") and not a.pr: p.error("a PR number is needed")
     if a.cmd == "clear" and not re.fullmatch(r"[0-9a-f]{40}", a.sha or ""): p.error("the full 40-character SHA you read is needed")
     repo = a.repo or origin()
-    if a.cmd == "clear": return clear(repo, a.pr, a.sha, a.review_again)
+    if a.cmd == "clear": return clear(repo, a.pr, a.sha, a.review_again, a.session, a.operator_chose)
+    if a.cmd == "check":
+        bad = check(repo, one(repo, a.pr), a.session); print(f"#{a.pr}: {bad or 'no'} faults"); return 1 if bad else 0
     if a.cmd == "why":
         pr = one(repo, a.pr); out = holds(repo, pr, s := settings(repo), me())
         if pr["state"] == "OPEN" and (h := base_hold(repo, pr, s)): out.append(h)

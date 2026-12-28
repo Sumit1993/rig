@@ -26,4 +26,4 @@ The run failed, whatever it says, when the holder read nothing, reported an erro
 - Check each claim and its source yourself. Record it accepted, refuted with evidence, or unresolved.
 - Fix what you accept, then start a fresh delegate with the previous result, the changed target and your answer to each objection. IDs persist: open, fixed or withdrawn.
 - The budget is one round and one rebuttal. Stop when no material objection is open; one still open after that goes to the operator.
-- Copy the decision and its deciding evidence into the issue, PR or plan. A delegate's transcript is never cited. A source nobody could reach is a stated gap.
+- Copy the decision and its deciding evidence into the card, issue or PR. A delegate's transcript is never cited. A source nobody could reach is a stated gap.

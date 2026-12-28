@@ -7,34 +7,32 @@ metadata:
 
 # Feature
 
-**A wording change, or a bug fix on something that exists, needs none of this: go back to your role.** Uneven spacing or alignment is such a fix, unless it changes a shared size or a rule other screens use. A nit that can come back elsewhere ships with the check that catches it.
+**A wording change, or a bug fix, needs none of this: go back to your role.** So is uneven spacing, unless it changes a shared size or rule. A nit that can recur ships with the check that catches it.
 
-Everything else goes through these steps in order. Each leaves one file in the card's folder, `backlog/assets/<card>/`, or `docs/features/<name>/` with no board. Look in that folder first: **the next step is the lowest number with no file.** A short step still leaves its file, and a step with nothing to settle says why in one line.
+Everything else takes these steps in order. Each leaves one file in the card's folder, `backlog/assets/<card>/` (a subfolder per feature), or `docs/features/<name>/` with no board. **A step is done when its evidence, in bold, is there, not when its file is.** The next step is the lowest one without it.
 
-- Anything the person could not do or see before starts at 1, on a screen that exists too.
-- A change only to how what is already there looks or is laid out starts at 3.
+- Anything new to do or see starts at 1, also on an existing screen.
+- A change only to look or layout starts at 3.
+- **Load `frontend`, and `impeccable` where installed, before you draw anything**, mock or sketch included.
+- Only 2, 4 and 5 may say in one line why there is nothing to settle.
 
 | File | The step | Open then |
 | --- | --- | --- |
-| `1-define.md` | What the person gets and how they will know it works, in their words. What the product already does about it, found in the code. One name for each thing, checked against the project's glossary; say where the operator's word clashes with it. Where its data comes from and who owns it, who pays, which sign-in it uses and how long it takes: each found or marked unknown. What only the operator can decide. | |
-| `2-why.md` | Why others solved it this way, the libraries that fit, the choice and what would reopen it. | `references/why-first.md`, `references/scale-and-standards.md` |
-| `3-facts.md` | One sentence on what the place is for. Tell a thing's identity, its editable name and text from outside apart. Every fact and linked thing it could show, comparing the best products that have such a place: keep, on hover or press, or cut, with why ("already on this screen at …"). Every state of each kept thing, with loading, gone and unknown, one icon each (something that happened in the background gets one quiet treatment everywhere, not an icon on every row), and how each change of state moves inside the space the thing has. | |
-| `4-ways.md` | For every row and control: hover, right-click, drag and drop, keyboard, touch, and what events and agent tools reach it. "Nothing" is an answer, with why. | |
-| `5-cases.md` | Worst-case data made from 3 and 4: none, one, many, longest names, all failing, everything at once, two doing it at once, someone not allowed to. Every state is in some case. | |
-| `6-page.html` | A throwaway playing page of real components that opens in one step, shows the state it is in and has every case on it, tried against the project's rules and the frontend skill's guides. Measure what moves; stills don't count. List rules that contradict each other or the operator, and settle them. | `references/ui-checks.md`, `references/slip-proofing.md` |
-| `7-remarks.md` | The operator tries the page. Each remark changes the rule or check behind it, and every screen that rule touches, so none is needed twice. | |
-| `8-build.md` | The PR. Product code starts here, after 7. Facts, states and cases move beside the code, where a check fails on a state no case has or a way in left unanswered. | `references/frontend-gate.md`, `lane` |
-| `9-use.md` | The build the operator uses, on their own data, over days. Their remarks are the design work. | |
+| `1-define.md` | What the person gets and **how they will know it works**, in their words. If it spans devices, which one shows each screen and who holds it. What the code already does about it. One name per thing, checked against the glossary. Under the heading **Where it comes from** (or in step 3): each thing's real source, live, snapshot or cached, and which the person expects. A mismatch is fixed first. Who owns it, who pays, its sign-in, its speed, or "unknown". What only the operator can decide. | |
+| `2-why.md` | Why others solved it this way, the libraries that fit, each option in one line with its verdict, the choice, what it replaces and **Revisit when**: observable conditions. | `references/why-first.md`, `references/scale-and-standards.md` |
+| `3-facts.md` | What the place is for, in a sentence. Tell identity, editable name and outside text apart. **Every fact it could show**, against the best products with such a place: keep, on hover or press, or cut, and why. **Every state of each kept thing**, loading, gone and unknown too, one icon each, and how each change moves inside the space it has. Background events get one quiet treatment. | |
+| `4-ways.md` | **For every row and control**: hover, right-click, drag and drop, keyboard, touch, events, agent tools. "Nothing" is an answer, with why. | |
+| `5-cases.md` | **A table: the case, and what must be true in it.** First the main job on something made a moment ago, then the worst: none, one, many, longest names, all failing, everything at once, two at once, not allowed. Every state is in some case. | |
+| `6-page.html` | **A throwaway page the operator opens in one step and plays with**: real components, every case, the project's rules. Measure what moves; settle rules that clash. Before they see it, `6-page.md` beside it names **the guides used, and what your own critique found and fixed**. A built branch stands in only when they agreed for this card, quoted there as in step 7. | `references/ui-checks.md`, `references/slip-proofing.md` |
+| `7-remarks.md` | The operator tries the page. **Their own words, dated: `28 Dec, operator: "..."`**, never a summary. Each changes the rule or check behind it and every screen that rule touches. Not done until **the card shows what they approved**: final pictures, those words, links to the step files, each ruling a decision, older rounds marked replaced. | |
+| `8-build.md` | **The PR's link.** Product code starts here, after 7. Facts, states and cases move beside the code, with a check that every state has a case. Its test does the main job through the real screen on fresh real data (create, open and edit an uncommitted file). | `references/frontend-gate.md`, `lane` |
+| `9-use.md` | The operator uses it on their own data, over days. **Their dated words.** | |
 
 ## Talking to the operator
 
-You show the pictures and take the answer in your own thread (`lane` §5, the operator). A file records; it is not the question. Facts are yours to find, never theirs. In the reply, say what they would see and do, ask the one question that changes the design most, with your pick, and word it so a plain yes takes the pick and the rest.
+You show the pictures and take the answer in your own thread (`lane` §5, the operator). Facts are yours to find, never theirs. Say what they would see, then ask the one question that changes the design most, worded so a plain yes takes your pick.
 
-## The overall look
+## Look and past choices
 
-A playing page settles one screen's facts, states and movement, never the product's look: don't ask the operator to choose a look from invented data. The look is judged at step 9. Offer another colour or style as a switch there, after the main screens are settled.
-
-## What is already decided
-
-- A project's look rules live in its own design guide.
-- `2-why.md` holds the choice, what it replaces, each option in one line with its verdict, and **Revisit when**: observable conditions. Later work reads it and researches again only when one fires, saying which. The PR body carries `Libraries considered`; adopting one deletes the code it replaces, and the PR shows the net change.
+- A playing page settles facts, states and movement, never the product's look: that is in the design guide, judged at step 9, never from invented data.
+- Later work researches again only when a **Revisit when** in `2-why.md` fires, and says which. The PR body carries `Libraries considered`; adopting one deletes the code it replaces.
