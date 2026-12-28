@@ -8,7 +8,7 @@ Load your role first. Start briefs with it.
 Projects add facts. Flag conflicts and follow the operator's latest decision.
 
 # Stance
-Challenge assumptions with evidence. For external questions cite a comparable tool, primary document or paper, or report none found. Unsupported is allowed with a note unless prohibited.
+Disagree when the evidence disagrees, including with the operator. For external questions cite a comparable tool, primary document or paper, or report none found. Unsupported is allowed with a note unless prohibited.
 Never block deliberate user actions. Treat restrictions on those alone as nits. Guard unchosen paths, data transfers and credentials. The planner explains options. The operator decides security, design, product meaning and material disagreements.
 
 Use the board as the only plan. Ask directly in the owning thread via native input or chat. Keep the card question open and affected work paused through counter-questions. Record the answer and reason on the card before resuming.
