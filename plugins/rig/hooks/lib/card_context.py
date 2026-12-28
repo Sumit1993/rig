@@ -35,6 +35,17 @@ def board(cwd, root):
     return None
 
 
+def assigned(text, card):
+    """The card a message hands this thread: a brief's, a work order's or a bare id. A mention in passing is none."""
+    head = [l.strip(" #>*-`") for l in text.splitlines() if l.strip()][:HEAD]
+    brief = any(re.match(r"(lane|pr-watcher)\s*([.:,\u2014\u2013-]|$)|you are (a|the|this) (lane|pr-watcher)\b", l, re.I) for l in head)
+    order = r"(?:^|[.!:;\u2014\u2013]\s+)(?:your (?:card|assignment)(?: is)?|card|assignment|assigned|work on|pick up|take|fix|build|implement|design|finish|resume|continue)[\s:\u2014-]*(?:card\s+|on\s+)?"
+    for line in head:
+        found = re.search(rf"{card}", line, re.I) if brief else (
+            re.search(rf"{order}({card})", line, re.I) or re.match(rf"({card})(\s+[\u2014\u2013-]\s|(?:[\s,+&]+{card})*$)", line, re.I))
+        if found: return found[0 if brief else 1].upper()
+
+
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
@@ -77,7 +88,7 @@ def plain(text):
 
 
 def loader(plan):
-    exe, env = shutil.which("backlog"), {**os.environ, "BACKLOG_CWD": str(plan), "NO_COLOR": "1"}
+    exe, env = shutil.which("backlog") or "backlog", {**os.environ, "BACKLOG_CWD": str(plan), "NO_COLOR": "1"}
 
     def view(kind, ident):
         if time.monotonic() > DEADLINE: return None
@@ -227,46 +238,67 @@ def main():
     root = Path(os.environ.get("AI_CONTEXT_ROOT") or Path.home() / "ai-context")
     session = re.fullmatch(r"[\w-]{8,}", said["session_id"])[0]
     plan, prefix = board(said["cwd"], root)
-    ids = lambda text: list(dict.fromkeys(m.upper() for m in re.findall(rf"(?<![A-Za-z0-9]){prefix}-\d+(?:\.\d+)*", text, re.I)))
+    card_id = rf"(?<![A-Za-z0-9]){prefix}-\d+(?:\.\d+)*"
+    ids = lambda text: list(dict.fromkeys(m.upper() for m in re.findall(card_id, text, re.I)))
     state = root / "state" / "rig" / "cards" / f"{session}.json"
     seen = json.loads(state.read_text("utf-8")) if state.is_file() else None
+    claim = None
     if said["hook_event_name"] == "SessionStart":
-        named = [seen["own"]] if seen and seen["own"] else []
-        if said.get("source") == "compact" and seen: seen["added"] = {}  # what was added before is gone from the session
+        named = []
+        if said.get("source") == "compact" and seen:
+            seen["added"], seen["lost"] = {}, None  # what was added before is gone from the session
     else:
         named = ids(said["prompt"])
         if seen is None:
-            seen = {"own": next(iter(ids("\n".join([l for l in said["prompt"].splitlines() if l.strip()][:HEAD]))), None), "added": {}}
+            seen = {"own": None, "added": {}}
             state.parent.mkdir(parents=True, exist_ok=True)
             for old in state.parent.glob("*.json"):
                 if time.time() - old.stat().st_mtime > 30 * 86400: old.unlink(missing_ok=True)
+        if not seen["own"]: claim = assigned(said["prompt"], card_id)
     if seen is None: return
-    own, watch = seen["own"], seen.get("watch") or [seen["own"]]
+    own = seen["own"]
+    # An assignment not read yet is asked for on every message, until it reads or a later one takes its place.
+    claim = None if own else claim or seen.get("pending")
+    if said["hook_event_name"] == "SessionStart": named = [c for c in [own or claim] if c]
+    watch = seen.get("watch") or [own]
     now = stamp(plan, watch) if own else None
-    # The main card is the thread's own when named, else the first named; the others get a few lines each.
-    main_card = own if own in named else next(iter(named), None)
-    wanted = ([main_card] + [c for c in named if c != main_card][:OTHERS]) if named else []
-    quiet = bool(own) and own not in wanted and now != seen.get("stamp")
+    # The main card is the thread's own or its assignment when named, else the first named; the others get a few lines.
+    main_card = claim or (own if own in named else next(iter(named), None))
+    wanted = ([main_card] + [c for c in named if c != main_card][:OTHERS]) if main_card else []
+    lost = bool(own) and seen.get("lost") == own
+    quiet = bool(own) and own not in wanted and (lost or now != seen.get("stamp"))
     view = loader(plan)
     with ThreadPoolExecutor(4) as pool:
         asked = wanted + ([own] if quiet else [])
         found = {c: got for c, got in zip(asked, pool.map(lambda c: read(view, c), asked)) if got}
-    out, told = [], set()
+    out, told, mine = [], set(), own or claim
+    if claim in found: own, seen["own"] = claim, claim
+    seen["pending"] = None if own else claim
+    gone_dark = mine if mine in asked and mine not in found else None
+    if gone_dark and seen.get("lost") != gone_dark:
+        out.append(f"# {gone_dark} - UNREADABLE\nThis thread's card could not be read: it is not on the board, or the lookup failed. "
+                   f"Treat its status and rulings as unknown; try `backlog task view {gone_dark} --plain`. It is added again once readable.")
+        seen["lost"] = gone_dark
+    if mine in found and seen.get("lost") == mine:
+        seen["lost"] = None
+        seen["added"].pop(mine, None)  # readable again: whole, not as a change
+    brief_before = set(seen.get("brief") or [])
     for c in ([own] if quiet else []) + wanted:
         if c not in found: continue
         brief = c != main_card and c != own
+        if not brief and c in brief_before: seen["added"].pop(c, None)  # promoted: its parents' rulings come whole
         entries = items(found[c], brief)
         hashes = {key: [digest(x) for x in basis] if isinstance(basis, list) else digest(basis) for key, _, _, basis in entries}
         before = seen["added"].get(c)
         before = before if isinstance(before, dict) else {}
-        unasked = quiet and c == own
+        unasked = quiet and c == own and bool(before)
         changed = [e for e in entries if before.get(e[0]) != hashes[e[0]] and (not unasked or e[0].startswith(QUIET))]
         gone = [k for k in before if k not in hashes and (not unasked or k.startswith(QUIET))]
+        if brief and c not in brief_before: gone = []  # fewer lines for a card now on the side is not a change to it
         if before:  # a restriction of a decision that reads as before is not news, whatever pushed it into view
             changed = [e for e in changed if not (e[0].startswith("rule ") and before.get(f"decision {e[0].split()[1]}") == hashes.get(f"decision {e[0].split()[1]}"))]
             changed = [changes(e, before.get(e[0]), found[c]) if e[0].startswith("decision ") and isinstance(e[3], list) else e for e in changed]
         title = f"# {c} - {short(found[c]['chain'][0]['title'], 120)}"
-        if unasked and not before: changed, gone = [], []
         if changed or gone:
             note = ""
             if before:
@@ -275,7 +307,8 @@ def main():
                 dropped = [names[w[0]].format(*w) for w in (k.split() for k in gone) if w[0] in names]
                 if dropped: note += f" No longer there: {short(', '.join(dropped), 200)}."
             out.append(render(title, changed, c, OTHER if brief else MAIN, note, told))
-        if unasked: hashes = {**before, **{k: v for k, v in hashes.items() if k.startswith(QUIET)}} if before else hashes
+        brief_before = brief_before | {c} if brief else brief_before - {c}
+        if unasked: hashes = {**before, **{k: v for k, v in hashes.items() if k.startswith(QUIET)}}
         if unasked: hashes = {k: v for k, v in hashes.items() if k not in gone}
         seen["added"][c] = hashes
     if own in found:
@@ -284,6 +317,7 @@ def main():
         gaps = digest("".join(got["gaps"]))
         retry = any(g.startswith("MISSING") for g in got["gaps"]) and gaps != seen.get("gaps")
         seen["watch"], seen["gaps"], seen["stamp"] = got["watch"], gaps, None if retry else now  # a new gap is retried once
+    seen["brief"] = sorted(brief_before)
     state.write_text(json.dumps(seen), "utf-8")
     if not out: return
     rest = [c for c in named if c not in wanted]
