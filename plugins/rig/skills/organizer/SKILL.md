@@ -33,7 +33,7 @@ Check existing rulings. Keep questions on blocked cards with a recommendation. S
 
 Check the board for stalled delivery, including unpublished work and green PRs awaiting action. Inspect the affected threads. Respect inherited holds and open questions. Confirm a run ended before replacing it.
 
-For authorized unattended runs, arm a recurring wake before launch and disarm at handback.
+Before unattended work, ask about foreseeable decisions that could block delivery. Arm the authorized schedule and disarm it at handback.
 
 ## References
 

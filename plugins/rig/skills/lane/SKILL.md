@@ -13,7 +13,7 @@ Read the full card, decisions, links, active cards, open PRs and `LANES.md`. Ver
 
 - Feature or UI: load `feature`. For architecture, adoption or replacement use `feature` steps 1–2. Check standards against running systems. Own the design through acceptance. Record owner, decision, tradeoffs, tests and next action even without a PR.
 - Fixes: `references/issue-work.md`. Findings also need `pr-watcher` → `references/reviews.md`.
-- Own integration, dependencies and delivery. For subagents, use the same card and `organizer` → `references/models.md`. Start with failing tests. An independent agent writes feature tests from the interface alone.
+- Work solo by default. Own implementation, integration and dependencies. Delegate separable work to save time or seek a fresh review to reduce risk. Respect the operator's model and cost choices. Subagents share your card. See `organizer` → `references/models.md`. Start with failing tests.
 - Operator tooling needs automated tests only for silent work loss, wrong merges or operator blockage. Exercise everything else manually.
 
 ## 2. Evidence
