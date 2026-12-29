@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.34.2](https://github.com/Sumit1993/rig/compare/rig-v0.34.1...rig-v0.34.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* keep delivery with its owner and stop retrying refused reviews ([2aee1fa](https://github.com/Sumit1993/rig/commit/2aee1fa7cf98ef83612c11c360711a32b1033e72))
+* stop filtering lane messages and requiring model justifications or local transcripts ([b86de7a](https://github.com/Sumit1993/rig/commit/b86de7aa40dbfd6e93c669691a007b697170ca8d))
+
 ## [0.34.1](https://github.com/Sumit1993/rig/compare/rig-v0.34.0...rig-v0.34.1) (2026-12-29)
 
 
