@@ -277,12 +277,13 @@ class Order(Base):
 class Reviews(Base):
     def next(self, s, m, *prs, **kw): return M.next_review("o/r", list(prs), s, M.ts(z(m)), **kw)[0]
     def test_g_discovers_only_reviewable(self):
-        for p in (pr(), fresh(labels=labels("coderabbit_skip")), fresh(isDraft=True), fresh(headRefName="release-please--x"),
-                  fresh(author={"__typename": "Bot", "login": "b"}), fresh(comments=nodes(note(ASK, -30, "me"))),
+        self.assertEqual(M.next_review("Sumit1993/rig", [fresh()], {"queue": ["Sumit1993/rig#1"]}, T), (None, []))
+        self.assertEqual(M.holds("sumit1993/rig", pr(reviews=nodes()), S, "me"), [])
+        n, log = M.next_review("prismalens/prismalens", [fresh()], state(), T); self.assertEqual((n, type(log)), (1, list))
+        for p in (pr(), fresh(labels=labels("coderabbit_skip")), fresh(isDraft=True), fresh(headRefName="release-please--x"), fresh(author={"__typename": "Bot", "login": "b"}), fresh(comments=nodes(note(ASK, -30, "me"))),
                   fresh(comments=nodes(note(ASK, -200, "me"), note(ASK, -90, "me")))):
             with self.subTest(p=p): self.assertIsNone(self.next(state(), 0, p))
         s = state(); self.next(s, 0, fresh(isDraft=True)); self.assertEqual(self.next(s, 1, fresh(2), fresh()), 2)  # a draft takes no place
-        n, log = M.next_review("o/r", [fresh()], state(), T); self.assertEqual((n, type(log)), (1, list))
     def test_g_blocked_or_parked_is_not_asked_needs_operator_is(self):
         for label, asked in (("blocked", 2), ("parked", 2), ("needs-operator", 1)):
             with self.subTest(label=label):
@@ -450,6 +451,5 @@ class Handoff(Base):
             self.account(want, shot, ui, "feat: x", session=session)  # each lane's own check is remembered, and one good lane hides no late one
         self.diffs[B] = "web/a.tsx"; self.account("changed after that", shot, ui, "feat: x", head=B, before=[A])
         self.account(None, "", ui, "fix: a word")
-
 if __name__ == "__main__":
     with contextlib.redirect_stdout(io.StringIO()): unittest.main()

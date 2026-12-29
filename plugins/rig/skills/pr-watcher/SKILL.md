@@ -24,7 +24,7 @@ Escalate unresolved blockers once (`lane` §4). Watch only owned PRs until hando
 
 ## 2. Ready to merge
 
-Require current clearance, ready status, green required checks, proof or named blockers per requirement, root cause and level for fixes, review or `coderabbit_skip`, and UI evidence per `feature` → `references/frontend-gate.md` §3. Address every finding. Every thread must be closed by its reviewer.
+Require current clearance, ready status, green required checks, proof or named blockers per requirement, root cause and level for fixes, review or `coderabbit_skip` outside `Sumit1993/rig`, and UI evidence per `feature` → `references/frontend-gate.md` §3. Address every finding. Every thread must be closed by its reviewer.
 
 Check scope, migrations, registries and operator decisions against the description, proof and files. Inspect code when evidence conflicts or lacks lane verification. Only the watcher or self-watching lane clears with `merge-line.py clear <n> <full sha>`. Inspect totals. Reserve `--operator-chose` for quoted approval and `--review-again` for unreviewed behaviour. Only base updates preserve clearance.
 

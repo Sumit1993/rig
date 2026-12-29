@@ -185,6 +185,9 @@ def reviews(pr, since=None):
     return sorted((x for x in out if not since or ts(x[0]) > ts(since)), key=lambda x: ts(x[0]))
 
 
+def review_enabled(repo): return repo.casefold() != "sumit1993/rig"
+
+
 def needs_review(pr, c, limit=None):
     """`limit` is `review_over` in flow.json: above that many changed lines the skip label does not count. After `--review-again` only a review of the cleared commit or a later one counts, not a late answer about an older."""
     if SKIP in labels(pr) and not (limit and pr["additions"] + pr["deletions"] > limit): return False
@@ -285,7 +288,7 @@ def holds(repo, pr, s, who):
     if automatic(pr): out.append("a release or bot PR")
     if held: out.append("labelled " + ", ".join(sorted(held)))
     if (e := pr.get("stackEntry")) and pr["baseRefName"] != e["stack"]["baseRefName"]: out.append(f"stacked on {pr['baseRefName']}: only the bottom of a stack merges")
-    if needs_review(pr, c, s.get("review_over")): out.append("not reviewed yet" + (f", and too large for {SKIP}" if SKIP in labels(pr) else ""))
+    if review_enabled(repo) and needs_review(pr, c, s.get("review_over")): out.append("not reviewed yet" + (f", and too large for {SKIP}" if SKIP in labels(pr) else ""))
     if failed := red(pr, s.get("ignore_checks")): out.append("red: " + ", ".join(sorted(set(failed))))
     if not all(t["isResolved"] for t in nodes(pr["reviewThreads"])): out.append("an open review thread")
     if not c: out.append("not cleared")
@@ -394,6 +397,7 @@ def ready_for_review(pr, ignore=None):
 
 def next_review(repo, prs, state, t, ignore=None, who="", limit=None):
     """One pass over the queue; changes `state`. Returns (number to ask on or None, log lines)."""
+    if not review_enabled(repo): return None, []
     log, q, open_ = [], state["queue"], {pr["number"]: pr for pr in prs}
     mine = lambda k: k.startswith(repo + "#")
     num = lambda k: int(k.split("#")[1])
