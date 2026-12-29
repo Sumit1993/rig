@@ -28,10 +28,10 @@ Start CI on the first testable push. Run targeted local checks in parallel, espe
 
 Push a draft with accurate type, change, risks, proof per requirement and `closes #a, closes #b`. Use `coderabbit_skip` only as allowed by `pr-watcher` → `references/reviews.md`. For refactors and moves list every file under `## Scope` using `move:`, `paths:` or `edit:`, `new:`, `remove:` entries with `because` and reason. Split unrelated work.
 
-Pass `python3 <skill-dir>/../../scripts/merge-line.py check <n>` here. Update the card with PR, checks, UI pictures and next step. Follow the PR through merge with `pr-watcher` unless a dedicated watcher takes over.
+Pass `python3 <skill-dir>/../../scripts/merge-line.py check <n>` here. Update the card with PR, checks, UI pictures and next step. Use `pr-watcher` yourself through merge unless another owner accepts the PR.
 
 Keep progress on the card. Ask the organizer only about blockers the owners cannot resolve together.
 
 ## 5. The operator
 
-Check existing decisions before presenting evidence and your recommendation.
+Present the decision with evidence and a recommendation as soon as it blocks delivery.

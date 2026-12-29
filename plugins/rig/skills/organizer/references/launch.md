@@ -1,11 +1,10 @@
 # The brief
 
-Use a top-level thread for the owner. Reconfigure only idle threads.
+Reuse the outcome owner. Use subagents for temporary help. Reconfigure only idle threads.
 
 ```
 lane. Card PL-20.
 Task: build
-Watcher: self
 ```
 
 Give the outcome, acceptance checks and boundaries. Leave the breakdown to the owner.

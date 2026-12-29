@@ -43,11 +43,6 @@ def model_faults(pick):
     return []
 
 
-def owners(card):
-    """Who the board says holds the card: its assignees and the threads it links."""
-    return [a.lstrip("@") for a in card.get("assignees") or []] + [cards.thread(r) or r for r in card.get("references") or [] if re.match(r"t3-thread:|mcp:|thread:", r)]
-
-
 def card_in(brief, prefix):
     return re.search(rf"(?<![A-Za-z0-9]){prefix}-\d+(?:\.\d+)*", "\n".join(lines(brief)[:cards.HEAD]), re.I)
 
@@ -106,9 +101,10 @@ def board_faults(tool, brief, inp, cwd, root):
     if last and not ended([key(last)]):
         return [f"{ident} was already launched as {key(last)}. To retry or look it up, use that clientRequestId; an empty thread list proves nothing.",
                 f"Only when that run is over: `Takes over: {key(last)} <completed|failed|cancelled|interrupted>` with clientRequestId {key(last + 1)}."]
-    if not last and not card.get("isReady") and owners(card) and not ended(owners(card)):
-        return [f"{ident} is {card['status']} with {', '.join(owners(card))}: write to that thread instead.",
-                f"Only when it is over: `Takes over: <that thread or name> <completed|failed|cancelled|interrupted>` with clientRequestId {key(1)}."]
+    assigned = [a.lstrip("@") for a in card.get("assignees") or []]
+    if not last and not card.get("isReady") and assigned and not ended(assigned):
+        return [f"{ident} is {card['status']} with {', '.join(assigned)}: write to the assigned owner instead.",
+                f"Only when it is over: `Takes over: <assignee> <completed|failed|cancelled|interrupted>` with clientRequestId {key(1)}."]
     if given != key(last + 1): return [f"Launch {ident} with clientRequestId {key(last + 1)}, and use the same one for every retry."]
     base.mkdir(parents=True, exist_ok=True)
     try: os.close(os.open(base / f"{ident}#{last + 1}", os.O_CREAT | os.O_EXCL))

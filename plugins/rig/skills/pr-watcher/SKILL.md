@@ -20,7 +20,7 @@ Act only on assigned PRs. Ready completed, unblocked drafts exempt from limits, 
 - Red default branch: request a fix lane unless a `p0` PR exists.
 - Green but open: run `merge-line.py why <n>`.
 
-Escalate unresolved blockers once (`lane` §4). Watch only owned PRs until handoff.
+Ask directly for missing approvals (`lane` §5). Watch only owned PRs until handoff.
 
 ## 2. Ready to merge
 

@@ -297,6 +297,12 @@ class Reviews(Base):
         s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p), 1); p["comments"]["nodes"].append(note(ASK, 0, "me"))
         self.assertIsNone(self.next(s, 59, p)); self.assertEqual(self.next(s, 61, p), 1); p["comments"]["nodes"].append(note(ASK, 61, "me"))
         for m in (125, 200, 500): self.assertIsNone(self.next(s, m, p))
+    def test_file_limit_is_an_answer_but_not_a_review(self):
+        s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p), 1)
+        p["comments"]["nodes"] += [note(ASK, 0, "me"), note("Review skipped: 2385 files exceed the limit of 100.", 1)]
+        self.assertEqual(self.next(s, 11, p, fresh(2)), 2)
+        self.assertIsNone(self.next(state(), 61, p))
+        self.assertIn("CodeRabbit file limit exceeded", M.holds("o/r", p, S, "me"))
     def test_g_rate_limit_requeues_in_front_and_waits(self):
         s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p, fresh(2)), 1)
         p["comments"]["nodes"] += [note(ASK, 0, "me"), note("Review rate limited. Try again in 12 minutes and 5 seconds.", 11)]

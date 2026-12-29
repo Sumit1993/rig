@@ -288,7 +288,9 @@ def holds(repo, pr, s, who):
     if automatic(pr): out.append("a release or bot PR")
     if held: out.append("labelled " + ", ".join(sorted(held)))
     if (e := pr.get("stackEntry")) and pr["baseRefName"] != e["stack"]["baseRefName"]: out.append(f"stacked on {pr['baseRefName']}: only the bottom of a stack merges")
-    if review_enabled(repo) and needs_review(pr, c, s.get("review_over")): out.append("not reviewed yet" + (f", and too large for {SKIP}" if SKIP in labels(pr) else ""))
+    if review_enabled(repo) and needs_review(pr, c, s.get("review_over")):
+        since = ts(c["at"]) if c and c["again"] else None
+        out.append("CodeRabbit file limit exceeded" if over_file_limit(pr, since) else "not reviewed yet" + (f", and too large for {SKIP}" if SKIP in labels(pr) else ""))
     if failed := red(pr, s.get("ignore_checks")): out.append("red: " + ", ".join(sorted(set(failed))))
     if not all(t["isResolved"] for t in nodes(pr["reviewThreads"])): out.append("an open review thread")
     if not c: out.append("not cleared")
@@ -378,6 +380,12 @@ def merge_one(repo, prs, s, who, dry):
 def is_request(c): return c["body"].strip().lower() in (ASK, "@coderabbitai full review")
 
 
+def over_file_limit(pr, since=None):
+    return any(login(c) == BOT and (since is None or ts(c["updatedAt"]) >= since)
+               and re.search(r"Review skipped:\s*[\d,]+ files exceed the limit of \d+", c["body"], re.I)
+               for c in nodes(pr["comments"]))
+
+
 def limited_for(pr, since):
     """Minutes to wait if CodeRabbit answered the last request with a rate limit, else None."""
     texts = [c["body"] for c in nodes(pr["comments"]) if login(c) == BOT and ts(c["updatedAt"]) >= since and "## Walkthrough" not in c["body"]]
@@ -406,7 +414,7 @@ def next_review(repo, prs, state, t, ignore=None, who="", limit=None):
         c = clearance(pr, who); since = ts(c["at"]) if c and c["again"] else None
         k, before = f"{repo}#{pr['number']}", [at for at in (ts(x["createdAt"]) for x in nodes(pr["comments"]) if is_request(x)) if not since or at > since]
         if k not in q and not pr["isDraft"] and not automatic(pr) and needs_review(pr, c, limit) \
-                and (not before or len(before) == 1 and t - before[0] > UNANSWERED): q.append(k); log.append(f"{k} queued")
+                and (not before or len(before) == 1 and t - before[0] > UNANSWERED and not over_file_limit(pr, before[0])): q.append(k); log.append(f"{k} queued")
     fly = state.get("inflight")
     if fly and mine(fly["key"]):
         pr = open_.get(num(fly["key"]))
@@ -415,6 +423,9 @@ def next_review(repo, prs, state, t, ignore=None, who="", limit=None):
             state.update(not_before=(t + dt.timedelta(minutes=wait)).isoformat(), inflight=None)
             if fly["key"] not in q: q.insert(0, fly["key"])
             log.append(f"{fly['key']} rate limited, back in front, next try in {wait} min")
+        elif pr and over_file_limit(pr, ts(fly["at"])):
+            state["inflight"] = None
+            log.append(f"{fly['key']} exceeds the CodeRabbit file limit, review still required")
         elif not pr or reviews(pr, fly["at"]) or t - ts(fly["at"]) > 3 * GAP: state["inflight"] = None
         else: return None, log  # one review at a time: wait for its answer, half an hour at most
     elif fly and t - ts(fly["at"]) <= 3 * GAP: return None, log  # another repo's, and its own pass reads the answer

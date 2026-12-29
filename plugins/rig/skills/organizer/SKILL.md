@@ -9,7 +9,7 @@ metadata:
 
 ## 1. Ownership
 
-Own priorities, holds and cross-lane blockers. The operator owns product and architecture. Give each independently deliverable outcome one lane.
+Own priorities, holds and cross-lane blockers. The operator owns product and architecture. Give each deliverable one owner through merge. Settle temporary lanes after delivery or accepted handoff.
 
 ## 2. Intake
 
@@ -27,7 +27,7 @@ Use `references/launch.md` for briefs, `references/models.md` for every launch o
 
 ## 4. Decisions
 
-Check existing rulings. Keep questions on blocked cards with a recommendation. Stop at green with `needs-operator` for releases, publishing, unapproved visuals, named or exported interfaces, scope changes, rulesets, admin settings and deleting others' work.
+Check prior decisions. For unresolved decisions, ask early and mark the PR `needs-operator`. This covers releases, publishing, unapproved visuals, named or exported interfaces, scope changes, rulesets, admin settings and deleting others' work.
 
 ## 5. Exceptions
 

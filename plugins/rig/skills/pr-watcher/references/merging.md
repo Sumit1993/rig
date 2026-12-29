@@ -1,6 +1,6 @@
 # Merging
 
-Merge after `pr-watcher` §2. Reserve releases and `needs-operator` for the operator. Apply that label to unapproved screens. Without an organizer get one batch decision before clearing. Only `p0` can land on red.
+Merge after `pr-watcher` §2. Reserve releases and `needs-operator` for the operator. Apply that label to unapproved screens. Only `p0` can land on red.
 
 - Use the queue when `rig-meta.sh get <repo> merge_queue` is true.
 - With `auto_merge`, let `tick` serialize merges. Never enable GitHub auto-merge.

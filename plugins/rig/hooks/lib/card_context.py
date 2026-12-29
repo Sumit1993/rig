@@ -5,7 +5,6 @@ The text goes to stdout alone; the state file keeps card ids and hashes, never c
 import hashlib, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.parse import unquote
 
 LIMIT, MAIN, OTHER, OTHERS, HEAD = 5000, 3200, 700, 2, 8  # characters; other cards added; brief lines naming the own card
 DEADLINE = time.monotonic() + 9  # no lookup starts after this, so hooks.json's 15 s never drops what was read
@@ -90,12 +89,6 @@ def hold(card):
 
 def plain(text):
     return " ".join(re.findall(r"\w+", text.lower()))
-
-
-def thread(text):
-    """The bare T3 thread id in an id, a t3-thread:// link or a line that holds one; "" when there is none."""
-    m = re.search(r"t3-thread://[^/\s]+/[^/\s]+/([\w%:-]{8,})", text) or re.search(r"(?<![\w%:/-])(?!t3-thread)((?=mcp:|thread:|[\w%:-]*\d)[\w%:-]{8,})", text)
-    return unquote(m[1]).rstrip(":") if m else ""
 
 
 def trim(state):
