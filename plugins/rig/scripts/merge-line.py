@@ -208,24 +208,47 @@ def red(pr, ignore=None):
     return [n for n in names if n not in (CONTEXT, "CodeRabbit") and not (ignore and re.match(ignore, n))]
 
 
+def base_tip(repo, branch):
+    return gh("api", f"repos/{repo}/git/ref/heads/{quote(branch)}", "--jq", ".object.sha").strip()
+
+
+def tree_paths(repo, sha):
+    got = json.loads(gh("api", f"repos/{repo}/git/trees/{sha}?recursive=1", timeout=120))
+    if got["truncated"] is not False: raise ValueError("GitHub cut a tree short")
+    if not isinstance(got["tree"], list): raise ValueError("expected a list of tree entries")
+    paths = [e["path"] for e in got["tree"]]
+    if not all(isinstance(p, str) and p for p in paths): raise ValueError("a tree is malformed")
+    return paths
+
+
+def ordered_entries(repo, pr, folders):
+    """(folder, added, on the base now) by numbered entry, from whole trees: a diff is cut short on a large PR."""
+    head, base = pr["headRefOid"], pr["baseRefName"]
+    tip = base_tip(repo, base)
+    compared = json.loads(gh("api", f"repos/{repo}/compare/{tip}...{head}?per_page=1"))
+    fork = compared["merge_base_commit"]["sha"]
+    if compared["base_commit"]["sha"] != tip or not all(re.fullmatch("[0-9a-f]{40}", x) for x in (tip, fork)):
+        raise ValueError("GitHub compared other commits")
+    trees = {sha: tree_paths(repo, sha) for sha in {fork, head, tip}}
+    now_ = json.loads(gh("api", f"repos/{repo}/pulls/{pr['number']}"))
+    if (now_["head"]["sha"], now_["base"]["ref"], base_tip(repo, base)) != (head, base, tip): raise ValueError("it or its base moved")
+    for folder in folders:
+        folder = folder.strip("/") + "/"
+        old, new, there = ({p[len(folder):].split("/")[0] for p in trees[sha] if p.startswith(folder) and p[len(folder):][:1].isdigit()}
+                           for sha in (fork, head, tip))
+        yield folder, new - old - there, there
+
+
 def order_hold(repo, pr, s):
     """`ordered_paths` in flow.json: folders whose numbered entries run in order, such as migrations. A new one must sort
     after the newest on the base as it is now; the PR's own checks ran against an older base."""
     if not s.get("ordered_paths"): return ""
-    diff = diff_of(repo, pr)
-    if diff is None: return "its diff could not be read, so the order of its migrations is unknown"
-    added = re.findall(r"^diff --git a/.* b/(.*)\nnew file mode", diff, re.M) + re.findall(r"^rename to (.*)$", diff, re.M)
+    try: entries = list(ordered_entries(repo, pr, s["ordered_paths"]))
+    except (RuntimeError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as e:
+        return f"the order of its migrations is unknown: {e}"
     number = lambda n: int(re.match(r"\d+", n)[0])
-    for folder in s["ordered_paths"]:
-        folder = folder.strip("/") + "/"
-        new = {p[len(folder):].split("/")[0] for p in added if p.startswith(folder)}
-        new = {n for n in new if n[:1].isdigit()}
-        if not new: continue
-        try: there = {e["name"] for e in json.loads(gh("api", f"repos/{repo}/contents/{quote(folder[:-1])}?ref={quote(pr['baseRefName'], safe='')}"))}
-        except RuntimeError as e:
-            if "HTTP 404" not in str(e): raise
-            there = set()  # the PR adds the folder
-        new -= there; last = max((n for n in there if n[:1].isdigit()), key=number, default=None)
+    for _, new, there in entries:
+        last = max(there, key=number, default=None)
         late = sorted((n for n in new if last and number(n) <= number(last)), key=number)
         if late: return f"{late[0]} sorts before {last} on {pr['baseRefName']}: rename it after taking the base in"
         if new and SKIP in labels(pr) and not reviews(pr): return f"a migration is always reviewed: remove {SKIP}"
