@@ -22,7 +22,9 @@ Reproduce bugs first. Observe each acceptance check yourself at the user boundar
 
 ## 3. CI
 
-Start CI on the first testable push. Run targeted local checks in parallel, especially for gaps in CI. Keep heavy local runs serial. Reproduce failures locally. After two red rounds apply `references/issue-work.md` §2.
+During an approved migration, use focused checks while intermediate steps are deliberately incomplete. Track expected failures through integration. Compare the combined result with the baseline and pass required checks before merge.
+
+Start CI on the first testable push. Run targeted local checks in parallel, especially for gaps in CI. Keep heavy local runs serial. Reproduce unexpected failures locally. After two unexpected red rounds apply `references/issue-work.md` §2.
 
 ## 4. Delivery
 
