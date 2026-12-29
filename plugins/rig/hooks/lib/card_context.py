@@ -98,28 +98,6 @@ def thread(text):
     return unquote(m[1]).rstrip(":") if m else ""
 
 
-def pings(root, session):
-    """The folder of what this session told its organizer: who that is, and a mark per matter."""
-    return root / "state" / "rig" / "pings" / re.fullmatch(r"[\w-]{8,}", session)[0]
-
-
-def note_organizer(prompt, state):
-    """Keep who briefed this lane or watcher, and forget what was told once they or a person write again."""
-    sender = re.match(r'\[T3 Code: the agent in T3 thread "([^"]+)"', prompt)
-    sender = thread(sender[1]) if sender else ""
-    brief = re.sub(r"^\[T3 Code:[^\]]*\]\s*", "", prompt)
-    line = re.search(r"\borganizer:([^\n]+)", brief, re.I)
-    named = line and thread(line[1]) or sender
-    known = state / "organizer"
-    if not known.is_file():
-        if not (named and re.match(r"\W*(lane|pr-watcher)\b", brief, re.I)): return
-        state.mkdir(parents=True, exist_ok=True)
-        known.write_text(named, "utf-8")
-    elif sender and sender == known.read_text("utf-8") or not re.match(r"\[T3 Code:|<|\[SYSTEM|Update on pull request", prompt):
-        for mark in state.iterdir():
-            if mark != known: mark.unlink(missing_ok=True)
-
-
 def trim(state):
     """An idle session's state, down to its assignment: a thread may wake after months, and the rest is read again."""
     try: kept = {k: v for k, v in json.loads(state.read_text("utf-8")).items() if k in ("own", "pending") and v}
@@ -278,7 +256,6 @@ def main():
     said = json.loads(sys.stdin.buffer.read())
     root = Path(os.environ.get("AI_CONTEXT_ROOT") or Path.home() / "ai-context")
     session = re.fullmatch(r"[\w-]{8,}", said["session_id"])[0]
-    if said["hook_event_name"] == "UserPromptSubmit": note_organizer(said["prompt"], pings(root, session))
     plan, prefix = board(project(said["cwd"]), root)
     card_id = rf"(?<![A-Za-z0-9]){prefix}-\d+(?:\.\d+)*"
     ids = lambda text: list(dict.fromkeys(m.upper() for m in re.findall(card_id, text, re.I)))

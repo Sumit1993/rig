@@ -301,18 +301,18 @@ def holds(repo, pr, s, who):
     return out
 
 
-def check(repo, pr, session=None):
+def check(repo, pr):
     """Print how the PR's body compares with the PR; returns the number of faults."""
-    faults, notes = handoff.check(gh, repo, pr, HOME, session)
+    faults, notes = handoff.check(gh, repo, pr)
     for line in [*("  " + x for x in notes), *("REFUSED: " + x for x in faults)]: print(line)
     return len(faults)
 
 
-def clear(repo, n, sha, again, session=None, chose=None):
+def clear(repo, n, sha, again, chose=None):
     pr = one(repo, n)
     if pr["headRefOid"] != sha: raise Refused(f"#{n} is at {pr['headRefOid']}, not {sha}: check the new head first")
     if automatic(pr): raise Refused(f"#{n} is a release or bot PR")
-    if check(repo, pr, session) and not chose: raise Refused(f"#{n} is not cleared: its handoff does not hold")
+    if check(repo, pr) and not chose: raise Refused(f"#{n} is not cleared: its handoff does not hold")
     if chose: say(f"#{n} cleared on the operator's word: {chose}")
     diff = diff_of(repo, pr); h = diff and fingerprint(diff)
     if h is None and pr["changedFiles"] < 300: raise Refused(f"could not read the diff of #{n}, try again")
@@ -776,7 +776,7 @@ def main():
     p.add_argument("cmd", choices=["clear", "check", "why", "load", "add", "drop", "list", "tick", "report"])
     p.add_argument("pr", nargs="?", type=int); p.add_argument("sha", nargs="?")
     p.add_argument("--repo"); p.add_argument("--first", action="store_true"); p.add_argument("--dry-run", action="store_true"); p.add_argument("--review-again", action="store_true")
-    p.add_argument("--session", help="the session that built the screens; stays on this machine"); p.add_argument("--operator-chose", metavar="WORDS", help="clear although the handoff check refuses")
+    p.add_argument("--operator-chose", metavar="WORDS", help="clear although the handoff check refuses")
     p.add_argument("--json", action="store_true")
     p.add_argument("--lanes", type=Path, help="optional JSON array of threadId, status and branch observations")
     p.add_argument("--installed", help="compare PR commit ancestry with this installed commit and origin HEAD")
@@ -791,9 +791,9 @@ def main():
         if not isinstance(lanes, list) or not all(isinstance(t, dict) and all(isinstance(t.get(k), str) for k in ("threadId", "status")) and isinstance(t.get("branch") or "", str) for t in lanes):
             p.error("expected an array of threadId, status and optional branch")
         return report(repo, lanes, a.json, a.installed)
-    if a.cmd == "clear": return clear(repo, a.pr, a.sha, a.review_again, a.session, a.operator_chose)
+    if a.cmd == "clear": return clear(repo, a.pr, a.sha, a.review_again, a.operator_chose)
     if a.cmd == "check":
-        bad = check(repo, one(repo, a.pr), a.session); print(f"#{a.pr}: {bad or 'no'} faults"); return 1 if bad else 0
+        bad = check(repo, one(repo, a.pr)); print(f"#{a.pr}: {bad or 'no'} faults"); return 1 if bad else 0
     if a.cmd == "why":
         pr = one(repo, a.pr); out = holds(repo, pr, s := settings(repo), me())
         if pr["state"] == "OPEN" and (h := base_hold(repo, pr, s)): out.append(h)

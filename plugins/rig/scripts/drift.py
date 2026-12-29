@@ -71,7 +71,7 @@ for path in glob.glob(os.path.expanduser('~/.claude/projects/**/*.jsonl'), recur
             elif name in ('t3_thread_launch', 'delegate_task', 'Agent'):
                 pick = i.get('modelSelection') or i.get('target') or {}
                 model = i.get('model') or pick.get('model')
-                t['launches'].append((name, family(model), str(i.get('message') or i.get('task') or i.get('prompt') or '')))
+                t['launches'].append(family(model))
             elif name in ('Bash', 'PowerShell'):
                 cmd = str(i.get('command', ''))
                 t['polls'] += bool(POLL.search(cmd))
@@ -104,7 +104,6 @@ role = {r: [t for t in main if t['role'] == r] for r in ROLES + ('none',)}
 def total(key, rows=threads):
     return sum((t[key] for t in rows), C.Counter())
 launches = [l for t in threads for l in t['launches']]
-opus = [l for l in launches if l[1] == 'opus']
 fixes = [t for t in role['lane'] if FIX.search((t['first'] or '')[:1500])]
 
 print(f'drift, last {a.days}d: {len(main)} threads, {len(threads) - len(main)} sub-agents')
@@ -120,9 +119,8 @@ print('effort of calls: ' + mix(total('effort')))
 print('role named in brief, skill loaded: ' + (', '.join(f'{r} {sum(r in t["skills"] for t in v)}/{len(v)}' for r in ROLES
                                                   if (v := [t for t in role[r] if t['named']])) or '-'))
 print('feature skill loaded by: ' + ', '.join(f'{r} {sum("feature" in t["skills"] for t in v)}' for r, v in role.items()))
-print(f'launches and delegates: {len(launches)}, model named {pct(sum(l[1] != "unnamed" for l in launches), len(launches))}, '
-      f'to haiku or gpt {pct(sum(l[1] in ("haiku", "gpt") for l in launches), len(launches))}, '
-      f'opus with reason {sum("opus because:" in l[2].lower() for l in opus)}/{len(opus)}')
+print(f'launches and delegates: {len(launches)}, model named {pct(sum(m != "unnamed" for m in launches), len(launches))}, '
+      f'to haiku or gpt {pct(sum(m in ("haiku", "gpt") for m in launches), len(launches))}')
 print('thread sends per thread: ' + ', '.join(f'{r} {sum(t["sends"] for t in v) / len(v):.0f}' for r, v in role.items() if v)
       + '; threads read by organizers: ' + str(sum(t['peeks'] for t in role['organizer'])))
 def hours(t):

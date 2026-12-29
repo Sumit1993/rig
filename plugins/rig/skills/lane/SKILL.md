@@ -30,7 +30,7 @@ Push a draft with accurate type, change, risks, proof per requirement and `close
 
 Pass `python3 <skill-dir>/../../scripts/merge-line.py check <n>` here. Update the card with PR, checks, UI pictures and next step. Follow the PR through merge with `pr-watcher` unless a dedicated watcher takes over.
 
-Keep progress on the card. Escalate only unresolved cross-lane `Blocker, <matter>:` messages to the organizer.
+Keep progress on the card. Ask the organizer only about blockers the owners cannot resolve together.
 
 ## 5. The operator
 

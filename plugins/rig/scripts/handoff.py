@@ -1,19 +1,16 @@
-"""What a pull request's own body claims, held against what GitHub, Git and this machine's session logs show. Used by merge-line.py.
+"""What a pull request's own body claims, held against what GitHub and Git show. Used by merge-line.py.
 
 It proves that every changed file is accounted for and that UI evidence exists and is current. Whether a reason is good,
 or a screen looks right, is for the person who clears: the totals are printed for them.
 """
-import base64, fnmatch, json, os, posixpath, re, subprocess
-from pathlib import Path
+import base64, fnmatch, json, posixpath, re, subprocess
 from urllib.parse import unquote
 
-HOME = Path.home()
 KINDS = ("move", "paths", "edit", "new", "remove")
 UI = re.compile(r"(?<!\.test)(?<!\.spec)(?<!\.stories)\.(tsx|jsx|vue|svelte|astro|css|scss|less|html|swift)$", re.I)
 IMPORT = re.compile(r"""^(\s*(?:import\b|export\b|\}\s*from\b|[\w\s{},:]*=\s*(?:await\s+)?(?:require|import)\()[^"']*)(["'])(\.[^"']*)\2([\s;)]*(?:\.\w+;?)?\s*)$""")
 MOVES = r"\s*\w+(\([^)]*\))?!?:\s*(mov|renam|relocat|reorgani[sz]|restructur)(e|es|ed|ing)?\b"
 PICTURE = re.compile(rb"\x89PNG\r\n|\xff\xd8\xff|GIF8|RIFF....WEBP", re.S)
-WRITES = r"\bsed\b[^|;]* -\w*i|write_text|writeFile|WriteAll|\.write\(|Set-Content|Out-File|\btee\b"
 
 
 def section(body, name):
@@ -102,53 +99,7 @@ def scope(pr, body, files):
 
 # --- UI evidence ---
 
-def session_log(ident):
-    if not re.fullmatch(r"[\w-]{8,}", ident or ""): return None
-    return next((f for d, g in ((".claude/projects", f"*/{ident}.jsonl"), (".codex/sessions", f"**/rollout-*{ident}.jsonl")) for f in (HOME / d).glob(g)), None)
-
-
-def writes(name, text, ui):
-    """Whether a tool call changes one of these files; reading one, or `2>/dev/null`, does not."""
-    if name in ("Edit", "Write", "MultiEdit"): return any(f in text for f in ui)
-    if name not in ("Bash", "PowerShell", "exec"): return False
-    into = "|".join(map(re.escape, ui))
-    return bool(re.search(rf"(>|\*\*\* (Add|Update) File:)\s*[^\s|;&<>]*({into})", text) or re.search(WRITES, text) and re.search(into, text))
-
-
-def loaded_late(log, ui):
-    """The design skills that session had not loaded when it first wrote one of these files; None when it wrote none."""
-    need = {"frontend"} | ({"impeccable"} if any((HOME / d / "skills" / "impeccable").exists() for d in (".claude", ".codex", ".agents")) else set())
-    for line in log.read_text("utf-8", "replace").splitlines():
-        try: row = json.loads(line)
-        except ValueError: continue
-        said = (row.get("message") or {}).get("content") if isinstance(row.get("message"), dict) else None
-        calls = [(c.get("name"), c.get("input") or {}) for c in said if isinstance(c, dict) and c.get("type") == "tool_use"] if isinstance(said, list) else []
-        p = row.get("payload") or {}
-        if p.get("type") in ("function_call", "custom_tool_call"): calls.append(("exec", p.get("arguments") or p.get("input") or ""))
-        for name, given in calls:
-            text = re.sub(r"[\\/]+", "/", json.dumps(given))
-            if name == "Skill": need.discard(str(given.get("skill")).split(":")[-1])
-            elif writes(name, text, ui): return need
-            else: need -= {s for s in need if f"{s}/SKILL.md" in text}
-    return None
-
-
-def builders(state, session, ui):
-    """The sessions that built these screens, and what each had not loaded; None for one whose log is not here. A lane's own
-    `check` puts its session on the local list, so no session id is ever written on the PR."""
-    known = state.read_text("utf-8").split() if state.is_file() else []
-    out = {}
-    for s in dict.fromkeys([*known, session or os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("CODEX_THREAD_ID") or ""]):
-        if not (log := session_log(s)):
-            if s and s in (*known, session): out[s] = None
-        elif (late := loaded_late(log, ui)) is not None: out[s] = late
-    if new := [s for s in out if out[s] is not None and s not in known]:
-        state.parent.mkdir(parents=True, exist_ok=True)
-        state.write_text("\n".join([*known, *new]), "utf-8")
-    return out
-
-
-def evidence(gh, repo, pr, body, files, state, session):
+def evidence(gh, repo, pr, body, files):
     """The "Frontend gate" section: needed when a `feat` or a new file changes what is drawn, checked wherever it is present."""
     drawn = [f for f in files if UI.search(f["filename"]) and f["changes"]]
     ui, text = [f["filename"] for f in drawn], section(body, "Frontend gate")
@@ -182,14 +133,10 @@ def evidence(gh, repo, pr, body, files, state, session):
             if not re.search(r"HTTP 4(04|22)", str(e)): raise
             out.append(f"Its evidence does not exist: {link}")
     if not seen: out.append("Its Frontend gate links no picture that shows this version of the screens.")  # a document or a green run shows no screen
-    built = builders(state, session, ui)
-    if not built or None in built.values(): out.append(f"No session log on this machine shows who built these screens{''.join(f' ({s})' for s in built if built[s] is None)}: the lane runs `merge-line.py check` itself, or pass --session <id>.")
-    for s, late in built.items():
-        if late: out.append(f"Session {s}, which built some of these screens, had not loaded {' and '.join(sorted(late))} first.")
     return out, notes
 
 
-def check(gh, repo, pr, home, session=None):
+def check(gh, repo, pr):
     """(what refuses this handoff, what the person clearing it should read)."""
     got = json.loads(gh("api", f"repos/{repo}/pulls/{pr['number']}", "--jq", "{body, base: .base.sha}"))
     rows = gh("api", "--paginate", f"repos/{repo}/pulls/{pr['number']}/files?per_page=100", "--jq", ".[]")
@@ -198,6 +145,5 @@ def check(gh, repo, pr, home, session=None):
         files = from_git(got["base"], pr["headRefOid"])
         if files is not None and len(files) != pr["changedFiles"]: return [f"GitHub counts {pr['changedFiles']} changed files and Git here counts {len(files)}, so the list can't be trusted."], []
         if files is None: return [f"GitHub lists only part of its {pr['changedFiles']} files. Run this in a checkout that has both ends: git fetch origin {got['base']} {pr['headRefOid']}"], []
-    state = home / "state" / "rig" / "builders" / f"{repo.split('/')[1]}#{pr['number']}"
-    a, b = scope(pr, got["body"], files), evidence(gh, repo, pr, got["body"], files, state, session)
+    a, b = scope(pr, got["body"], files), evidence(gh, repo, pr, got["body"], files)
     return a[0] + b[0], a[1] + b[1]

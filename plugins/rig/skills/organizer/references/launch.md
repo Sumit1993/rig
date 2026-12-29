@@ -5,7 +5,6 @@ Use a top-level thread for the owner. Reconfigure only idle threads.
 ```
 lane. Card PL-20.
 Task: build
-Organizer: <your thread id or link>
 Watcher: self
 ```
 

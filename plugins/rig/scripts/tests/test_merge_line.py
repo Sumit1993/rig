@@ -393,10 +393,10 @@ MOVE = [shifted("pay.service.ts", "lib/old", "lib/new"), shifted("tax.ts", "lib/
 SCOPE = "## Scope\n- move: `lib/new/**`\n- paths: `app/**`\n"
 BLOB, RUN = "https://github.com/o/r/blob/", "https://github.com/o/r/actions/runs/"
 class Handoff(Base):
-    def account(self, want, body, files, title="refactor: move", head=A, count=None, session="good-0001", part=0, before=()):
+    def account(self, want, body, files, title="refactor: move", head=A, count=None, part=0, before=()):
         """What `check` refuses (part 0) or notes (part 1) names `want`; None is nothing at all."""
         self.body, self.files = body, files; p = self.add(pr(1, head, title=title, changedFiles=count or len(files), commits=nodes(*map(commit, [*before, head]))))
-        got = M.handoff.check(self.gh, "o/r", p, ROOT, session)[part]
+        got = M.handoff.check(self.gh, "o/r", p)[part]
         self.assertIn(want, " ".join(got)) if want else self.assertEqual(got, [])
     def test_a_move_accounts_for_every_change(self):
         feature, other = changed("app/export.ts", "added"), changed("app/b.ts")
@@ -426,29 +426,18 @@ class Handoff(Base):
         clean, mixed = save("app/a.ts", 'import { v1 } from "../lib/new/f1";\nrun(v1);\n'), save("app/export.ts", "x\n")
         for want, head, count in ((None, clean, 3101), ("Not in `## Scope`: new app/export.ts (+1 -0)", mixed, 3102), ("Git here counts 3101", clean, 3102)):
             with self.subTest(want=want): self.account(want, SCOPE, MOVE, head=head, count=count)
-    def test_ui_evidence_is_real_current_and_built_with_the_skills(self):
-        ui, home, C, D = [changed("web/a.tsx")], ROOT / "home", "c" * 40, "d" * 40
-        def claude(name, **given): return {"message": {"content": [{"type": "tool_use", "name": name, "input": given}]}}
-        def codex(name, text): return {"payload": {"type": "custom_tool_call", "name": name, "input": text}}
-        load, write = claude("Skill", skill="frontend"), claude("Edit", file_path="C:\\w\\web\\a.tsx")
-        for path, *rows in ((".claude/projects/p/good-0001", load, write), (".claude/projects/p/late-0001", write, load), (".claude/projects/p/idle-0001", load),
-                (".codex/sessions/rollout-1-codex-01", codex("exec", "cat web/a.tsx 2>/dev/null; cat frontend/SKILL.md"), codex("apply_patch", "*** Update File: web\\a.tsx")),
-                (".codex/sessions/rollout-1-codex-02", codex("apply_patch", "*** Update File: web\\a.tsx"))):
-            log = home / f"{path}.jsonl"; log.parent.mkdir(parents=True, exist_ok=True); log.write_text("\n".join(map(json.dumps, rows)))
+    def test_ui_evidence_is_real_and_current_without_local_session_logs(self):
+        ui, C, D = [changed("web/a.tsx")], "c" * 40, "d" * 40
         made = {A: ("2", {"README.md": "s4", "fake.png": "s5"}), C: ("3", {"a.png": "s1", "b.png": "s1", "README.md": "s2"}), D: ("1", {"old.png": "s3"})}
         self.found = {"7": A + " success", "8": B + " success", **{sha: json.dumps({"at": at, "files": files}) for sha, (at, files) in made.items()}}
         self.found.update({f"git/blobs/{x}": base64.b64encode(b"\x89PNG\r\n\x1a\n" if x != "s5" else b"# words").decode() for x in ("s1", "s3", "s5")})
         gate = f"## Frontend gate\nran on {A[:9]}\n"; shot = f"{gate}{BLOB}{C}/a.png"; other = "e" * 40
-        self.enterContext(mock.patch.object(M.handoff, "HOME", home))
-        self.enterContext(mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "", "CODEX_THREAD_ID": ""}))
         for want, body in (('no "Frontend gate"', ""), ("no picture that", gate + "https://example.com/x.png"), ("does not exist", f"{gate}{BLOB}{other}/c.png"),
                 ("Pin this link", f"{gate}{BLOB}main/README.md"), ("no picture that", f"{gate}{BLOB}{A}/README.md"), ("is not a picture", f"{gate}{BLOB}{A}/fake.png"), ("not made for this", f"{gate}{BLOB}{D}/old.png"),
                 ("not made for this", f"{gate}{BLOB}{C}/z.png"), ("the same file", f"{shot} {BLOB}{C}/b.png"), ("no picture that", gate + RUN + "7"),
                 ("Run 8", gate + RUN + "8"), ("names no commit", shot.replace(A[:9], B[:9]))):
-            with self.subTest(want=want): self.account(want, body, ui, "feat: x", session=None)
-        for want, session in (("No session log", None), ("No session log", "fake-0001"), ("No session log", "idle-0001"), (None, "codex-01"), (None, "good-0001"), (None, None),
-                ("No session log", "fake-0001"), ("Session codex-02", "codex-02"), ("Session late-0001", "late-0001"), ("Session codex-02", "good-0001")):
-            self.account(want, shot, ui, "feat: x", session=session)  # each lane's own check is remembered, and one good lane hides no late one
+            with self.subTest(want=want): self.account(want, body, ui, "feat: x")
+        self.account(None, shot, ui, "feat: x")
         self.diffs[B] = "web/a.tsx"; self.account("changed after that", shot, ui, "feat: x", head=B, before=[A])
         self.account(None, "", ui, "fix: a word")
 if __name__ == "__main__":

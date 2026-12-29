@@ -24,7 +24,7 @@
         ]
       },
       {
-        "matcher": "mcp__.+__(t3_thread_launch|delegate_task|create_threads|t3_thread_send)",
+        "matcher": "mcp__.+__(t3_thread_launch|delegate_task|create_threads)",
         "hooks": [
           {
             "type": "command",

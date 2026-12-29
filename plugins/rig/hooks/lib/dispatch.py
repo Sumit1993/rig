@@ -1,8 +1,5 @@
-"""What is wrong with a T3 launch, delegate or thread message, one line each; nothing when it may go. Run by dispatch.sh.
-
-It reads the payload, the table in models.md, the board and rig's own state. It never asks the host or a model.
-"""
-import hashlib, json, os, re, sys
+"""Check explicit model selection and board eligibility before a T3 launch or delegation."""
+import json, os, re, sys
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -10,13 +7,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # python3 -I leaves the script's own folder out
 import card_context as cards
 
-TABLE = HERE.parent.parent / "skills" / "organizer" / "references" / "models.md"
-FAMILY = r"opus|sonnet|haiku|fable|luna|sol|terra|astra|helium|gemini"
-CODE, CHEAP, TOP = ("build", "fix", "design", "hard-bug"), ("lookup", "watch", "coordinate"), ("opus", "fable", "astra")
-EFFORT = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
+CODE = ("build", "fix", "design", "hard-bug")
 ENDED = r"(completed|failed|cancelled|interrupted|rolled_back)\b"  # the host's words for a run that is over
 ROLE = r"^\W*(?:you are (?:a|the|this) )?(lane|pr-watcher|organizer|judge)\b"
-ROLE_TASK = {"pr-watcher": "watch", "organizer": "coordinate", "judge": "review"}
 
 
 def said(brief, name):
@@ -33,60 +26,21 @@ def role(brief):
     return m[1].lower() if m else ""
 
 
-def first_order(brief):
-    """The brief's first word that is an instruction, past the role, the card and the labelled lines."""
-    for l in lines(brief):
-        l = re.sub(r"\btask:\s*\S+|\b(opus because|high because|fallback because|operator chose|organizer|watcher|takes over):([^.]|\.(?=\S))*\.?", "", l, flags=re.I)
-        if re.match(ROLE, l, re.I): l = l.partition(".")[2]
-        l = re.sub(r"^\W*((please|now|you|should|can|just)\b\W*)+", "", l, flags=re.I)
-        if m := re.search(r"[A-Za-z]+", l): return m[0].lower()
-    return ""
-
-
-def table(level):
-    """{task: {family: effort}} for this level, from the one table people read."""
-    rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in TABLE.read_text("utf-8").splitlines() if l.startswith("|")]
-    at = [c.strip("`") for c in rows[0]].index(level)
-    return {r[0].strip("`"): {m[1].lower(): m[2] or "medium" for m in re.finditer(rf"\b({FAMILY})\b[ \d.]*(?:`(\w+)`)?", r[at], re.I)}
-            for r in rows[2:] if r[0].startswith("`")}
-
-
 def effort(options):
     """Providers send an options object or a list of {id, value}."""
     if isinstance(options, list): options = {o.get("id"): o.get("value") for o in options if isinstance(o, dict)}
-    for k, v in (options or {}).items():
+    for k, v in options.items() if isinstance(options, dict) else ():
         if str(k).lower().replace("_", "") in ("effort", "reasoningeffort", "reasoning", "thoughtlevel"):
-            return str(v.get("effort") if isinstance(v, dict) else v).lower()
+            value = v.get("effort") if isinstance(v, dict) else v
+            if isinstance(value, str) and value.strip(): return value
     return ""
 
 
-def model_faults(brief, pick, level):
-    if level == "best": return []
-    model, asked = str(pick.get("model") or ""), effort(pick.get("options"))
-    if not model: return ["No model is named, so the thread would inherit yours. Name model and effort (organizer, references/models.md)."]
-    m = re.search(rf"(?<![a-z])({FAMILY})(?![a-z])", model, re.I)
-    family = m[1].lower() if m else model.lower()
-    if family == "gemini" and model.lower().startswith("gemini-helium"): family = "helium"
-    if family in said(brief, "Operator chose").lower(): return []
-    rows, task = table(level), said(brief, "Task").split(" ")[0].strip("`.,;").lower() or ROLE_TASK.get(role(brief), "")
-    if task not in rows: return [f"Add a line `Task: <kind>`, one of {', '.join(rows)} (organizer, references/models.md)."]
-    fits, order, out = rows[task], first_order(brief), []
-    if not fits or order in ("count", "tally"): return ["This is deterministic work: run the command yourself, no agent."]
-    if role(brief) == "lane" and task not in CODE: out.append(f"A lane builds, and `Task: {task}` does not: use one of {', '.join(CODE)}.")
-    if task not in CODE and order in ("implement", "build", "refactor", "fix", "migrate", "rewrite"):
-        out.append(f"The brief says `Task: {task}` but starts with \"{order}\": declare the work it asks for.")
-    names = " or ".join(f"{k} at {v}" for k, v in fits.items())
-    if family not in fits:
-        gone = said(brief, "Fallback because").lower()
-        near = any(f in gone for f in fits) and not (task in CODE and family not in ("opus", "sonnet")) and not (task in CHEAP and family in TOP) and family != "fable"
-        if not near: out.append(f"`{task}` goes to {names}, not {family}. If none of those can be reached, say `Fallback because: <which one> ...` and take the nearest tier.")
-    if family == "opus" and not said(brief, "Opus because"): out.append("Opus without a stated reason: add `Opus because: <reason>`.")
-    top = fits.get(family, "medium")
-    if not asked and family != "haiku": out.append(f"No effort is named, so it would inherit yours. `{task}` runs at {top}.")
-    elif asked and asked not in EFFORT: out.append(f"Effort {asked} is unknown.")
-    elif asked and EFFORT.index(asked) > EFFORT.index(top) and (task in CHEAP or not said(brief, "High because")):
-        out.append(f"`{task}` runs at {top}, not {asked}." + ("" if task in CHEAP else " Above that, add `High because: <reason>`."))
-    return out + ([] if not out else ["What the operator picked themselves goes through with `Operator chose: <model>, <their words>`."])
+def model_faults(pick):
+    model = pick.get("model")
+    if not isinstance(model, str) or not model.strip(): return ["No model is named. Choose a model and effort explicitly."]
+    if not effort(pick.get("options")): return ["Name the effort for the selected model."]
+    return []
 
 
 def owners(card):
@@ -104,17 +58,6 @@ def destination(brief, cwd, root):
     name = named.split()[0].strip("`.,;").removesuffix(".git").split("/")[-1] if named else here
     if name != here and not (root / name / "flow.json").is_file() and (own := cards.board(here, root)) and card_in(brief, own[1]): return here
     return name
-
-
-def level_of(brief, cwd, root):
-    """The model level of the project the work goes to, not of the one that sends it."""
-    try: name = destination(brief, cwd, root)
-    except Exception: name = ""  # the board check asks again and refuses
-    for f in ([root / name / "flow.json"] if name else []) + [root / "models"]:
-        try: level = json.loads(f.read_text("utf-8")).get("models") if f.suffix else f.read_text("utf-8").strip()
-        except (OSError, ValueError): continue
-        if level: return level if level in ("best", "saving") else "balanced"
-    return "balanced"
 
 
 def board_faults(tool, brief, inp, cwd, root):
@@ -152,7 +95,6 @@ def board_faults(tool, brief, inp, cwd, root):
     if card.get("archived") or any(n.get("completed") for n in (card.get("dependencyGraph") or {}).get("nodes") or [] if n.get("id") == ident) or card["status"].lower() == "done":
         out.append(f"{ident} is finished: reopen it on the board first.")
     if tool == "delegate_task": return out
-    if not cards.thread(said(brief, "Organizer")): out.append("Add `Organizer: <your thread id or link>`, so the lane's messages reach you once each.")
     if out: return out
 
     base = root / "state" / "rig" / "launches" / name
@@ -174,35 +116,16 @@ def board_faults(tool, brief, inp, cwd, root):
     return []
 
 
-def message_faults(inp, state):
-    """A lane's or watcher's message to its organizer: what kind it is, and each matter once until someone answers."""
-    organizer = state / "organizer"
-    if not organizer.is_file() or organizer.read_text("utf-8") != cards.thread(str(inp.get("threadId") or "")): return []
-    m = re.match(r"\W*((plan change|blocker|handoff)\b[^:\n]{0,80}):", str(inp.get("message") or ""), re.I)
-    if not m:
-        return ["Ask the operator directly. The organizer takes `Plan change:`, `Blocker:` or `Handoff:`. Name the matter before the colon.",
-                "Progress goes on your card. A red check, a retry or a finding goes to the watcher, or stays yours with none."]
-    mark = hashlib.sha256(" ".join(re.findall(r"\w+", m[1].lower())).encode()).hexdigest()[:12]
-    key = f"ping-{state.name[:12]}-{mark}"
-    try: os.close(os.open(state / mark, os.O_CREAT | os.O_EXCL))
-    except FileExistsError:
-        if inp.get("clientRequestId") != key:
-            return [f"Suppressed: the organizer already has \"{m[1]}\" and has not answered. Put news about it on your card.",
-                    f"If that message failed to send, repeat it with clientRequestId {key}. Another matter needs its own name before the colon."]
-    return []
-
-
 def main():
     try: call = json.loads(sys.stdin.buffer.read())
     except ValueError: return []  # no tool call to judge
     tool, inp, cwd = str(call.get("tool_name")).rpartition("__")[2], call.get("tool_input") or {}, call.get("cwd") or "."
     root = Path(os.environ.get("AI_CONTEXT_ROOT") or Path.home() / "ai-context")
-    if tool == "t3_thread_send": return message_faults(inp, cards.pings(root, call["session_id"]))
     if tool == "create_threads": asked = [(str(t.get("prompt") or ""), t.get("target") or {}) for t in inp.get("threads") or []]
     elif tool == "delegate_task": asked = [(str(inp.get("task") or ""), inp.get("target") or {})]
     elif tool == "t3_thread_launch": asked = [(str(inp.get("message") or ""), inp.get("modelSelection") or {})]
     else: return []
-    faults = [x for brief, pick in asked for x in model_faults(brief, pick, level_of(brief, cwd, root))]
+    faults = [x for _, pick in asked for x in model_faults(pick)]
     if faults: return faults  # before the board, so a refused launch reserves nothing
     try: return [x for brief, _ in asked for x in board_faults(tool, brief, inp, cwd, root)]
     except Exception as e: return [f"The board could not be checked ({type(e).__name__}: {e}), so this lane may not start."]
