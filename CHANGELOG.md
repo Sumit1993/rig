@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.34.1](https://github.com/Sumit1993/rig/compare/rig-v0.34.0...rig-v0.34.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* let one lane own delivery and delegate work on its card ([fbc8950](https://github.com/Sumit1993/rig/commit/fbc8950061690123186629764d64b0ca1c4d78a1))
+* let one lane own delivery and delegate work on its card ([aaf2b78](https://github.com/Sumit1993/rig/commit/aaf2b78f700afea0113e5bac7aad671f020d6cb5))
+* **merge-line:** order a PR too large to diff by its whole file list ([6b0204c](https://github.com/Sumit1993/rig/commit/6b0204c476e4cf052824ca0481d7bc84ad7b5924))
+* **merge-line:** order migrations by pinned trees, not the PR diff ([09fd238](https://github.com/Sumit1993/rig/commit/09fd2384a0d8966961549b038f01c97cb1fa1973))
+* **merge-line:** reject malformed tree containers before checking order ([e2a7557](https://github.com/Sumit1993/rig/commit/e2a7557342860dbf651777f7980d573f337d01d9))
+* **merge-line:** verify migration order from pinned Git trees on large PRs ([faa0803](https://github.com/Sumit1993/rig/commit/faa08033b35f05e9482880e8b72caa877136b3a7))
+* skip CodeRabbit requests and review holds for Rig itself ([2dc3a07](https://github.com/Sumit1993/rig/commit/2dc3a07ae40cd087c35741eb8a36ff087a5c36a8))
+
+
+### Documentation
+
+* make delegation selective and anticipate unattended blockers ([53fd4b1](https://github.com/Sumit1993/rig/commit/53fd4b168fbdd0259608c00e98a3b51712110a8c))
+
 ## [0.34.0](https://github.com/Sumit1993/rig/compare/rig-v0.33.1...rig-v0.34.0) (2026-12-28)
 
 
