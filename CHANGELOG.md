@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.35.0](https://github.com/Sumit1993/rig/compare/rig-v0.34.2...rig-v0.35.0) (2026-12-29)
+
+
+### Features
+
+* **dotfiles:** expand home-design with five planning guides and a residential review ([#288](https://github.com/Sumit1993/rig/issues/288)) ([66f8fcb](https://github.com/Sumit1993/rig/commit/66f8fcb063254ec8548ccd4b5e8d122a72e329e1))
+
+
+### Bug Fixes
+
+* reopen unresolved choices in native input after clarification ([f353093](https://github.com/Sumit1993/rig/commit/f353093118097b7d107f8faef9eb82acb57fc7b3))
+* test consequential assumptions and judge approved migrations at integration ([#289](https://github.com/Sumit1993/rig/issues/289)) ([6df6743](https://github.com/Sumit1993/rig/commit/6df674395ac4aad436c4ee58d050f6dc4d71cf5c))
+
 ## [0.34.2](https://github.com/Sumit1993/rig/compare/rig-v0.34.1...rig-v0.34.2) (2026-12-29)
 
 
