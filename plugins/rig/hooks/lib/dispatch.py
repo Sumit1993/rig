@@ -151,6 +151,7 @@ def board_faults(tool, brief, inp, cwd, root):
         if up and not at: out.append(f"{ident}'s parent {up} could not be read, so its holds are unknown.")
     if card.get("archived") or any(n.get("completed") for n in (card.get("dependencyGraph") or {}).get("nodes") or [] if n.get("id") == ident) or card["status"].lower() == "done":
         out.append(f"{ident} is finished: reopen it on the board first.")
+    if tool == "delegate_task": return out
     if not cards.thread(said(brief, "Organizer")): out.append("Add `Organizer: <your thread id or link>`, so the lane's messages reach you once each.")
     if out: return out
 
