@@ -63,6 +63,31 @@
           "commit": "2ca7137941d76d97e4b5c0be0e9adbf887f15bf9",
           "path": "skills/layout-clearances"
         },
+        "home-survey": {
+          "repo": "gitkvash/home-design-toolkit",
+          "commit": "2ca7137941d76d97e4b5c0be0e9adbf887f15bf9",
+          "path": "skills/home-survey"
+        },
+        "interior-schemes": {
+          "repo": "gitkvash/home-design-toolkit",
+          "commit": "2ca7137941d76d97e4b5c0be0e9adbf887f15bf9",
+          "path": "skills/interior-schemes"
+        },
+        "lighting-planning": {
+          "repo": "gitkvash/home-design-toolkit",
+          "commit": "2ca7137941d76d97e4b5c0be0e9adbf887f15bf9",
+          "path": "skills/lighting-planning"
+        },
+        "bathroom-planning": {
+          "repo": "gitkvash/home-design-toolkit",
+          "commit": "2ca7137941d76d97e4b5c0be0e9adbf887f15bf9",
+          "path": "skills/bathroom-planning"
+        },
+        "kitchen-planning": {
+          "repo": "gitkvash/home-design-toolkit",
+          "commit": "2ca7137941d76d97e4b5c0be0e9adbf887f15bf9",
+          "path": "skills/kitchen-planning"
+        },
         "space-planning-residential": {
           "repo": "dezyneecolecollege/skills",
           "commit": "7da33555903741a56fbd74ba3c64761fdc652dd4",

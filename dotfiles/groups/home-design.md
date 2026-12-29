@@ -1,6 +1,6 @@
 ---
 name: home-design
-description: Use for floor plans, measured home models, interiors, furniture layouts, realistic finishes, or interactive 3D walkthroughs. Routes to Three.js, Sculta, Jolteon and Pascal guides.
+description: Use for home surveys, floor plans, residential layout reviews, kitchens, bathrooms, lighting, measured home models, interiors, furniture layouts, realistic finishes, or interactive 3D walkthroughs. Routes to Three.js, Sculta, Jolteon and Pascal guides.
 ---
 
 # Home design
@@ -11,6 +11,11 @@ Read the smallest matching guide below. Follow links inside it relative to its o
 
 ## Plan and model
 
+- [Home survey](references/home-survey/guide.md) for reconciling drawings, photos and site measurements.
+- [Interior schemes](references/interior-schemes/guide.md) for comparing room or whole-home options. Apply the residential review below before recommending one.
+- [Lighting plan](references/lighting-planning/guide.md) for real fixtures, switching, task light and glare.
+- [Bathroom planning](references/bathroom-planning/guide.md) for fixtures, drainage, ventilation and wet zones.
+- [Kitchen planning](references/kitchen-planning/guide.md) for appliances, services, work surfaces and cabinetry.
 - [Residential space planning](references/space-planning-residential/guide.md) for zoning, Indian housing references and circulation. Confirm local requirements separately.
 - [Furniture fit](references/sg-space-planning/guide.md) for testing alternative footprints. Replace Singapore assumptions with measured dimensions and local constraints.
 - [Layout clearances](references/layout-clearances/guide.md) for door swings and routes. Check privacy separately from seated and standing eye heights.
@@ -20,6 +25,17 @@ Read the smallest matching guide below. Follow links inside it relative to its o
 - [Jolteon](references/jolteon/guide.md) for headless inspection, still renders and material comparisons.
 
 Keep site measurements, drawing dimensions and estimates separate. Record units and sources. Model fixed construction before movable furniture and flag missing measurements that could change a fit. Keep private photos and addresses in the local project.
+
+## Residential review
+
+For this family, test four adults sharing the home, including two around 60. Confirm individual routines and mobility needs. For other households, use their brief. A critic may reject any detail or every scheme, including the favourite. Show who encounters the problem, where and when, and the smallest change or measurement that would resolve it.
+
+- Walk the morning rush. Have two people get ready while others pass. Trace bathing, drying, clothes, dressing, mirror light, grooming, laundry and breakfast. Check space to sit, set things down and change in private.
+- Check sightlines both ways between the hall and each pillow, then from the entrance and common seats to dressing and bathroom areas. Test partly open doors, mirrors and night lighting.
+- Draw full door sweeps including handles. Open wardrobes, drawers and appliances alongside them. Allow for the person using each, a second person passing and a clear exit.
+- Locate physical sockets, switches and controls on measured wall elevations. Test reach from the doorway, pillow, chair and worktop with furniture, plugs and cables in place. Keep cords off walking routes. Never assume hardware exists, moves or supports smart control. Label observed, proposed and unknown items separately. Have local professionals verify electrical and wet-area safety.
+- Test aging in place. Walk the night route to the toilet, checking glare, thresholds, slip risk, turning space and future support locations. Try seated reach and getting up without relying on loose furniture.
+- Assign daily and bulky storage for all four. Simulate changing sheets, mopping corners, cleaning behind fixtures, reaching shutoffs and removing appliances for service. Flag inaccessible spaces.
 
 ## Run the layout checks
 
