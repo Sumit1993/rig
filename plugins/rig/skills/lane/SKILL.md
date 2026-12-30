@@ -30,7 +30,7 @@ Run focused checks while building. Push the combined change for CI and review wh
 
 Keep related fixes in separate commits on one branch when they can be reviewed and reverted together. Split unrelated work, blockers, migrations, security-sensitive changes and independent product decisions.
 
-Open one draft for the batch with accurate type, change, risks, proof per requirement and `closes #a, closes #b`. Use `coderabbit_skip` only as allowed by `pr-watcher` → `references/reviews.md`. For refactors and moves list every file under `## Scope` using `move:`, `paths:` or `edit:`, `new:`, `remove:` entries with `because` and reason.
+Open one PR when the batch is ready. Use a draft if a gate or ready limit requires it. Include accurate type, change, risks, proof per requirement and `closes #a, closes #b`. Use `coderabbit_skip` only as allowed by `pr-watcher` → `references/reviews.md`. For refactors and moves list every file under `## Scope` using `move:`, `paths:` or `edit:`, `new:`, `remove:` entries with `because` and reason.
 
 Pass `python3 <skill-dir>/../../scripts/merge-line.py check <n>` here. Update each card with PR, checks, UI pictures and next step. Use `pr-watcher` yourself through merge unless another owner accepts the PR.
 
