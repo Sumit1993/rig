@@ -32,7 +32,7 @@ Push a draft with accurate type, change, risks, proof per requirement and `close
 
 Pass `python3 <skill-dir>/../../scripts/merge-line.py check <n>` here. Update the card with PR, checks, UI pictures and next step. Use `pr-watcher` yourself through merge unless another owner accepts the PR.
 
-Keep progress on the card. Ask the organizer only about blockers the owners cannot resolve together.
+Consolidate related changes for one review. While waiting on checks or review, advance independent assigned work separately and retain responsibility for the PR. Keep progress on the card. Ask the organizer only about blockers the owners cannot resolve together.
 
 ## 5. The operator
 

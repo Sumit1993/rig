@@ -36,7 +36,6 @@ def pr(n=1, head=None, **kw):
         "comments": nodes(), "checks": checks(run("SUCCESS")), "commits": nodes(commit(head, status(desc(n)))),
         "timelineItems": nodes(), **kw}
 def fresh(n=1, **kw):
-    """A PR nobody has reviewed or cleared."""
     p = pr(n, reviews=nodes(), **kw); p["commits"]["nodes"][0]["commit"]["status"] = None; return p
 def labels(*l): return nodes(*({"name": x} for x in l))
 def moved(n=1, **kw):
@@ -329,10 +328,11 @@ class Tick(Base):
             M.STATE.write_text(text)
             self.assertRaises(M.Refused, M.tick, "o/r", False); self.assertEqual(M.STATE.read_text(), text); self.assertEqual(self.asked(), [])
 class LimitedTypes(Base):
-    def test_mixed_line_and_the_other_lines_keep_every_pr(self):
+    def test_draft_backlog_leaves_build_limit_and_ready_counts_independent(self):
         prs = [pr(1, title="feat: a"), fresh(2, title="fix: b"), pr(3, title="untyped"), fresh(4, title="docs: d")]
-        out = M.load("o/r", prs, {**S, "limited_types": ["feat", "refactor", "perf"], "ready_prs": 5}, "me", [])
-        for line in ("ready: 2 (#1, #3) of 5 places", "ready, no limit: 2 (#2, #4)", "ready but not cleared: 2 (#2, #4)"): self.assertIn(line, out)
+        prs.extend(pr(n, isDraft=True) for n in range(5, 39))
+        out = M.load("o/r", prs, {"limited_types": ["feat", "refactor", "perf"], "ready_prs": 5}, "me", [])
+        self.assertEqual((out[0], out[1], out[4], out[-1]), ("ready: 2 (#1, #3) of 5 places", "ready, no limit: 2 (#2, #4)", "ready but not cleared: 2 (#2, #4)", "build lanes: no limit set"))
 def card(i, status="In Progress", *prs, ticked=0, criteria=0):
     return {"id": i, "title": i, "status": status, "references": [f"https://github.com/o/r/pull/{n}" for n in prs], "openQuestionCount": 0,
         "acceptanceCriteriaCompleted": ticked, "acceptanceCriteriaCount": criteria, "updatedAt": z(), "createdAt": z()}

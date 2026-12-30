@@ -13,13 +13,9 @@ Own priorities, holds and cross-lane blockers. The operator owns product and arc
 
 ## 2. Intake
 
-Discuss ideas here or with the existing lane. Record agreed work as an outcome and observable check. Prioritize firsthand faults. Respect operator priority, otherwise append. Apply the first match after running `python3 <skill-dir>/../../scripts/merge-line.py load`:
+Record agreed work as an outcome and observable check. Follow operator priorities, then firsthand faults. Start urgent data loss, security, red default branch or blocked operator work immediately.
 
-1. Data loss, security, red default branch or blocked operator overrides limits. Start immediately.
-2. Keep coupled work with its owner.
-3. Launch fixes exempt from ready limits.
-4. If told to land first, queue unless explicitly prioritized.
-5. Launch within `build_lanes` (default two), otherwise queue.
+Run `python3 <skill-dir>/../../scripts/merge-line.py load`. Check running owners against `build_lanes` when set. Keep coupled work together. Prefer finishing existing deliveries. While one waits on an external dependency, reuse available owners for the next independent approved priority.
 
 ## 3. Launch
 
@@ -31,7 +27,7 @@ Check prior decisions. For unresolved decisions, ask early and mark the PR `need
 
 ## 5. Exceptions
 
-Check the board for stalled delivery, including unpublished work and green PRs awaiting action. Inspect the affected threads. Respect inherited holds and open questions. Confirm a run ended before replacing it.
+Check for unpublished work, green PRs awaiting action and idle owners with approved work remaining. Inspect affected threads and resume the owner with the next step. Respect inherited holds and open questions. Confirm a run ended before replacing it.
 
 Before unattended work, ask about foreseeable decisions that could block delivery. Arm the authorized schedule and disarm it at handback.
 

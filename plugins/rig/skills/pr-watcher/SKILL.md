@@ -11,7 +11,7 @@ Unless also the lane, never code or read lane transcripts. Run `merge-line.py` v
 
 ## 1. Each wake
 
-Act only on assigned PRs. Ready completed, unblocked drafts exempt from limits, then fill `ready_prs` in board order by `limited_types`. A blocker can displace another PR to draft.
+Act only on assigned PRs. Promote completed, unblocked drafts in board order as places free up. Apply `ready_prs` only to `limited_types` when configured. Exempt drafts can go ready immediately. A blocker can displace another PR to draft.
 
 - Merged or closed: update the card if needed.
 - Red, conflicting or disputed: inspect evidence. Separate infrastructure and cancellation from code faults. Send real faults to the active lane or launch a replacement with PR and evidence (`organizer` → `references/launch.md`).
