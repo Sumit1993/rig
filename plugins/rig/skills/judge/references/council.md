@@ -1,39 +1,7 @@
 # Council
 
-The council judges whatever the operator puts to it: an idea, a plan, a decision, an implementation. When it is code, first answer open PR comments, fix known issues and run the relevant checks: the council judges the current implementation, not one with fixes still owed. When the operator wants the implementation discarded for new ideas, skip fixes to code being replaced.
+Only on operator request. Address known findings and check the current target first unless replacing it.
 
-## Members
+Give the same proposal to fresh members in parallel under `judge` §§2–3. Default to GPT Sol and Opus 5.6 as scored members. Gemini contributes unscored, nonblocking challenges. Report missing members without substitution. Treat late feedback normally.
 
-Unless the operator names others, the council is the three below, each reached as `organizer`, `references/models.md` says.
-
-- **GPT Sol**, the adversary seat (`judge` §2, a round).
-- **Opus 5.6**, a fresh delegate with the same contract and proposal.
-- **Gemini**, the jester: a read-only delegate on the same proposal. It is non-blocking and unscored. Its points are checked like any finding, but it never gates a round and a late answer is plain feedback.
-
-Start all three in parallel. A member that cannot run (quota exhausted, provider down) is reported as missing, never replaced: the council exists for different providers, so the fallback to Opus does not apply here.
-
-## A round
-
-Every member gets the same proposal. Do not idle while they run: check each result against the code as it lands and decide what to fix.
-
-Each scored member returns a validated verdict: `blocked`, `risks`, `survived` or `incomplete`. Record it per round; a run that failed is `failed`, never a guess. A fresh review after fixes starts a new round, carrying the previous result so objection IDs persist.
-
-Fix what you accept, then run the next round on the changed target. The budget is `judge` §3's: one round plus a rebuttal; stop when no material objection is open, and take one still open after the rebuttal to the operator. An objection outside the request is declined in one line.
-
-## Record
-
-When the work ends in a PR, put the results in its description, before the closing generated-with line, by editing the body, never in a comment:
-
-```markdown
-## Council
-
-Rounds: 2
-
-| Member | Round 1 | Round 2 |
-| --- | --- | --- |
-| GPT Sol | risks | survived |
-| Opus 5.6 | blocked | survived |
-| Gemini (jester) | 3 points, 1 taken | none new |
-```
-
-With no PR, the same table goes in the final reply. Summarize the useful findings, the disagreements between members, and the recommended next steps.
+Record verdicts by member and round in a Council table in the PR body or final reply. Mark failed runs explicitly. Summarize useful findings, disagreements and next steps.

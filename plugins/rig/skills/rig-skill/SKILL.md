@@ -3,40 +3,27 @@ name: rig-skill
 description: "Load before creating, editing or deleting a rig skill, an AGENTS.md line or a harness or host overlay, and before adding a rule, script or check to any of them."
 ---
 
-# Writing for rig
-
-A rig skill is procedure an agent loads on demand: the description says when, the body says what to do. `writing-for-agents` holds the general craft; this file holds only what rig decides.
+# Writing for Rig
 
 ## 1. Subtract first
 
-Adverse behaviour usually comes from a line that already exists. Find it before writing anything: search the skills, `dotfiles/AGENTS.md` and the overlays on the default branch, never a local copy. Delete or narrow that line. Add only when nothing existing causes or covers the case.
+Find the cause on the remote default branch across skills, `dotfiles/AGENTS.md` and overlays. Narrow or delete it before adding rules. Keep related changes in one PR.
 
-Extend the skill that owns the surface before starting a new one. Related changes go in one PR.
+## 2. Placement
 
-## 2. Where it goes
+- Permanent instructions cover only decisions needed every turn.
+- Put procedures in the owning role and occasional cases in its references. Reserve skills for roles, operator commands or distinct request types.
+- Host overlays supply missing facts. Omit routine judgment and anything tools already explain.
+- Use hooks for necessary enforcement. Scripts must earn their maintenance cost.
 
-- A rule every turn needs: one line in `dotfiles/AGENTS.md`.
-- Procedure: the role that does it (`organizer`, `pr-watcher`, `lane`, `judge`). What the role needs every time goes in its SKILL.md, a sub-case in its `references/`. A new top-level skill is a new role, a command the operator types, or a door a plain ask of theirs must open.
-- What a current model does well unprompted: nowhere. Write down what the operator decided and what no tool says.
-- A fact a host does not tell an agent itself: `dotfiles/host/<name>.md`. What a harness already exposes (its tools, checkouts, waits, subagents, a thread's own name, model and effort) is never restated. Skills name the action, never the tool.
-- Behaviour that must hold whatever the prose says: a hook. A rule against a workaround invites the next workaround; say what good looks like and gate the harm.
+## 3. Style
 
-## 3. Shape
+State the constraint once. Keep history in Git and evidence in the PR. Use short triggers and present tense.
 
-- Prose over scripts. A script earns its place only when it does what prose cannot.
-- Generic over specific: "read every CodeRabbit comment", not which comment, section and label.
-- One point per sentence, in the present tense. Evidence goes in the PR body and the story in the issue; the lint rejects dates and history.
-- No tool names the tool definitions already carry.
-- tstack's skills, 2 to 5 KB each, are the size to aim for. The lint caps the description at 250 characters and the body at 1,500 words; a sub-case moves to `references/`.
+## 4. Verification
 
-## 4. Tests
-
-rig serves one person and is never deployed. It has to work, so try a change once by hand, on the real thing, and put what you saw in the PR.
-
-- When a change takes a test (`lane` §1), it is one case in the file that already covers that script, and it replaces a weaker case where it can.
-- No test for wording, output format or rare input, and no new test file.
-- The doc lint fails when all tests together pass its line cap. Cut a case to fit; only the operator raises the cap.
+Exercise the real behavior and report results. For `lane` §1 risks extend existing tests, replacing weaker coverage. Only the operator raises the suite cap. Run `bash scripts/check.sh` before pushing.
 
 ## 5. Wiring
 
-Every rig agent names its own `effort:`; one without it runs at the harness's settings default, not the parent's level. A new skill gets a row in `README.md` and an entry in each `dotfiles/harnesses.json` target that should carry it; the build fails on an unlisted skill or on a pointer to a skill a target lacks. A deleted skill leaves no pointer behind: grep its name. `bash scripts/check.sh` passes before the push.
+Set agent `effort:` explicitly. Keep `README.md`, `dotfiles/harnesses.json`, target contents and references consistent when changing skills.

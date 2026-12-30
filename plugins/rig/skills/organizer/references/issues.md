@@ -1,39 +1,11 @@
 # Issues
 
-Use for outside reports and projects without a board. Link accepted work to its card where available.
+Search open and closed work by outcome and synonyms. Honor closed rulings unless evidence changes. Group by surface and link accepted work to cards.
 
-## 1. Fold or file
+Use an outcome title, agent disclosure, `Goal`, independently testable `Done when` checkboxes and `Pointers`. Explain parked work. Preserve failing prompts and checks for model retries. Keep comments under 25 lines.
 
-Search open and closed issues and PRs with synonyms. Comment on matching open work (same files and verification). Honour closed rulings, commenting only with new facts. Otherwise file and link related issues or changed evidence. Group findings per surface.
+Verify against remote default. Close delivered issues as completed with PR. Before folding as not planned, preserve each title and surviving check in the umbrella and link it.
 
-## 2. Shape
+Use installed bug, enhancement, documentation, decision, blocked, parked, needs-operator, p0, p1, bot and review labels. Report drift from the limit of two open version milestones with acceptance first. Never create, rename or delete labels or milestones.
 
-Title by outcome. After the agent disclosure use:
-
-```
-## Goal
-Two lines maximum.
-## Done when
-- [ ] Independently reproducible check
-## Pointers
-Files, #N - title, PRs
-```
-
-Keep comments under 25 lines. Include evidence and commands directly. For parked work add `Parked because <reason>` to Goal. For model limitations preserve prompt and failing check in a comment and retry on new models.
-
-## 3. Rewrite, fold, close
-
-Have a lane verify current claims against the remote default branch. Update Done when to reflect rulings and comment why. Close merged work as `completed` with PR. Before closing as `not planned` with `Folded into #m - title`, add a checkbox per member with title and surviving checks to the umbrella.
-
-## 4. Labels and milestones
-
-Where installed use only:
-
-- `bug`, `enhancement`, `documentation`, `decision`
-- `blocked`, `parked`, `needs-operator`
-- `p0`, `p1`
-- Bot and review labels
-
-Allow two open version milestones with acceptance on line one. Report drift. Never create, rename or delete labels or milestones.
-
-Without a board resume from the pinned issue's last comment. Take unblocked work in the earliest open milestone, `p0` then oldest. Batch startable issues touching the same files within 100 files.
+Without a board resume from the pinned issue's last comment. Prefer unblocked work in the earliest milestone, p0 then oldest. Batch related issues within review limits.
