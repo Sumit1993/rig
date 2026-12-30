@@ -1,6 +1,6 @@
 ---
 name: lane
-description: "Load before designing or implementing one change, including CI and review fixes."
+description: "Load before designing or implementing changes, including CI and review fixes."
 metadata:
   version: "1.0.0"
 ---
@@ -24,13 +24,15 @@ Reproduce bugs first. Observe each acceptance check yourself at the user boundar
 
 During an approved migration, use focused checks while intermediate steps are deliberately incomplete. Track expected failures through integration. Compare the combined result with the baseline and pass required checks before merge.
 
-Start CI on the first testable push. Run targeted local checks in parallel, especially for gaps in CI. Keep heavy local runs serial. Reproduce unexpected failures locally. After two unexpected red rounds apply `references/issue-work.md` §2.
+Run focused checks while building. Push the combined change for CI and review when ready. Keep heavy local runs serial. Reproduce unexpected failures locally. After two unexpected red rounds apply `references/issue-work.md` §2.
 
 ## 4. Delivery
 
-Push a draft with accurate type, change, risks, proof per requirement and `closes #a, closes #b`. Use `coderabbit_skip` only as allowed by `pr-watcher` → `references/reviews.md`. For refactors and moves list every file under `## Scope` using `move:`, `paths:` or `edit:`, `new:`, `remove:` entries with `because` and reason. Split unrelated work.
+Keep related fixes in separate commits on one branch when they can be reviewed and reverted together. Split unrelated work, blockers, migrations, security-sensitive changes and independent product decisions.
 
-Pass `python3 <skill-dir>/../../scripts/merge-line.py check <n>` here. Update the card with PR, checks, UI pictures and next step. Use `pr-watcher` yourself through merge unless another owner accepts the PR.
+Open one draft for the batch with accurate type, change, risks, proof per requirement and `closes #a, closes #b`. Use `coderabbit_skip` only as allowed by `pr-watcher` → `references/reviews.md`. For refactors and moves list every file under `## Scope` using `move:`, `paths:` or `edit:`, `new:`, `remove:` entries with `because` and reason.
+
+Pass `python3 <skill-dir>/../../scripts/merge-line.py check <n>` here. Update each card with PR, checks, UI pictures and next step. Use `pr-watcher` yourself through merge unless another owner accepts the PR.
 
 Keep progress on the card. Ask the organizer only about blockers the owners cannot resolve together.
 

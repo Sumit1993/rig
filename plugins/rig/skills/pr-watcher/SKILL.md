@@ -30,4 +30,4 @@ Check scope, migrations, registries and operator decisions against the descripti
 
 ## References
 
-Read `references/reviews.md` for review decisions, `references/merging.md` before merging or holding, `references/gates.md` for gates or parking and `references/batching.md` for stacks or competing drafts.
+Read `references/reviews.md` for review decisions, `references/merging.md` before merging or holding, `references/gates.md` for gates or parking and `references/batching.md` for stacks or combining PRs.

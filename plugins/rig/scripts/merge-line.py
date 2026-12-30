@@ -4,7 +4,7 @@
   merge-line.py clear <pr> <full sha> [--review-again]   record that this content may merge
   merge-line.py check <pr>                               whether the PR's own account of itself holds; `clear` asks this too
   merge-line.py why <pr>                                 what still holds it, or "ready"
-  merge-line.py load                                     how full the line is, and whether to land before starting more
+  merge-line.py load                                     report PRs, review queue and configured limits
   merge-line.py add <pr> [--first] | drop <pr> | list    the review queue
   merge-line.py report [--json] [--lanes FILE] [--installed SHA]           inspect board, delivery evidence and dependencies without writes
   merge-line.py tick [--dry-run]                         merge one PR that is ready, ask for the next review, move the board's cards
@@ -469,8 +469,7 @@ def limited(pr, types):
 
 
 def load(repo, prs, s, who, queue, not_before=None):
-    """The line at a glance, as text. Drafts nothing holds count as finished: a lane opens its draft at handover. Once the line
-    holds twice the ready places, one more build only makes it longer."""
+    """Report observed load. Draft status alone says nothing about completion."""
     limits = {k: s.get(k) for k in ("ready_prs", "build_lanes")}
     for k, v in limits.items():
         if v is not None and (type(v) is not int or v < 0): raise Refused(f"{k} in flow.json is not a whole number")
@@ -488,12 +487,11 @@ def load(repo, prs, s, who, queue, not_before=None):
     held, free = [p for p in ready if limited(p, types)], [p for p in ready if not limited(p, types)]
     out = [f"ready: {names(held)}" + (f" of {places} places" if places is not None else ", no limit set"),
            *([f"ready, no limit: {names(free)}"] if types is not None else []),
-           f"drafts waiting for a place: {names(waiting)}; held by a label: {names([p for p in drafts if p not in waiting])}",
+           f"drafts without a hold label: {names(waiting)}; held by a label: {names([p for p in drafts if p not in waiting])}",
            f"ready but red or with an open thread: {names(stuck)}",
            f"ready but not cleared: {names([p for p in ready if not clearance(p, who)])}",
            f"review queue: {len(mine)}" + (f", next request after {not_before}" if not_before and ts(not_before) > now() else ""),
            "build lanes: " + (f"at most {lanes}" if lanes is not None else "no limit set") + "; count the running ones on the board"]
-    if places is not None: out.append("land first: start nothing that opens a new PR" if types != [] and len(held) + sum(limited(p, types) for p in waiting) >= 2 * places else "room: a new lane may start")
     return out
 
 
