@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.35.1](https://github.com/Sumit1993/rig/compare/rig-v0.35.0...rig-v0.35.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* avoid a redundant draft run when a batch can open ready ([5196bff](https://github.com/Sumit1993/rig/commit/5196bff19197dca74dde501193e743c504a7a296))
+* batch related changes and surface unfinished assignments ([8ad2a29](https://github.com/Sumit1993/rig/commit/8ad2a291cd1a12279b39a35d573c1450c35ab6c2))
+* group related commits before starting CI and review ([e1ac188](https://github.com/Sumit1993/rig/commit/e1ac1884a082eb7d0c9c70697288a9e9de7a63a5))
+* keep approved work moving independently of draft and review capacity ([557fdd1](https://github.com/Sumit1993/rig/commit/557fdd1aa648c687ba968e37ccd79f2031ce1264))
+* shorten Rig instructions and keep procedures with their owners ([d77ff1e](https://github.com/Sumit1993/rig/commit/d77ff1eb5f268df87b773478e52981bcbcfa2e87))
+* shorten Rig instructions and keep procedures with their owners ([68974b7](https://github.com/Sumit1993/rig/commit/68974b72575acce0033264c17de695dd5c628a4e))
+* surface unfinished assignments and retain ownership through delivery ([92259a5](https://github.com/Sumit1993/rig/commit/92259a5636ca6ddff34c3e30409d2eb92d026957))
+
 ## [0.35.0](https://github.com/Sumit1993/rig/compare/rig-v0.34.2...rig-v0.35.0) (2026-12-29)
 
 
