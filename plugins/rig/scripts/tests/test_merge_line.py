@@ -359,14 +359,14 @@ class Cards(Base):
         a = dict(card("A"), references=["branch:work@bbbbbbbb", "t3-thread://v2/host/thread:x"], dependencies=["B"])
         b = dict(card("B", "Done", 7), references=["https://github.com/o/r/pull/7", "branch:local@aaaaaaaa"])
         rows = [a, b, dict(card("C", "To Do", 7), parentTaskId="D"), dict(card("D"), labels=["paused"]), dict(card("E", "To Do"), dependencies=["B","D"])]
-        prs = [dict(pr(7), headRepository={"nameWithOwner":"o/r"}, headRefName="work", headRefOid=A), dict(pr(8), headRepository={"nameWithOwner":"fork/r"}, headRefName="work", headRefOid=A)]
+        rows.append(dict(card("F", "In Review", 9), references=["https://github.com/o/r/pull/9", "thread:x"], assignees=["lane"]))
+        prs = [pr(9), dict(pr(7), headRepository={"nameWithOwner":"o/r"}, headRefName="work", headRefOid=A), dict(pr(8), headRepository={"nameWithOwner":"fork/r"}, headRefName="work", headRefOid=A)]
         r = M.reconcile("o/r", rows, prs, {"work":A,"local":A}, {"work":A}, [{"threadId":"thread:x","status":"completed"}])
-        self.assertEqual(r["cards"]["A"]["candidates"], [7])
-        self.assertEqual(r["cards"]["A"]["references"], [])
+        self.assertEqual((r["cards"]["A"]["candidates"], r["cards"]["A"]["references"]), ([7], []))
+        self.assertEqual({k: v["references"] for k, v in r["recovery"].items()}, {"A": [], "F": [9]})
         self.assertIn("stale pin: work", r["cards"]["A"]["issues"])
         self.assertIn("completed lane without handoff evidence", r["cards"]["A"]["issues"])
-        self.assertEqual(r["staged"], {"B":["local"]})
-        self.assertEqual(r["shared"], {"7":["B","C"]})
+        self.assertEqual((r["staged"], r["shared"]), ({"B":["local"]}, {"7":["B","C"]}))
         self.assertEqual((r["cards"]["C"]["holds"], r["prepared"]), (["D"], {"E":["B"]}))
         self.assertEqual((self.edits, self.writes, a["status"]), ([], [], "In Progress"))
     def test_open_pr(self):

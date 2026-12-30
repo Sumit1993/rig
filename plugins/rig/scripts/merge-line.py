@@ -573,10 +573,14 @@ def board_lines(repo, prs, s):
     open_ = {p["number"] for p in prs}
     names = lambda cs: f"{len(cs)}" + (" (" + ", ".join(c["id"] for c in cs) + ")" if cs else "")
     old = lambda c: now() - ts(c.get("updatedAt") or c["createdAt"]) > dt.timedelta(days=30)
-    return [f"cards in progress: {names([c for c, _ in all_ if c['status'] == 'In Progress'])}",
+    def assignment(c):
+        owner = ", ".join(c.get("assignees") or []) or "unassigned"
+        links = " ".join(f"#{n}" for n in sorted(linked_prs(repo, c) & open_))
+        return f"{c['id']} | {owner} | {links or 'no open PR'}"
+    return [*(assignment(c) for c, _ in all_ if c["status"] in ("In Progress", "In Review")),
             f"in progress, but every PR has ended: {names([c for c, x in all_ if c['status'] == 'In Progress' and x and x.startswith('its PR')])}",
             f"done, but a PR is still open: {names([c for c in done if linked_prs(repo, c) & open_])}",
-            f"questions for the operator: {sum(c.get('openQuestionCount') or 0 for c, _ in all_)}",
+            f"cards with open questions: {names([c for c, _ in all_ if c.get('openQuestionCount')])}",
             f"untouched for 30 days, to review: {names([c for c, _ in all_ if c['status'] not in ('In Progress', 'In Review') and old(c)])}"]
 
 
@@ -595,6 +599,7 @@ def reconcile(repo, tasks, prs, local, remote, lanes):
         ci = (commit.get("statusCheckRollup") or {}).get("state") if commit.get("oid") == p["headRefOid"] else None
         pulls[n] = dict(title=p["title"], state="DRAFT" if p["state"] == "OPEN" and p["isDraft"] else p["state"],
                         merged=(p.get("mergeCommit") or {}).get("oid"), source=source, branch=branch, head=p["headRefOid"], base=p["baseRefName"], ci=ci)
+    recovery = {}
     for ident, c in index.items():
         issues, holds, deps, seen = [], [], set(), set()
         at = ident
@@ -623,6 +628,8 @@ def reconcile(repo, tasks, prs, local, remote, lanes):
         for link in links:
             if m := re.fullmatch(r"branch:(.+)@([0-9a-f]{7,64})", link): pins[m[1]] = m[2]
             key = unquote(link.split("/", 4)[-1]) if link.startswith("t3-thread://v2/") else link
+            if link.startswith("t3-thread://v2/") and key not in threads and lanes:
+                matched.append("unknown")
             if key in threads:
                 t = threads[key]
                 matched.append(t["status"])
@@ -649,10 +656,14 @@ def reconcile(repo, tasks, prs, local, remote, lanes):
             issues.append("completed lane without handoff evidence")
         if c["status"] in ("In Progress", "In Review") and not foreign and not cited and not pins:
             issues.append("no structured branch or PR evidence")
-        if set(matched) & {"failed", "interrupted", "cancelled"} and c["status"] == "In Progress":
-            issues.append("check interrupted lane")
         if c["status"] == "Done" and left: issues.append("unfinished criteria")
         if c.get("isBlocked") and not blocked and not holds: holds.append(ident)
+        if c["status"] in ("In Progress", "In Review") and not holds and not blocked:
+            ended = matched and set(matched) <= {"completed", "failed", "interrupted", "cancelled", "rolled_back"}
+            if ended or (not matched and not c.get("assignees")):
+                reason = "linked runs ended" if ended else "no recorded assignee"
+                issues.append(reason)
+                recovery[ident] = dict(reason=reason, references=sorted(cited), owners=c.get("assignees") or [])
         rows[ident] = dict(title=c["title"], status=c["status"], owners=c.get("assignees") or [],
                            milestone=c.get("milestone"), questions=c.get("openQuestionCount", 0),
                            references=sorted(cited), external=foreign, candidates=sorted(candidates - cited), branches=branches,
@@ -663,7 +674,7 @@ def reconcile(repo, tasks, prs, local, remote, lanes):
     staged = {k: b for k, b in staged.items() if b}
     prep = {k: sorted(set(index[k].get("dependencies") or []) & staged.keys())
             for k, v in rows.items() if v["waiting"] and not v["holds"] and v["status"] == "To Do"}
-    return dict(cards=rows, pulls=pulls, staged=staged, prepared={k: ids for k, ids in prep.items() if ids},
+    return dict(cards=rows, recovery=recovery, pulls=pulls, staged=staged, prepared={k: ids for k, ids in prep.items() if ids},
                 failed=[n for n, p in pulls.items() if p["state"] in ("OPEN", "DRAFT") and p["ci"] in ("FAILURE", "ERROR")],
                 shared={str(n): ids for n, ids in refs.items() if len(ids) > 1},
                 uncited=sorted(n for n in pulls.keys() - refs.keys() if pulls[n]["state"] in ("DRAFT", "OPEN")),

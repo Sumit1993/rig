@@ -9,13 +9,13 @@ metadata:
 
 ## 1. Ownership
 
-Own priorities, holds and cross-lane blockers. The operator owns product and architecture. Give each deliverable one owner through merge. Settle temporary lanes after delivery or accepted handoff.
+One owner keeps the outcome across waits and helper completions until acceptance or explicit handoff.
 
 ## 2. Intake
 
 Record agreed work as an outcome and observable check. Follow operator priorities, then firsthand faults. Start urgent data loss, security, red default branch or blocked operator work immediately.
 
-Run `python3 <skill-dir>/../../scripts/merge-line.py load`. Check running owners against `build_lanes` when set. Keep coupled work together. Prefer finishing existing deliveries. While one waits on an external dependency, reuse available owners for the next independent approved priority.
+Run `python3 <skill-dir>/../../scripts/merge-line.py load`. Match active assignments to running owners and `build_lanes`. Combine related work before dispatch. Reuse owners for independent priorities during waits.
 
 ## 3. Launch
 
@@ -23,13 +23,13 @@ Use `references/launch.md` for briefs, `references/models.md` for every launch o
 
 ## 4. Decisions
 
-Check prior decisions. For unresolved decisions, ask early and mark the PR `needs-operator`. This covers releases, publishing, unapproved visuals, named or exported interfaces, scope changes, rulesets, admin settings and deleting others' work.
+Check recorded decisions first. Mark only PRs awaiting an actual operator choice `needs-operator`. Keep independent work moving.
 
 ## 5. Exceptions
 
-Check for unpublished work, green PRs awaiting action and idle owners with approved work remaining. Inspect affected threads and resume the owner with the next step. Respect inherited holds and open questions. Confirm a run ended before replacing it.
+On handoff or scheduled checks follow `references/board.md` § Recovery.
 
-Before unattended work, ask about foreseeable decisions that could block delivery. Arm the authorized schedule and disarm it at handback.
+For unattended work, resolve foreseeable blockers and arrange event wakes plus a periodic recovery check within the authorized window. End the schedule at handback.
 
 ## References
 

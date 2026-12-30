@@ -13,14 +13,14 @@ Unless also the lane, never code or read lane transcripts. Run `merge-line.py` v
 
 Act only on assigned PRs. Promote completed, unblocked drafts in board order as places free up. Apply `ready_prs` only to `limited_types` when configured. Exempt drafts can go ready immediately. A blocker can displace another PR to draft.
 
-- Merged or closed: update the card if needed.
+- Merged or closed: reconcile outstanding checks with the owner. Resume newly unblocked work or return it to its owner.
 - Red, conflicting or disputed: inspect evidence. Separate infrastructure and cancellation from code faults. Send real faults to the active lane or launch a replacement with PR and evidence (`organizer` → `references/launch.md`).
 - Missing or red `rig/cleared`: apply §2.
 - Dependency merged: remove `blocked` and update the branch.
 - Red default branch: request a fix lane unless a `p0` PR exists.
 - Green but open: run `merge-line.py why <n>`.
 
-Ask directly for missing approvals (`lane` §5). Watch only owned PRs until handoff.
+Watch only owned PRs until handoff. For decisions follow `lane` §5.
 
 ## 2. Ready to merge
 
@@ -30,4 +30,4 @@ Check scope, migrations, registries and operator decisions against the descripti
 
 ## References
 
-Read `references/reviews.md` for review decisions, `references/merging.md` before merging or holding, `references/gates.md` for gates or parking and `references/batching.md` for stacks or competing drafts.
+Read `references/reviews.md` for review decisions, `references/merging.md` before merging or holding, `references/gates.md` for gates or parking and `references/batching.md` for stacks or combining PRs.
