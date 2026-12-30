@@ -9,16 +9,13 @@ metadata:
 
 ## 1. Ownership
 
-Own priorities, holds and cross-lane blockers. The operator owns product and architecture. Give each deliverable one owner through merge. Settle temporary lanes after delivery or accepted handoff.
+One owner keeps the outcome across waits and helper completions until acceptance or explicit handoff.
 
 ## 2. Intake
 
-Discuss ideas here or with the existing lane. Record agreed work as an outcome and observable check. Prioritize firsthand faults. Respect operator priority, otherwise append. Apply the first match after running `python3 <skill-dir>/../../scripts/merge-line.py load`:
+Record agreed work as an outcome and observable check. Follow operator priorities, then firsthand faults. Start urgent data loss, security, red default branch or blocked operator work immediately.
 
-1. Data loss, security, red default branch or blocked operator overrides limits. Start immediately.
-2. Keep related cards with their existing owner for one review when they can land together.
-3. Launch fixes exempt from ready limits.
-4. Launch within `build_lanes` (default two), otherwise queue.
+Run `python3 <skill-dir>/../../scripts/merge-line.py load`. Match active assignments to running owners and `build_lanes`. Combine related work before dispatch. Reuse owners for independent priorities during waits.
 
 ## 3. Launch
 
@@ -26,13 +23,13 @@ Use `references/launch.md` for briefs, `references/models.md` for every launch o
 
 ## 4. Decisions
 
-Check prior decisions. For unresolved decisions, ask early and mark the PR `needs-operator`. This covers releases, publishing, unapproved visuals, named or exported interfaces, scope changes, rulesets, admin settings and deleting others' work.
+Check recorded decisions first. Mark only PRs awaiting an actual operator choice `needs-operator`. Keep independent work moving.
 
 ## 5. Exceptions
 
-Check the board for stalled delivery, including unpublished work and green PRs awaiting action. Inspect the affected threads. Respect inherited holds and open questions. Confirm a run ended before replacing it.
+On handoff or scheduled checks follow `references/board.md` § Recovery.
 
-Before unattended work, ask about foreseeable decisions that could block delivery. Arm the authorized schedule and disarm it at handback.
+For unattended work, resolve foreseeable blockers and arrange event wakes plus a periodic recovery check within the authorized window. End the schedule at handback.
 
 ## References
 

@@ -4,7 +4,7 @@
   merge-line.py clear <pr> <full sha> [--review-again]   record that this content may merge
   merge-line.py check <pr>                               whether the PR's own account of itself holds; `clear` asks this too
   merge-line.py why <pr>                                 what still holds it, or "ready"
-  merge-line.py load                                     report PRs, review queue and configured limits
+  merge-line.py load                                     how full the line is, and whether to land before starting more
   merge-line.py add <pr> [--first] | drop <pr> | list    the review queue
   merge-line.py report [--json] [--lanes FILE] [--installed SHA]           inspect board, delivery evidence and dependencies without writes
   merge-line.py tick [--dry-run]                         merge one PR that is ready, ask for the next review, move the board's cards
@@ -469,7 +469,7 @@ def limited(pr, types):
 
 
 def load(repo, prs, s, who, queue, not_before=None):
-    """Report observed load. Draft status alone says nothing about completion."""
+    """Report ready PRs, draft labels and configured build capacity independently."""
     limits = {k: s.get(k) for k in ("ready_prs", "build_lanes")}
     for k, v in limits.items():
         if v is not None and (type(v) is not int or v < 0): raise Refused(f"{k} in flow.json is not a whole number")
@@ -487,11 +487,11 @@ def load(repo, prs, s, who, queue, not_before=None):
     held, free = [p for p in ready if limited(p, types)], [p for p in ready if not limited(p, types)]
     out = [f"ready: {names(held)}" + (f" of {places} places" if places is not None else ", no limit set"),
            *([f"ready, no limit: {names(free)}"] if types is not None else []),
-           f"drafts without a hold label: {names(waiting)}; held by a label: {names([p for p in drafts if p not in waiting])}",
+           f"drafts without hold labels: {names(waiting)}; held by a label: {names([p for p in drafts if p not in waiting])}",
            f"ready but red or with an open thread: {names(stuck)}",
            f"ready but not cleared: {names([p for p in ready if not clearance(p, who)])}",
            f"review queue: {len(mine)}" + (f", next request after {not_before}" if not_before and ts(not_before) > now() else ""),
-           "build lanes: " + (f"at most {lanes}" if lanes is not None else "no limit set") + "; count the running ones on the board"]
+           "build lanes: " + (f"at most {lanes}" if lanes is not None else "no limit set")]
     return out
 
 
@@ -573,10 +573,14 @@ def board_lines(repo, prs, s):
     open_ = {p["number"] for p in prs}
     names = lambda cs: f"{len(cs)}" + (" (" + ", ".join(c["id"] for c in cs) + ")" if cs else "")
     old = lambda c: now() - ts(c.get("updatedAt") or c["createdAt"]) > dt.timedelta(days=30)
-    return [f"cards in progress: {names([c for c, _ in all_ if c['status'] == 'In Progress'])}",
+    def assignment(c):
+        owner = ", ".join(c.get("assignees") or []) or "unassigned"
+        links = " ".join(f"#{n}" for n in sorted(linked_prs(repo, c) & open_))
+        return f"{c['id']} | {owner} | {links or 'no open PR'}"
+    return [*(assignment(c) for c, _ in all_ if c["status"] in ("In Progress", "In Review")),
             f"in progress, but every PR has ended: {names([c for c, x in all_ if c['status'] == 'In Progress' and x and x.startswith('its PR')])}",
             f"done, but a PR is still open: {names([c for c in done if linked_prs(repo, c) & open_])}",
-            f"questions for the operator: {sum(c.get('openQuestionCount') or 0 for c, _ in all_)}",
+            f"cards with open questions: {names([c for c, _ in all_ if c.get('openQuestionCount')])}",
             f"untouched for 30 days, to review: {names([c for c, _ in all_ if c['status'] not in ('In Progress', 'In Review') and old(c)])}"]
 
 
@@ -595,6 +599,7 @@ def reconcile(repo, tasks, prs, local, remote, lanes):
         ci = (commit.get("statusCheckRollup") or {}).get("state") if commit.get("oid") == p["headRefOid"] else None
         pulls[n] = dict(title=p["title"], state="DRAFT" if p["state"] == "OPEN" and p["isDraft"] else p["state"],
                         merged=(p.get("mergeCommit") or {}).get("oid"), source=source, branch=branch, head=p["headRefOid"], base=p["baseRefName"], ci=ci)
+    recovery = {}
     for ident, c in index.items():
         issues, holds, deps, seen = [], [], set(), set()
         at = ident
@@ -623,6 +628,8 @@ def reconcile(repo, tasks, prs, local, remote, lanes):
         for link in links:
             if m := re.fullmatch(r"branch:(.+)@([0-9a-f]{7,64})", link): pins[m[1]] = m[2]
             key = unquote(link.split("/", 4)[-1]) if link.startswith("t3-thread://v2/") else link
+            if link.startswith("t3-thread://v2/") and key not in threads and lanes:
+                matched.append("unknown")
             if key in threads:
                 t = threads[key]
                 matched.append(t["status"])
@@ -649,10 +656,14 @@ def reconcile(repo, tasks, prs, local, remote, lanes):
             issues.append("completed lane without handoff evidence")
         if c["status"] in ("In Progress", "In Review") and not foreign and not cited and not pins:
             issues.append("no structured branch or PR evidence")
-        if set(matched) & {"failed", "interrupted", "cancelled"} and c["status"] == "In Progress":
-            issues.append("check interrupted lane")
         if c["status"] == "Done" and left: issues.append("unfinished criteria")
         if c.get("isBlocked") and not blocked and not holds: holds.append(ident)
+        if c["status"] in ("In Progress", "In Review") and not holds and not blocked:
+            ended = matched and set(matched) <= {"completed", "failed", "interrupted", "cancelled", "rolled_back"}
+            if ended or (not matched and not c.get("assignees")):
+                reason = "linked runs ended" if ended else "no recorded assignee"
+                issues.append(reason)
+                recovery[ident] = dict(reason=reason, references=sorted(cited), owners=c.get("assignees") or [])
         rows[ident] = dict(title=c["title"], status=c["status"], owners=c.get("assignees") or [],
                            milestone=c.get("milestone"), questions=c.get("openQuestionCount", 0),
                            references=sorted(cited), external=foreign, candidates=sorted(candidates - cited), branches=branches,
@@ -663,7 +674,7 @@ def reconcile(repo, tasks, prs, local, remote, lanes):
     staged = {k: b for k, b in staged.items() if b}
     prep = {k: sorted(set(index[k].get("dependencies") or []) & staged.keys())
             for k, v in rows.items() if v["waiting"] and not v["holds"] and v["status"] == "To Do"}
-    return dict(cards=rows, pulls=pulls, staged=staged, prepared={k: ids for k, ids in prep.items() if ids},
+    return dict(cards=rows, recovery=recovery, pulls=pulls, staged=staged, prepared={k: ids for k, ids in prep.items() if ids},
                 failed=[n for n, p in pulls.items() if p["state"] in ("OPEN", "DRAFT") and p["ci"] in ("FAILURE", "ERROR")],
                 shared={str(n): ids for n, ids in refs.items() if len(ids) > 1},
                 uncited=sorted(n for n in pulls.keys() - refs.keys() if pulls[n]["state"] in ("DRAFT", "OPEN")),
