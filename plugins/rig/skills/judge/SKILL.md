@@ -7,23 +7,16 @@ metadata:
 
 # Judge
 
-The adversary seat tries to break a proposal before anyone acts on it. It is not the author, the planner or a merge authority. It never reviews code: that is CodeRabbit's, on the PR (`pr-watcher`). A built screen may be judged on its flow, from the running app.
+Challenge proposals and running flows. Leave PR code review to CodeRabbit.
 
 ## 1. Who
 
-GPT-6.2 Sol at `high`, whenever a challenge helps; GPT-6.2 Astra at `medium` when the change is big: a new surface, a data format, or something hard to undo. Either does its own reading, without subagents. When neither can be reached, a fresh Opus 5.6 delegate at `medium`, and the record says who judged. Never the author's own context. The agent doing the work starts the round and reads the result.
+Use a fresh GPT-6.2 Sol at high or GPT-6.2 Astra at medium for major changes. If both are unavailable use a fresh Opus 5.6 at medium and disclose the substitution. For an explicit council use `references/council.md`.
 
-"Council" from the operator means several providers at once: `references/council.md`.
+## 2. Round
 
-## 2. A round
-
-The task is `review-contract.md` from this skill's folder, verbatim, then the proposal. It runs read-only.
-
-The run failed, whatever it says, when the holder read nothing, reported an error or a refusal, or gave `survived` with no sources.
+Send `review-contract.md` verbatim followed by the proposal. Reject empty research, errors, refusals and unsupported verdicts.
 
 ## 3. Objections
 
-- Check each claim and its source yourself. Record it accepted, refuted with evidence, or unresolved.
-- Fix what you accept, then start a fresh delegate with the previous result, the changed target and your answer to each objection. IDs persist: open, fixed or withdrawn.
-- The budget is one round and one rebuttal. Stop when no material objection is open; one still open after that goes to the operator.
-- Copy the decision and its deciding evidence into the card, issue or PR. A delegate's transcript is never cited. A source nobody could reach is a stated gap.
+Verify each objection. Fix accepted problems, refute with evidence or mark unresolved. Stop when material objections clear. Otherwise allow one fresh rebuttal with prior results, changes and responses. Escalate remaining material disputes. Record decisions and primary evidence, never delegate transcripts.

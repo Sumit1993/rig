@@ -1,37 +1,20 @@
-# UI checks: things to do on the built screen
+# UI checks
 
-Review guidance is advice, and a reviewer can agree with all of it and still miss a flaw. These are actions with a pass or a fail. Run them on the running app with mixed, realistic data, and keep the shot that shows each result. A score never outranks a failed check.
+Test the running app with mixed realistic data. Across affected surfaces, record pass, failure or reason for exclusion per check and operator rule. Keep supporting screenshots. A failed check outweighs a score.
 
-## 1. The checks
+| Exercise | Expected result |
+| --- | --- |
+| Switch between six unlike records, show all states together and hover | Stable layout and meaning during updates. Hide absent facts without placeholders. |
+| Crowd a dozen urgent items | Fixed controls remain visible and urgency stays readable. |
+| Toggle panels, narrow the window and try a phone | No overlap, clipped rows or lost actions. |
+| Press each control and resolve each reported problem | Direct actions beside problems unless safety or reading requires another step. |
+| Compare state labels, icons and colours across surfaces | Distinct, consistent states explain what happened and why. |
+| Match counts to rows | Totals reconcile and truncation shows how many remain. |
+| Check duplicate facts and displaced items | Repetition aids comparison or adds meaning. Project or owner stays identifiable. |
+| Blur the screenshot | The three strongest elements reflect priorities. Questions outrank buttons. |
+| Compare controls and text | Actions and selection are unmistakable. |
+| Delay responses three seconds | Preserve known facts. No false empty states or layout jumps. |
+| Act and hold pointer still for ten seconds | Target stays put and result persists. |
+| Hover, right-click, drag, type and touch | Equivalent items offer equivalent actions. |
 
-Draw a grid first: one row per check and one per rule the operator has stated, one column per surface the change draws, such as a list, a card, a panel, a header and the phone. Every cell holds a pass, a fail or a reason it does not apply. An empty cell is a fail, so a rule stated about one surface is tried on all of them.
-
-| Check | Do | It fails when |
-| --- | --- | --- |
-| Switch | Open six unlike records one after another. Then put one item per state side by side, and hover each | A part resizes or changes what it means with the state, or anything already on screen moves while an agent works. Only an icon, a colour or a value may change; a fact with nothing to show is not shown, with no empty row or placeholder |
-| Crowd | Put a dozen items in the loudest state at once | The surface becomes a wall of that state, or pushes its fixed parts away |
-| Fold | Repeat the look with each side panel open and closed, narrow, and on a phone | Parts overlap, are cut mid-row, or an action is lost |
-| Press | Press every control | It only opens something that holds the real control, and that control would fit in its place without changing the shape Switch protects |
-| Next step | Find every problem the screen reports | The action that fixes it is not beside it |
-| Which one | Read every status aloud | It invites "which?", "why?" or "what kind?" |
-| Count | Match every count and list to its rows | They differ, or a list stops without saying how many more |
-| State table | One line per state, one column per surface: icon, colour, word | A state has two looks, two states share one, or a stranger cannot name it |
-| Twice | Look for one fact shown more than once in a view | The second adds nothing and is not a fixed place that differs between records |
-| Loudest three | Blur the shot and name what stands out | One is not what the person should act on, or a button outweighs the question it answers |
-| Whose | Find items shown away from their home | One does not name its project or owner |
-| Looks like it | Look at each control and each plain text | Choices have no radio or tick marks, or text and controls look alike |
-| Slow | Load with a server that takes three seconds | It says "none" before it knows, blanks a fact it had, or shifts as data arrives |
-| Wait | Act on an item, keep the pointer there, and wait ten seconds | It moves under the pointer, or the result undoes itself |
-| Every way in | Hover, right-click, drag, use the keyboard and touch each kind of item | One kind lacks what its siblings offer |
-
-Press and Next step give way where the act is hard to undo or needs reading first: the second step stays (`slip-proofing.md`).
-
-## 2. Who runs them
-
-The author runs all of them before asking for a review. The design reviewer runs them again without the author's notes. Where the operator's taste is the bar, one more judge gets only the app, the comparable product and the operator's own words.
-
-## 3. How the list learns
-
-- An operator's remark on a screen that passed is a gap here: show the fixed or added check failing on the old screen.
-- The same kind of remark twice becomes a script in the product's own UI check. Switch, Count, Slow and Wait can be measured.
-- A check that has caught nothing across several changes is deleted.
+Turn missed operator feedback into a check that fails on the old screen. Automate repeated misses. Retire ineffective checks.
