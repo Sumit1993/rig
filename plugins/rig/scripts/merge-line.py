@@ -5,7 +5,6 @@
   merge-line.py check <pr>                               whether the PR's own account of itself holds; `clear` asks this too
   merge-line.py why <pr>                                 what still holds it, or "ready"
   merge-line.py load                                     how full the line is, and whether to land before starting more
-  merge-line.py add <pr> [--first] | drop <pr> | list    the review queue
   merge-line.py report [--json] [--lanes FILE] [--installed SHA]           inspect board, delivery evidence and dependencies without writes
   merge-line.py tick [--dry-run]                         merge one PR that is ready, ask for the next review, move the board's cards
 
@@ -24,15 +23,14 @@ import handoff
 
 CONTEXT, HOLD = "rig/cleared", {"needs-operator", "blocked", "parked"}
 BOT, ASK, SKIP = "coderabbitai", "@coderabbitai review", "coderabbit_skip"
-GAP, UNANSWERED = dt.timedelta(minutes=10), dt.timedelta(hours=1)  # a request nobody answered is asked once more
+UNANSWERED = dt.timedelta(hours=1)
 HOME = Path(os.environ.get("AI_CONTEXT_ROOT") or Path.home() / "ai-context")
-STATE = HOME / "state" / "rig" / "review-queue.json"
-
 CLEARED = 'status{context(name:"rig/cleared"){state description createdAt creator{login}}}'
 CHECKS = "statusCheckRollup{contexts(first:100){nodes{...on CheckRun{name conclusion startedAt checkSuite{conclusion}} ...on StatusContext{context state description createdAt}}}}"
 LIGHT = """number title state isDraft headRefOid headRefName baseRefName changedFiles author{__typename login}
  autoMergeRequest{enabledAt} labels(first:30){nodes{name}} """
-FIELDS = LIGHT + """mergeStateStatus stackEntry{stack{baseRefName}} reviews(last:50){nodes{author{login} submittedAt body commit{oid}}}
+FIELDS = LIGHT + """createdAt readyEvents:timelineItems(last:1,itemTypes:[READY_FOR_REVIEW_EVENT]){nodes{...on ReadyForReviewEvent{createdAt}}}
+ mergeStateStatus stackEntry{stack{baseRefName}} reviews(last:50){nodes{author{login} submittedAt body commit{oid}}}
  reviewThreads(first:100){nodes{isResolved}} comments(last:60){nodes{author{login} createdAt updatedAt body}}
  checks:commits(last:1){nodes{commit{%s}}} commits(last:50){nodes{commit{oid %s}}}
  timelineItems(last:20,itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT]){nodes{...on HeadRefForcePushedEvent{beforeCommit{oid %s}}}}
@@ -374,7 +372,7 @@ def merge_one(repo, prs, s, who, dry):
     return bad
 
 
-# --- one review request at a time ---
+# --- missed CodeRabbit reviews ---
 
 def is_request(c): return c["body"].strip().lower() in (ASK, "@coderabbitai full review")
 
@@ -385,82 +383,52 @@ def over_file_limit(pr, since=None):
                for c in nodes(pr["comments"]))
 
 
-def limited_for(pr, since):
-    """Minutes to wait if CodeRabbit answered the last request with a rate limit, else None."""
-    texts = [c["body"] for c in nodes(pr["comments"]) if login(c) == BOT and ts(c["updatedAt"]) >= since and "## Walkthrough" not in c["body"]]
-    texts += [f"{c.get('name') or c.get('context')} {c.get('description') or ''}" for n in nodes(pr["checks"]) for c in contexts(n["commit"])
-              if (at := c.get("startedAt") or c.get("createdAt")) and ts(at) >= since]
-    for text in texts:
-        if re.search(r"review rate limited|rate limited by coderabbit|rate limit exceeded|review limit reached", text, re.I):
-            h, m = re.search(r"(\d+)\s*hours?", text, re.I), re.search(r"(\d+)\s*minutes?", text, re.I)
-            return max(5, (int(h[1]) * 60 if h else 0) + (int(m[1]) + 1 if m else 0)) if h or m else 15
+def retry_after(pr, since, t):
+    """Wait for active reviews and honor CodeRabbit's rate-limit clock."""
+    signals = [(ts(c["updatedAt"]), c["body"]) for c in nodes(pr["comments"])
+               if login(c) == BOT and "## Walkthrough" not in c["body"]]
+    for n in nodes(pr["checks"]):
+        for c in contexts(n["commit"]):
+            name = c.get("name") or c.get("context") or ""
+            at = c.get("startedAt") or c.get("createdAt")
+            if name == "CodeRabbit" and (c.get("state") == "PENDING" or "name" in c and not c.get("conclusion")):
+                if not at: return t + UNANSWERED
+                if t - ts(at) < UNANSWERED: return ts(at) + UNANSWERED
+            if at and ("coderabbit" in name.lower() or name.lower() == "review rate limited"):
+                signals.append((ts(at), name + " " + (c.get("description") or "")))
+    until = []
+    for at, text in signals:
+        if at < since or not re.search(r"review rate limited|rate limited by coderabbit|rate limit exceeded|review limit reached", text, re.I):
+            continue
+        h, m = re.search(r"(\d+)\s*hours?", text, re.I), re.search(r"(\d+)\s*minutes?", text, re.I)
+        minutes = (int(h[1]) * 60 if h else 0) + (int(m[1]) + 1 if m else 0)
+        until.append(at + dt.timedelta(minutes=max(5, minutes or 15)))
+    return max(until, default=None)
+
+
+def next_review(repo, prs, t, ignore=None, who=""):
+    """Recover one missed review from live GitHub history. Explicit re-reviews can start immediately."""
+    if not review_enabled(repo): return None
+    for pr in sorted(prs, key=lambda p: p["number"]):
+        if pr["isDraft"] or automatic(pr) or labels(pr) & {"blocked", "parked"}: continue
+        if red(pr, ignore) or any(not x["isResolved"] for x in nodes(pr["reviewThreads"])): continue
+        c = clearance(pr, who)
+        if not needs_review(pr, c): continue
+        again = c and c["again"]
+        ready = nodes(pr.get("readyEvents"))
+        start = ts(c["at"] if again else (ready or [pr])[-1]["createdAt"])
+        comments = nodes(pr["comments"])
+        requests = [ts(x["createdAt"]) for x in comments if is_request(x) and ts(x["createdAt"]) >= start]
+        since = max([start, *requests])
+        if over_file_limit(pr, since): continue
+        if until := retry_after(pr, since, t):
+            if t >= until: return pr["number"]
+            continue
+        if again and not requests: return pr["number"]
+        if len(requests) >= 2 or t - since < UNANSWERED: continue
+        if any(login(x) == BOT and ts(x["updatedAt"]) >= since and "review skipped" in x["body"].lower() for x in comments): continue
+        return pr["number"]
     return None
-
-
-def ready_for_review(pr, ignore=None):
-    """Reviews are scarcer than runners, so a running check doesn't hold one; a red check or an open thread does, and so does a PR put aside."""
-    return not pr["isDraft"] and not labels(pr) & {"blocked", "parked"} and not red(pr, ignore) and all(t["isResolved"] for t in nodes(pr["reviewThreads"]))
-
-
-def next_review(repo, prs, state, t, ignore=None, who=""):
-    """One pass over the queue; changes `state`. Returns (number to ask on or None, log lines)."""
-    if not review_enabled(repo): return None, []
-    log, q, open_ = [], state["queue"], {pr["number"]: pr for pr in prs}
-    mine = lambda k: k.startswith(repo + "#")
-    num = lambda k: int(k.split("#")[1])
-    for k in [k for k in q if mine(k) and num(k) not in open_]: q.remove(k); log.append(f"{k} is no longer open, dropped")
-    for pr in prs:  # PR state is the trigger, not a message from whoever built it
-        c = clearance(pr, who); since = ts(c["at"]) if c and c["again"] else None
-        k, before = f"{repo}#{pr['number']}", [at for at in (ts(x["createdAt"]) for x in nodes(pr["comments"]) if is_request(x)) if not since or at > since]
-        if k in q and SKIP in labels(pr) and not needs_review(pr, c):
-            q.remove(k); log.append(f"{k} marked {SKIP}, dropped")
-        if k not in q and not pr["isDraft"] and not automatic(pr) and needs_review(pr, c) \
-                and (not before or len(before) == 1 and t - before[0] > UNANSWERED and not over_file_limit(pr, before[0])): q.append(k); log.append(f"{k} queued")
-    fly = state.get("inflight")
-    if fly and mine(fly["key"]):
-        pr = open_.get(num(fly["key"]))
-        wait = limited_for(pr, ts(fly["at"])) if pr else None
-        if wait is not None:
-            state.update(not_before=(t + dt.timedelta(minutes=wait)).isoformat(), inflight=None)
-            if fly["key"] not in q: q.insert(0, fly["key"])
-            log.append(f"{fly['key']} rate limited, back in front, next try in {wait} min")
-        elif pr and over_file_limit(pr, ts(fly["at"])):
-            state["inflight"] = None
-            log.append(f"{fly['key']} exceeds the CodeRabbit file limit, review still required")
-        elif not pr or reviews(pr, fly["at"]) or t - ts(fly["at"]) > 3 * GAP: state["inflight"] = None
-        else: return None, log  # one review at a time: wait for its answer, half an hour at most
-    elif fly and t - ts(fly["at"]) <= 3 * GAP: return None, log  # another repo's, and its own pass reads the answer
-    if state.get("not_before") and t < ts(state["not_before"]): return None, log
-    asked = [ts(c["createdAt"]) for pr in prs for c in nodes(pr["comments"]) if is_request(c)]
-    if any(t - a < GAP for a in asked): state["not_before"] = (max(asked) + GAP).isoformat(); return None, log
-    for k in q:
-        if mine(k) and ready_for_review(open_[num(k)], ignore):
-            q.remove(k); state.update(inflight={"key": k, "at": t.isoformat()}, not_before=(t + GAP).isoformat())
-            return num(k), log
-    return None, log
-
-
-class Queue:
-    """The queue file under a lock. A lock older than 30 seconds belongs to a run that was stopped."""
-    def __init__(self): self.lock = STATE.with_suffix(".lock")
-    def __enter__(self):
-        STATE.parent.mkdir(parents=True, exist_ok=True)
-        for _ in range(100):
-            try: os.close(os.open(self.lock, os.O_CREAT | os.O_EXCL)); break
-            except FileExistsError:
-                try:
-                    if time.time() - self.lock.stat().st_mtime > 30: self.lock.unlink(missing_ok=True); continue
-                except FileNotFoundError: continue
-                time.sleep(0.3)
-        else: raise Refused("the review queue is locked")
-        try:
-            self.data = json.loads(STATE.read_text("utf-8")) if STATE.exists() else {"queue": []}
-            if not isinstance(self.data, dict) or not isinstance(self.data.get("queue"), list): raise ValueError("it holds no queue")
-        except ValueError as e: self.lock.unlink(missing_ok=True); raise Refused(f"cannot read {STATE}: {e}")
-        return self
-    def save(self):
-        tmp = STATE.with_suffix(".tmp"); tmp.write_text(json.dumps(self.data, indent=1), "utf-8"); tmp.replace(STATE)
-    def __exit__(self, *_): self.lock.unlink(missing_ok=True)
 
 
 def limited(pr, types):
@@ -469,7 +437,7 @@ def limited(pr, types):
     return types is None or not m or m[1].lower() in types
 
 
-def load(repo, prs, s, who, queue, not_before=None):
+def load(repo, prs, s, who):
     """Report ready PRs, draft labels and configured build capacity independently."""
     limits = {k: s.get(k) for k in ("ready_prs", "build_lanes")}
     for k, v in limits.items():
@@ -484,14 +452,13 @@ def load(repo, prs, s, who, queue, not_before=None):
     waiting = [p for p in drafts if not labels(p) & HOLD]
     names = lambda ps: f"{len(ps)}" + (" (" + ", ".join(f"#{p['number']}" for p in ps) + ")" if ps else "")
     stuck = [p for p in ready if red(p, s.get("ignore_checks")) or not all(t["isResolved"] for t in nodes(p["reviewThreads"]))]
-    mine = [k for k in queue if k.startswith(repo + "#")]
     held, free = [p for p in ready if limited(p, types)], [p for p in ready if not limited(p, types)]
     out = [f"ready: {names(held)}" + (f" of {places} places" if places is not None else ", no limit set"),
            *([f"ready, no limit: {names(free)}"] if types is not None else []),
            f"drafts without hold labels: {names(waiting)}; held by a label: {names([p for p in drafts if p not in waiting])}",
            f"ready but red or with an open thread: {names(stuck)}",
            f"ready but not cleared: {names([p for p in ready if not clearance(p, who)])}",
-           f"review queue: {len(mine)}" + (f", next request after {not_before}" if not_before and ts(not_before) > now() else ""),
+           f"awaiting review: {names([p for p in ready if review_enabled(repo) and needs_review(p, clearance(p, who))])}",
            "build lanes: " + (f"at most {lanes}" if lanes is not None else "no limit set")]
     return out
 
@@ -775,10 +742,7 @@ def report(repo, lanes, as_json, installed):
 def tick(repo, dry):
     prs, who, s = every(repo), me(), settings(repo)
     bad = flag_changed(repo, prs, s, who, dry) + merge_one(repo, prs, s, who, dry)
-    with Queue() as q:
-        n, log = next_review(repo, prs, q.data, now(), s.get("ignore_checks"), who)
-        if not dry: q.save()  # before asking, so a crash can never ask twice
-    for line in log: say(line)
+    n = next_review(repo, prs, now(), s.get("ignore_checks"), who)
     if n: say(f"review {'would be ' if dry else ''}requested on #{n}")
     if n and not dry: gh("pr", "comment", str(n), "-R", repo, "--body", ASK)
     bad += move_cards(repo, prs, s, dry)  # last: a broken board stops no merge
@@ -794,16 +758,16 @@ def origin():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["clear", "check", "why", "load", "add", "drop", "list", "tick", "report"])
+    p.add_argument("cmd", choices=["clear", "check", "why", "load", "tick", "report"])
     p.add_argument("pr", nargs="?", type=int); p.add_argument("sha", nargs="?")
-    p.add_argument("--repo"); p.add_argument("--first", action="store_true"); p.add_argument("--dry-run", action="store_true"); p.add_argument("--review-again", action="store_true")
+    p.add_argument("--repo"); p.add_argument("--dry-run", action="store_true"); p.add_argument("--review-again", action="store_true")
     p.add_argument("--operator-chose", metavar="WORDS", help="clear although the handoff check refuses")
     p.add_argument("--json", action="store_true")
     p.add_argument("--lanes", type=Path, help="optional JSON array of threadId, status and branch observations")
     p.add_argument("--installed", help="compare PR commit ancestry with this installed commit and origin HEAD")
     a = p.parse_args()
     if a.cmd != "report" and (a.json or a.lanes or a.installed): p.error("--json, --installed and --lanes require report")
-    if a.cmd in ("clear", "check", "why", "add", "drop") and not a.pr: p.error("a PR number is needed")
+    if a.cmd in ("clear", "check", "why") and not a.pr: p.error("a PR number is needed")
     if a.cmd == "clear" and not re.fullmatch(r"[0-9a-f]{40}", a.sha or ""): p.error("the full 40-character SHA you read is needed")
     repo = a.repo or origin()
     if a.cmd == "report":
@@ -822,14 +786,7 @@ def main():
     if a.cmd == "tick": return tick(repo, a.dry_run)
     if a.cmd == "load":
         prs, who, s = every(repo), me(), settings(repo)
-        with Queue() as q: line, after = q.data["queue"], q.data.get("not_before")
-        print("\n".join(load(repo, prs, s, who, line, after) + board_lines(repo, prs, s))); return 0
-    with Queue() as q:
-        k, line = f"{repo}#{a.pr}", q.data["queue"]
-        if k in line and (a.cmd == "drop" or a.first): line.remove(k)
-        if a.cmd == "add" and k not in line: line.insert(0 if a.first else len(line), k)
-        if a.cmd != "list": q.save()
-        print("queue:", ", ".join(line) or "empty", "| not before:", q.data.get("not_before", "-"))
+        print("\n".join(load(repo, prs, s, who) + board_lines(repo, prs, s))); return 0
 
 
 if __name__ == "__main__":
