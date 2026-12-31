@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.36.1](https://github.com/Sumit1993/rig/compare/rig-v0.36.0...rig-v0.36.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* stop the backlog skill pointing agents at decision files ([50925cb](https://github.com/Sumit1993/rig/commit/50925cbf227ef4c5b58f17a33c0fd39652f79ea3))
+* stop the backlog skill pointing agents at decision files ([7f70bf7](https://github.com/Sumit1993/rig/commit/7f70bf7f0581d38524c725739acff9c3b25d58e0))
+
 ## [0.36.0](https://github.com/Sumit1993/rig/compare/rig-v0.35.2...rig-v0.36.0) (2026-12-31)
 
 
