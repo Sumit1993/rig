@@ -8,7 +8,7 @@
     {
       "name": "rig",
       "source": "./plugins/rig",
-      "description": "Organizer and PR watcher roles, specialist skills and board context."
+      "description": "On-demand Backlog.md guidance, specialist skills and merge automation."
     }
   ]
 }
