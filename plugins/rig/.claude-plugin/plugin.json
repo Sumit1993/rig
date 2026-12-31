@@ -1,7 +1,7 @@
 {
   "name": "rig",
   "version": "0.35.1",
-  "description": "Organizer and PR watcher roles, specialist skills and Git safeguards.",
+  "description": "Organizer and PR watcher roles, specialist skills and board context.",
   "author": {
     "name": "Sumit Patel",
     "url": "https://github.com/Sumit1993"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# The guards refuse what could lose work or pass the PR limit, let ordinary commands through, and are wired in hooks.json.
+# The hooks check the PR limit and provide board context, let ordinary commands through, and are wired in hooks.json.
 set -u
 HOOKS="$(cd "$(dirname "$0")/.." && pwd)"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -28,13 +28,6 @@ send() { # name hook want payload
 cmd() { send "$1: $3" "$1" "$2" "$(jq -nc --arg c "$3" --arg d "$T/${4:-r}" '{tool_name:"Bash",cwd:$d,tool_input:{command:$c}}')"; }
 
 each() { local hook=$1 want=$2 c; shift 2; for c in "$@"; do cmd "$hook" "$want" "$c"; done; } # hook want command...
-each safe-stash 2 'git stash' 'git status && git stash pop' 'git -C /x stash push -u'
-each safe-stash 0 'git stash push -u -m "tag"' 'git commit -m "do not git stash pop"'
-
-m='mutation{resolveReviewThread(input:{threadId:"x"}){clientMutationId}}'
-each no-thread-resolve 2 "gh api graphql -f query='$m'" "gh api graphql -F query=@- <<EOF"$'\n'"$m"$'\nEOF'
-each no-thread-resolve 0 'git commit -m "never resolveReviewThread" && gh api repos/o/r/pulls/1/comments'
-
 each ready-limit 2 'gh pr create --title "feat: x" --body y' 'gh pr create --fill' 'gh pr ready 8'
 each ready-limit 0 'gh pr create --draft --title "feat: x" --body y' 'gh pr create --title "fix: x" --body y' 'gh pr ready 7'
 cmd ready-limit 0 'gh pr create --title "feat: x" --body y' none

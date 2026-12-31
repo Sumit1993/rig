@@ -8,7 +8,7 @@
     {
       "name": "rig",
       "source": "./plugins/rig",
-      "description": "Organizer and PR watcher roles, specialist skills and Git safeguards."
+      "description": "Organizer and PR watcher roles, specialist skills and board context."
     }
   ]
 }

@@ -27,6 +27,6 @@ check "codex hooks are exactly the manifest's" '[ "$(ls "$T/codex/hooks"/*.sh | 
 check "a pointer to a skill the target lacks fails the build" 'grep -q "names skill pr-watcher" "$T/pointer.out"'
 check "a skill in no target fails the manifest" '! (RIG_MANIFEST="$T/unlisted.json"; rig_check_manifest) >/dev/null 2>&1'
 for t in codex agy; do check "$t doctrine builds" 'rig_doctrine "$t" "$D" | grep -q "organizer.*pr-watcher"'; done
-echo '{"tool_name":"Bash","cwd":"/tmp","tool_input":{"command":"git stash"}}' | HOME="$T" CLAUDE_PLUGIN_ROOT="$T/codex" "$T/codex/hooks/safe-stash.sh" >/dev/null 2>&1; rc=$?
-check "the built stash guard refuses a bare git stash" '[ "$rc" = 2 ]'
+echo '{"tool_name":"mcp__test__pull_request_create","tool_input":{"draft":true}}' | HOME="$T" CLAUDE_PLUGIN_ROOT="$T/codex" "$T/codex/hooks/ready-limit.sh" >/dev/null 2>&1; rc=$?
+check "the built ready limit permits a draft" '[ "$rc" = 0 ]'
 [ "$fails" -eq 0 ] && echo "all builder tests passed"; exit "$fails"

@@ -15,7 +15,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
 | `scripts/drift.py` | Counts from session logs whether threads follow the rules; run at the weekly handoff |
 
-The plugin guards thread resolution, stashes and ready limits. The card-context hook supplies board context when a task is mentioned.
+The ready-limit hook checks the configured number of ready PRs. The card-context hook supplies board context when a task is mentioned.
 
 `dotfiles/AGENTS.md` lists the two roles. Claude imports it and Codex and agy get generated copies.
 
@@ -53,8 +53,6 @@ Hooks that block or rewrite tool calls report their firing to `mage observe`. Th
 
 | Hook file | Guard id |
 |---|---|
-| `plugins/rig/hooks/safe-stash.sh` | `rig/guard/safe-stash` |
-| `plugins/rig/hooks/no-thread-resolve.sh` | `rig/guard/no-thread-resolve` |
 | `plugins/rig/hooks/ready-limit.sh` | `rig/guard/ready-limit` |
 
 ### Header convention and reporting
