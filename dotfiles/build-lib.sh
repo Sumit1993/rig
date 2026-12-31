@@ -13,29 +13,26 @@ rig_overlays() { jq -r --arg t "$1" '.targets[$t].doctrine.overlay // empty | if
 rig_overlay_names() { rig_overlays "$1" | paste -sd+ - | sed 's/+/ + /g'; }
 
 rig_src_skills() { for d in "$RIG_SRC"/skills/*/SKILL.md; do basename "$(dirname "$d")"; done; }
-rig_src_hooks() { for f in "$RIG_SRC"/hooks/*.sh; do basename "$f"; done; }
 rig_src_agents() { for f in "$RIG_SRC"/agents/*.md; do if [ -f "$f" ]; then basename "$f" .md; fi; done; }
 rig_src_runtime() {
-  (cd "$RIG_SRC" && find scripts hooks/lib data -maxdepth 1 -type f 2>/dev/null | sort)
+  (cd "$RIG_SRC" && find scripts data -maxdepth 1 -type f 2>/dev/null | sort)
 }
 
-# Every artifact sits in some target or under `unshipped`; every declared name exists; the claude
-# target's hooks are exactly the scripts hooks.json registers.
+# Every artifact sits in some target or under `unshipped`; every declared name exists.
 rig_check_manifest() {
   local errs=0 kind name t
   jq -e '.targets and .unshipped' "$RIG_MANIFEST" >/dev/null || { echo "harnesses.json: not valid or missing keys" >&2; return 1; }
-  for kind in skills hooks agents; do
+  for kind in skills agents; do
     while IFS= read -r name; do
       jq -e --arg k "$kind" --arg n "$name" \
         '([.targets[][$k] // [] | .[]] | index($n)) != null or (.unshipped[$k] | has($n))' "$RIG_MANIFEST" >/dev/null \
         || { echo "harnesses.json: $kind/$name is in no target and not under unshipped" >&2; errs=$((errs + 1)); }
-    done < <(case $kind in skills) rig_src_skills;; hooks) rig_src_hooks;; agents) rig_src_agents;; esac)
+    done < <(case $kind in skills) rig_src_skills;; agents) rig_src_agents;; esac)
     for t in $(rig_targets); do
       while IFS= read -r name; do
         [ -n "$name" ] || continue
         case $kind in
           skills) [ -f "$RIG_SRC/skills/$name/SKILL.md" ] ;;
-          hooks) [ -f "$RIG_SRC/hooks/$name" ] ;;
           agents) [ -f "$RIG_SRC/agents/$name.md" ] ;;
         esac || { echo "harnesses.json: $t declares $kind/$name, which does not exist" >&2; errs=$((errs + 1)); }
       done < <(rig_list "$t" "$kind")
@@ -46,21 +43,16 @@ rig_check_manifest() {
       [ -n "$name" ] && [ ! -f "$RIG_SRC/$name" ] && { echo "harnesses.json: $t declares runtime $name, which does not exist" >&2; errs=$((errs + 1)); }
     done < <(rig_list "$t" runtime)
   done
-  local registered declared
-  registered=$(jq -r '[.hooks[][].hooks[].command | capture("hooks/(?<s>[^\"/ ]+\\.sh)").s] | unique | .[]' "$RIG_SRC/hooks/hooks.json")
-  declared=$(rig_list claude hooks | sort -u)
-  [ "$registered" = "$declared" ] || { echo "harnesses.json: claude hooks differ from hooks.json:" >&2; diff <(echo "$declared") <(echo "$registered") >&2; errs=$((errs + 1)); }
   return "$errs"
 }
 
-# Text a shipped artifact carries: a skill's docs and scripts (tests excluded), a hook or runtime file.
+# Text a shipped artifact carries: a skill's docs and scripts (tests excluded), or a runtime file.
 _rig_texts() { # <target>
   local t=$1 n
   for n in $(rig_list "$t" skills); do
     find "$RIG_SRC/skills/$n" -type f \( -name '*.md' -o -name '*.sh' -o -name '*.py' \) \
       -not -path '*/tests/*' -not -path '*/__pycache__/*' | sed "s#^#skill:$n\t#"
   done
-  for n in $(rig_list "$t" hooks); do printf 'hook:%s\t%s\n' "$n" "$RIG_SRC/hooks/$n"; done
   for n in $(rig_list "$t" runtime); do printf 'runtime:%s\t%s\n' "$n" "$RIG_SRC/$n"; done
 }
 
@@ -73,7 +65,7 @@ _rig_refs() { # <file> <name|name|...>: skill names the file points at
   } 2>/dev/null | sort -u
 }
 
-# Closure: a shipped skill, hook or runtime file that names another rig skill (`name`, rig:name,
+# Closure: a shipped skill or runtime file that names another rig skill (`name`, rig:name,
 # skills/name/, "rig name skill") or a runtime file the target does not get fails the build, unless the
 # target's allow_refs names that pointer with a reason.
 rig_check_target() { # <target>
@@ -106,7 +98,7 @@ rig_check_target() { # <target>
   return "$errs"
 }
 
-# Copy a target's skills, hooks and runtime files into <out>, keeping plugin-relative paths.
+# Copy a target's skills and runtime files into <out>, keeping plugin-relative paths.
 rig_copy_target() { # <target> <out>
   local t=$1 out=$2 n
   mkdir -p "$out/skills"
@@ -114,7 +106,6 @@ rig_copy_target() { # <target> <out>
     cp -r "$RIG_SRC/skills/$n" "$out/skills/"
     rm -rf "$out/skills/$n/tests" "$out/skills/$n/__pycache__"
   done
-  for n in $(rig_list "$t" hooks); do mkdir -p "$out/hooks"; cp "$RIG_SRC/hooks/$n" "$out/hooks/$n"; done
   for n in $(rig_list "$t" runtime); do mkdir -p "$out/$(dirname "$n")"; cp "$RIG_SRC/$n" "$out/$n"; done
   for n in $(rig_list "$t" agents); do mkdir -p "$out/agents"; cp "$RIG_SRC/agents/$n.md" "$out/agents/"; done
 }

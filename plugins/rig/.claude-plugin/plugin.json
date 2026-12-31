@@ -1,7 +1,7 @@
 {
   "name": "rig",
   "version": "0.35.2",
-  "description": "On-demand Backlog.md guidance, specialist skills and PR capacity checks.",
+  "description": "On-demand Backlog.md guidance, specialist skills and merge automation.",
   "author": {
     "name": "Sumit Patel",
     "url": "https://github.com/Sumit1993"

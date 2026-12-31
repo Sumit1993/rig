@@ -1,6 +1,5 @@
 #!/bin/bash
 # Codex plugin for one harnesses.json target (codex: the CLI).
-# hooks.json is filtered from the Claude file so commands never drift (#141); the manifest decides the rest.
 set -euo pipefail
 . "$(dirname "$0")/build-lib.sh"
 OUT="${1:?usage: build-codex-plugin.sh <out-dir> [codex]}"
@@ -13,17 +12,6 @@ mkdir -p "$OUT/.codex-plugin" "$OUT/.claude-plugin"
 jq -n --arg v "$(jq -r .version "$RIG_SRC/.claude-plugin/plugin.json")" --arg d "$(jq -r .description "$RIG_SRC/.claude-plugin/plugin.json")" \
   '{name: "rig", version: $v, description: $d}' > "$OUT/.codex-plugin/plugin.json"
 rig_copy_target "$TARGET" "$OUT"
-
-# Entries under the target's events whose script the target ships; a matcher map renames CC-only tool names.
-hooks=$(rig_list "$TARGET" hooks | jq -R . | jq -s .)
-events=$(jq --arg t "$TARGET" '.targets[$t].hook_events // {}' "$RIG_MANIFEST")
-if [ "$hooks" != "[]" ]; then
-  jq --argjson keep "$hooks" --argjson ev "$events" '
-    {hooks: (.hooks | with_entries(select($ev[.key] != null) | .key as $e
-      | .value |= [.[] | select((.hooks[0].command | capture("hooks/(?<s>[^\"/ ]+\\.sh)").s) as $s | $keep | index($s))
-                  | .matcher = ($ev[$e][.matcher // ""] // .matcher)])
-      | with_entries(select(.value | length > 0)))}' "$RIG_SRC/hooks/hooks.json" > "$OUT/hooks/hooks.json"
-fi
 
 # codex plugin marketplace add reads .claude-plugin/marketplace.json, not a root file (CLI 0.154.0, #141).
 jq -n \

@@ -8,7 +8,7 @@
     {
       "name": "rig",
       "source": "./plugins/rig",
-      "description": "On-demand Backlog.md guidance, specialist skills and PR capacity checks."
+      "description": "On-demand Backlog.md guidance, specialist skills and merge automation."
     }
   ]
 }

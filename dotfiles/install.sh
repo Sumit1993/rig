@@ -6,7 +6,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/build-lib.sh"
-# Windows jq.exe writes CRLF, and every hook's $(jq -r ...) would keep the \r: README §Native Windows.
+# Windows jq.exe writes CRLF, and the installer's $(jq -r ...) would keep the \r: README §Native Windows.
 if [ "$(printf '"a"' | jq -r . 2>/dev/null)" = $'a\r' ]; then
   echo "  ERROR: jq writes CRLF; put an LF jq shim ahead of jq.exe on PATH (README §Native Windows)." >&2
   exit 1
@@ -67,12 +67,12 @@ check() {
   names() { # <dir> <kind>
     case $2 in
       skills) for d in "$1"/skills/*/SKILL.md; do [ -f "$d" ] && basename "$(dirname "$d")"; done ;;
-      hooks) for f in "$1"/hooks/*.sh; do [ -f "$f" ] && basename "$f"; done ;;
       agents) for f in "$1"/agents/*.md; do [ -f "$f" ] && basename "$f" .md; done ;;
     esac | sort
   }
   compare() { # <target> <installed-dir>
-    for kind in skills hooks agents; do
+    [ ! -f "$2/hooks/hooks.json" ] || flag "$2 still contains legacy Rig hooks"
+    for kind in skills agents; do
       declared=$(rig_list "$1" "$kind" | sort); installed=$(names "$2" "$kind")
       comm -23 <(echo "$declared") <(echo "$installed") | grep . | sed "s/^/declared, not installed: $kind\//" | while read -r l; do echo "  DRIFT: $l"; done
       comm -13 <(echo "$declared") <(echo "$installed") | grep . | sed "s/^/installed, not declared: $kind\//" | while read -r l; do echo "  DRIFT: $l"; done
@@ -115,7 +115,6 @@ check() {
     if [ -n "$dir" ]; then
       echo "  installed: $dir"; compare codex "$dir"
       stamp codex "$DATA_DIR/codex-plugin/.rig-build.json"
-      codex_trust "$dir"
     else
       flag "no rig plugin under $CODEX_DIR/plugins/cache/rig-local"
     fi
@@ -154,32 +153,6 @@ check() {
 
   [ "$drift" -eq 0 ] && echo "no drift" || echo "drift found"
   return "$drift"
-}
-
-# Codex itself says which hooks it runs (`hooks/list` of its app server): one changed since its approval is
-# skipped, and its hash format is Codex's own. No answer is drift, never "trusted".
-codex_trust() { # <installed-dir>
-  local list name state
-  [ -f "$1/hooks/hooks.json" ] || return 0
-  # A subshell, so a Codex that dies at once cannot take the installer with it.
-  list=$(
-    trap '' PIPE
-    coproc CODEX_APP { CODEX_HOME="$CODEX_DIR" exec timeout 20 codex app-server 2>/dev/null; }
-    pid=$CODEX_APP_PID; exec {in}>&"${CODEX_APP[1]}" {out}<&"${CODEX_APP[0]}"
-    printf '%s\n' '{"id":1,"method":"initialize","params":{"clientInfo":{"name":"rig","version":"1"}}}' \
-      '{"method":"initialized"}' '{"id":2,"method":"hooks/list","params":{"cwds":["."]}}' >&"$in"
-    while IFS= read -r m <&"$out"; do
-      [ "$(jq -r '.id // empty' <<<"$m" | tr -d '\r')" != 2 ] || { echo "$m"; break; }
-    done
-    kill "$pid"
-  ) 2>/dev/null || true
-  list=$(jq -r '[.result.data[]?.hooks[]? | select(.pluginId == "rig@rig-local")] | unique_by(.key)[]
-    | [((.command // .key) | split("/")[-1] | gsub("\"";"")), (if .enabled then .trustStatus else "switched off" end)] | @tsv' <<<"$list" 2>/dev/null | tr -d '\r') || list=""
-  [ -n "$list" ] || { echo "  DRIFT: Codex did not say which rig hooks it runs (open /hooks in Codex)"; drift=1; return 0; }
-  while IFS=$'\t' read -r name state; do
-    if [ "$state" = trusted ]; then echo "  hook $name: trusted"
-    else echo "  DRIFT: hook $name: $state (open /hooks in Codex)"; drift=1; fi
-  done <<<"$list"
 }
 
 # json_edit <file> [jq args...] <filter>: rewrite a settings file in place, with a backup. A file jq cannot
@@ -248,7 +221,6 @@ if command -v codex >/dev/null 2>&1; then
   bash "$HERE/build-codex-plugin.sh" "$cb" codex >/dev/null
   codex plugin marketplace add "$cb" >/dev/null 2>&1 || echo "  WARN: codex plugin marketplace add $cb failed" >&2
   codex plugin add rig@rig-local >/dev/null 2>&1 || echo "  WARN: codex plugin add rig@rig-local failed" >&2
-  echo "  open /hooks in Codex to review and trust the rig hooks; a rebuild that changes a hook asks again."
   echo "→ codex AGENTS.md (generated: AGENTS.md has no @-import in Codex)"
   rig_write_doctrine "$CODEX_DIR/AGENTS.md" codex "$DOT"
 fi

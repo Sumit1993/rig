@@ -13,13 +13,13 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/hill-climb` | Product comparisons |
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
 
-The ready-limit hook checks the configured number of ready PRs. Board work uses the `backlog` skill and the Backlog.md CLI (`npm install -g backlog.md`, tested with 2.0.6). Prompts, resumes and compactions do not inject cards or track assignments. Include the task ID in handoffs.
+Board work uses the `backlog` skill and the Backlog.md CLI (`npm install -g backlog.md`, tested with 2.0.6). Prompts, resumes and compactions do not inject cards or track assignments. Include the task ID in handoffs.
 
 `dotfiles/AGENTS.md` is intentionally empty so reinstalling clears old global rules. Claude imports it and Codex and agy get generated copies.
 
 Dotfiles, what a plugin cannot carry: `AGENTS.md`, `harnesses.json`, `settings.fragment.json` (registers this repo as a marketplace and enables the plugin), `GEMINI.md`, `install.sh`, `install-windows.sh`, `external-skills.json` with `install-external-skills.sh`, the `build-*-plugin.sh` builders and `dedupe.sh`.
 
-One source, several harnesses. `dotfiles/harnesses.json` declares what each target gets: `claude` (Claude Code on WSL or native Windows, the whole plugin from the marketplace), `codex` (WSL CLI), `claude-windows` and `agy`. Per target it lists skills, hooks, agents, runtime files and the doctrine overlay. The builders read it, and a build fails on an artifact no target names, on a shipped skill that points at a skill the target lacks, and on a missing runtime file. `install.sh --check` reports drift per target, including Codex hooks still waiting for trust in `/hooks`. `dotfiles/tests/test-builders.sh` covers the builders.
+One source, several harnesses. `dotfiles/harnesses.json` declares what each target gets: `claude` (Claude Code on WSL or native Windows, the whole plugin from the marketplace), `codex` (WSL CLI), `claude-windows` and `agy`. Per target it lists skills, agents, runtime files and the doctrine overlay. The builders read it, and a build fails on an artifact no target names, on a shipped skill that points at a skill the target lacks, and on a missing runtime file. `install.sh --check` reports drift per target, including stale hook registrations. `dotfiles/tests/test-builders.sh` covers the builders.
 
 ## The merge line
 
@@ -29,8 +29,6 @@ A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits 
 {"build_lanes": 0, "ready_prs": 0, "limited_types": ["feat", "refactor", "perf"], "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "ordered_paths": [], "plan": "<board folder>"}
 ```
 
-- `ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together.
-- `limited_types` narrows that to pull requests whose title has one of those types, so a `fix:` never waits. Without it every pull request counts; a title without a type always does.
 - `plugins/rig/scripts/merge-line.py` keeps the review queue, records what was cleared, and, where `auto_merge` is true, merges a cleared pull request at the exact commit it checked.
 - `merge-line.py clear` first compares the pull request with its own account of itself (`check` asks only that): every changed file of a refactor or a move under a line of its `## Scope`, and for new UI a "Frontend gate" whose evidence exists and matches the current change. `--operator-chose "<words>"` clears anyway.
 - `merge-line.py tick` runs from the machine's scheduler every 2 minutes, without a model; try it first with `tick --dry-run --repo <owner/name>`.
@@ -40,38 +38,7 @@ A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits 
 - `plan` is the folder of a [Backlog.md](https://github.com/MrLesk/Backlog.md) board (`npm i -g backlog.md`) with the columns To Do, In Progress, In Review and Done. `tick` moves a card that links a pull request: ready is In Review, merged with every check ticked is Done, merged with checks open goes back to In Progress. `load` adds what the board needs from a person, and Done cards whose pull request is still open.
 - Use `coderabbit_skip` for mechanical changes regardless of line count. An explicit re-review still requires a review.
 - A new numbered entry in an `ordered_paths` folder, such as a migration, must sort after the newest on the base branch, and is always reviewed.
-- `build_lanes` is reported for planning. Rig does not enforce it.
-- Without the file, neither limit applies.
-
-## Guard observation
-
-Hooks that block or rewrite tool calls report their firing to `mage observe`. This gives `mage why <id>` a key and records guard activations for learning.
-
-### Guard identifiers
-
-| Hook file | Guard id |
-|---|---|
-| `plugins/rig/hooks/ready-limit.sh` | `rig/guard/ready-limit` |
-
-### Header convention and reporting
-
-Each blocking hook declares its identifier directly below the shebang line:
-
-```bash
-# mage:rig/guard/<slug>
-```
-
-Before exiting on a block decision, the hook calls the shared reporter:
-
-```bash
-report_guard "rig/guard/<slug>" "$tool" "$detail"
-```
-
-The reporter library is at `plugins/rig/hooks/lib/report-guard.sh`.
-
-### Fail-open contract
-
-The reporter is fire-and-forget and always fails open. If `mage` or `jq` is absent from PATH, the function returns 0. Calls to `mage observe` run with a 5 second timeout. Any error, non-zero exit, or timeout is ignored so the hook still exits with its block code. The reporter writes nothing to stdout because hook stdout is a protocol channel.
+- `ready_prs` and `build_lanes` are planning figures for `merge-line.py load`. Rig does not block opening a PR or marking it ready. `limited_types` filters the reported count by title prefix. Untyped titles always count.
 
 ## New machine
 
@@ -81,7 +48,7 @@ git clone https://github.com/Sumit1993/rig && ./rig/dotfiles/install.sh
 
 ### Native Windows
 
-Run `install.sh` from Git Bash, the shell Claude Code on Windows runs hooks in. The `claude` target then installs whole, hooks included. Two Windows binaries need a shim in a PATH directory ahead of them, such as `~/.local/bin`:
+Run `install.sh` from Git Bash. Two Windows binaries need a shim in a PATH directory ahead of them, such as `~/.local/bin`:
 
 - `jq.exe` (`winget install jqlang.jq`) writes CRLF, and `$(jq -r …)` keeps the `\r`. `install.sh` refuses to run until `jq` writes LF. The shim is `~/.local/bin/jq`: `#!/bin/sh` then `exec "<path to jq.exe>" -b "$@"`.
 - python.org's installer ships no `python3.exe`, and the `python3` in `WindowsApps` is a Store alias stub. The shim is `~/.local/bin/python3`, the same two lines with `python.exe`, or turn the alias off under App execution aliases.
