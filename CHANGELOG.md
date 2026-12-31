@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.36.0](https://github.com/Sumit1993/rig/compare/rig-v0.35.2...rig-v0.36.0) (2026-12-31)
+
+
+### Features
+
+* add nine independent tstack delivery and review skills ([87cae99](https://github.com/Sumit1993/rig/commit/87cae99eb35157939bff7fccbb2a1b3faecf9201))
+* adopt nine independent skills from Theo’s tstack ([6423649](https://github.com/Sumit1993/rig/commit/6423649c0dc20a18825477c1685ffdc40628de97))
+* make Backlog.md on demand and remove Rig hooks and global roles ([8f1e05c](https://github.com/Sumit1993/rig/commit/8f1e05c343b153d8815842d574853cc1d3ba74a6))
+* replace automatic board injection with an on-demand Backlog.md skill ([566f21d](https://github.com/Sumit1993/rig/commit/566f21d424bb365648996c15eadfd82697b4f466))
+
+
+### Bug Fixes
+
+* request Prismalens reviews only when automatic review misses or hits quota ([fd56adc](https://github.com/Sumit1993/rig/commit/fd56adca710c790f543a0b5cf1da1ac1d9bd58c8))
+
+
+### Code Refactoring
+
+* drop ready-limit and retire Rig's hook infrastructure ([8db35ec](https://github.com/Sumit1993/rig/commit/8db35ecd23065afb0282149f5a25c42aba4154db))
+* replace Rig’s review queue with a GitHub-based fallback ([7b85f41](https://github.com/Sumit1993/rig/commit/7b85f41fb07629ed71829971bed50e416cc0eefc))
+* replace the review queue with a stateless GitHub fallback ([97604ed](https://github.com/Sumit1993/rig/commit/97604edecb6650090c1ec2cb7920c91ad7afc9f6))
+* restore Theo's pinned skill text and command metadata with narrow exceptions ([d47d96a](https://github.com/Sumit1993/rig/commit/d47d96aaafc92c5715773c898c9c2f4ea5634cdf))
+* retire global role instructions, coordinator skills and drift reporting ([683ab01](https://github.com/Sumit1993/rig/commit/683ab010762f59393a895e7ae11b2114cbc6c676))
+
 ## [0.35.2](https://github.com/Sumit1993/rig/compare/rig-v0.35.1...rig-v0.35.2) (2026-12-31)
 
 
