@@ -8,10 +8,23 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 
 | Piece | One line |
 |---|---|
+| `skills/full-send` | Explicit delivery request through verified merge |
+| `skills/full-stop` | Explicit delivery request ending with an open PR for human merge |
+| `skills/file-pr` | File or update a PR with evidence |
+| `skills/babysit-pr` | Watch checks and address authorized feedback |
+| `skills/modernize` | Reassess stale work before rebasing |
+| `skills/takeover` | Continue inherited work and preserve contributor credit |
+| `skills/catch-up` | Give a read-only briefing |
+| `skills/council` | Request one round of independent critiques |
+| `sol-loop` (external) | Run a bounded implementation review with a second model |
 | `skills/backlog` | Finds the project board and selects a guide from the installed Backlog.md CLI on demand |
 | `skills/feature` | Product and interface design references |
 | `skills/hill-climb` | Product comparisons |
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
+
+The nine workflows above come from [Theo Browne?s tstack](https://github.com/t3dotgg/tstack/tree/b4260d887cf22bd26617cdf86847138577d46414/skills). Eight are independent Rig adaptations with upstream revisions and changes in their frontmatter. The [MIT notice](plugins/rig/data/tstack-LICENSE) ships with the plugin. The external installer pins `sol-loop` unchanged for Claude and Codex. Review both the manifest pin and the adapted skills when updating.
+
+Invoke `full-send` or `full-stop` deliberately. On repositories using Rig's scheduler, `full-stop` holds the PR with `needs-operator` for the user. A status question, critique or handoff alone never authorizes merging.
 
 Board work uses the `backlog` skill and the Backlog.md CLI (`npm install -g backlog.md`, tested with 2.0.6). Prompts, resumes and compactions do not inject cards or track assignments. Include the task ID in handoffs.
 

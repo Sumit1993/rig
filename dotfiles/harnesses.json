@@ -4,33 +4,33 @@
     "claude": {
       "$comment": "Claude Code, on WSL or native Windows. The plugin loads from the GitHub marketplace as a whole directory, so this target lists everything; nothing is built.",
       "install": "marketplace",
-      "skills": ["backlog", "feature", "hill-climb", "tweet"],
+      "skills": ["babysit-pr", "backlog", "catch-up", "council", "feature", "file-pr", "full-send", "full-stop", "hill-climb", "modernize", "takeover", "tweet"],
       "agents": [],
-      "runtime": ["scripts/ai-context-sweep.sh", "scripts/lint-skill-docs.sh", "scripts/borrowed.sh", "scripts/handoff.py", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json", "data/borrowed.tsv"],
+      "runtime": ["data/tstack-LICENSE", "scripts/ai-context-sweep.sh", "scripts/lint-skill-docs.sh", "scripts/borrowed.sh", "scripts/handoff.py", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json", "data/borrowed.tsv"],
       "doctrine": {"mode": "import"}
     },
     "codex": {
       "$comment": "Codex CLI.",
       "install": "codex-plugin",
-      "skills": ["backlog", "feature", "hill-climb", "tweet"],
+      "skills": ["babysit-pr", "backlog", "catch-up", "council", "feature", "file-pr", "full-send", "full-stop", "hill-climb", "modernize", "takeover", "tweet"],
       "agents": [],
-      "runtime": ["scripts/borrowed.sh", "scripts/handoff.py", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json", "data/borrowed.tsv"],
+      "runtime": ["data/tstack-LICENSE", "scripts/borrowed.sh", "scripts/handoff.py", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json", "data/borrowed.tsv"],
       "doctrine": {"mode": "generate"}
     },
     "claude-windows": {
       "$comment": "Windows Claude Code: hill-climb stays out, since a climb runs inside a host.",
       "install": "claude-directory-marketplace",
-      "skills": ["backlog", "feature", "tweet"],
+      "skills": ["babysit-pr", "backlog", "catch-up", "council", "feature", "file-pr", "full-send", "full-stop", "modernize", "takeover", "tweet"],
       "agents": [],
-      "runtime": ["scripts/borrowed.sh", "scripts/handoff.py", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json", "data/borrowed.tsv"],
+      "runtime": ["data/tstack-LICENSE", "scripts/borrowed.sh", "scripts/handoff.py", "scripts/merge-line.py", "scripts/rig-meta.sh", "data/repo-meta.json", "data/borrowed.tsv"],
       "doctrine": {"mode": "none"}
     },
     "agy": {
       "$comment": "Antigravity CLI.",
       "install": "agy-plugin",
-      "skills": ["backlog"],
+      "skills": ["babysit-pr", "backlog", "catch-up", "council", "file-pr", "full-send", "full-stop", "modernize", "takeover"],
       "agents": [],
-      "runtime": [],
+      "runtime": ["data/tstack-LICENSE", "scripts/merge-line.py", "scripts/handoff.py"],
       "doctrine": {"mode": "generate", "file": "GEMINI.md"}
     }
   },

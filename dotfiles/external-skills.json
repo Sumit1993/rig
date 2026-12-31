@@ -256,6 +256,11 @@
     }
   },
   "skills": {
+    "sol-loop": {
+      "repo": "t3dotgg/tstack",
+      "commit": "b4260d887cf22bd26617cdf86847138577d46414",
+      "path": "skills/sol-loop"
+    },
     "impeccable": {
       "repo": "pbakaus/impeccable",
       "commit": "b5394650b94dbf5e6d03baa8765070bff6aa8d86",
