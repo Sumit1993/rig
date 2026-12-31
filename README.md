@@ -9,16 +9,13 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | Piece | One line |
 |---|---|
 | `skills/backlog` | Finds the project board and selects a guide from the installed Backlog.md CLI on demand |
-| `skills/organizer` | Coordinates related work |
-| `skills/pr-watcher` | Tracks pull requests through merge |
 | `skills/feature` | Product and interface design references |
 | `skills/hill-climb` | Product comparisons |
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
-| `scripts/drift.py` | Counts from session logs whether threads follow the rules; run at the weekly handoff |
 
 The ready-limit hook checks the configured number of ready PRs. Board work uses the `backlog` skill and the Backlog.md CLI (`npm install -g backlog.md`, tested with 2.0.6). Prompts, resumes and compactions do not inject cards or track assignments. Include the task ID in handoffs.
 
-`dotfiles/AGENTS.md` lists the two roles. Claude imports it and Codex and agy get generated copies.
+`dotfiles/AGENTS.md` is intentionally empty so reinstalling clears old global rules. Claude imports it and Codex and agy get generated copies.
 
 Dotfiles, what a plugin cannot carry: `AGENTS.md`, `harnesses.json`, `settings.fragment.json` (registers this repo as a marketplace and enables the plugin), `GEMINI.md`, `install.sh`, `install-windows.sh`, `external-skills.json` with `install-external-skills.sh`, the `build-*-plugin.sh` builders and `dedupe.sh`.
 
@@ -43,7 +40,7 @@ A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits 
 - `plan` is the folder of a [Backlog.md](https://github.com/MrLesk/Backlog.md) board (`npm i -g backlog.md`) with the columns To Do, In Progress, In Review and Done. `tick` moves a card that links a pull request: ready is In Review, merged with every check ticked is Done, merged with checks open goes back to In Progress. `load` adds what the board needs from a person, and Done cards whose pull request is still open.
 - Use `coderabbit_skip` for mechanical changes regardless of line count. An explicit re-review still requires a review.
 - A new numbered entry in an `ordered_paths` folder, such as a migration, must sort after the newest on the base branch, and is always reviewed.
-- Nothing holds `build_lanes` but the organizer.
+- `build_lanes` is reported for planning. Rig does not enforce it.
 - Without the file, neither limit applies.
 
 ## Guard observation

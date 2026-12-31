@@ -1,7 +1,7 @@
 {
   "name": "rig",
   "version": "0.35.2",
-  "description": "Organizer and PR watcher roles, specialist skills and on-demand Backlog.md guidance.",
+  "description": "On-demand Backlog.md guidance, specialist skills and PR capacity checks.",
   "author": {
     "name": "Sumit Patel",
     "url": "https://github.com/Sumit1993"
