@@ -31,7 +31,7 @@ One source, several harnesses. `dotfiles/harnesses.json` declares what each targ
 A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits it, and a change needs no restart:
 
 ```json
-{"build_lanes": 0, "ready_prs": 0, "limited_types": ["feat", "refactor", "perf"], "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "review_over": 0, "ordered_paths": [], "plan": "<board folder>"}
+{"build_lanes": 0, "ready_prs": 0, "limited_types": ["feat", "refactor", "perf"], "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "ordered_paths": [], "plan": "<board folder>"}
 ```
 
 - `ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together.
@@ -43,7 +43,7 @@ A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits 
 - Use `branch:name@sha` references to pin handoffs. Optional `--lanes FILE` reads a JSON array of `threadId`, `status` and optional `branch` for linked threads. `--installed SHA` checks commit ancestry against that build and the default branch. Cherry-picked changes need separate verification.
 - `merge-line.py load` reports ready places, draft hold labels, the review queue and the configured build limit separately. Drafts consume no ready places.
 - `plan` is the folder of a [Backlog.md](https://github.com/MrLesk/Backlog.md) board (`npm i -g backlog.md`) with the columns To Do, In Progress, In Review and Done. `tick` moves a card that links a pull request: ready is In Review, merged with every check ticked is Done, merged with checks open goes back to In Progress. `load` adds what the board needs from a person, and Done cards whose pull request is still open.
-- Above `review_over` changed lines the `coderabbit_skip` label does not count.
+- Use `coderabbit_skip` for mechanical changes regardless of line count. An explicit re-review still requires a review.
 - A new numbered entry in an `ordered_paths` folder, such as a migration, must sort after the newest on the base branch, and is always reviewed.
 - Nothing holds `build_lanes` but the organizer.
 - Without the file, neither limit applies.

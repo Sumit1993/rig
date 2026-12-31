@@ -2,7 +2,7 @@
 
 ## Asking
 
-Skip review entirely for `Sumit1993/rig`. Elsewhere require CodeRabbit for features, security, migrations, large changes and agent permissions or limits. For small mechanical changes (tests, docs, renames, dead code, config, Dependabot minor or patch) or `rig-meta.sh get <repo> review_free`, lanes apply `coderabbit_skip`. Remove unjustified skips. Budget 100 files after base `.coderabbit.yaml` path filters.
+Skip review entirely for `Sumit1993/rig`. Elsewhere require CodeRabbit for features, security, migrations, substantive behavior changes and agent permissions or limits. For mechanical changes (tests, docs, renames, dead code, config, Dependabot minor or patch) or `rig-meta.sh get <repo> review_free`, lanes apply `coderabbit_skip`. Remove unjustified skips. Budget 100 files after base `.coderabbit.yaml` path filters.
 
 Scheduled `merge-line.py tick` requests reviews serially. Prioritize blockers with `add <n> --first`. Without scheduling post only `@coderabbitai review`.
 

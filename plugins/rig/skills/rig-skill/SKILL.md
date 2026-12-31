@@ -22,7 +22,7 @@ State the constraint once. Keep history in Git and evidence in the PR. Use short
 
 ## 4. Verification
 
-Exercise the real behavior and report results. For `lane` §1 risks extend existing tests, replacing weaker coverage. Only the operator raises the suite cap. Run `bash scripts/check.sh` before pushing.
+Exercise the real behavior and report results. Follow `lane` §1 for regression tests. Run `bash scripts/check.sh` before pushing.
 
 ## 5. Wiring
 
