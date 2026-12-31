@@ -15,7 +15,6 @@ CHANGED = DIFF + "+sneaky\n"
 ASK = "@coderabbitai review"
 S = {"auto_merge": True, "merge_method": "squash"}
 def z(m=0): return (T + dt.timedelta(minutes=m)).isoformat().replace("+00:00", "Z")
-def state(): return {"queue": []}
 def note(body, m, who="coderabbitai"): return {"author": {"login": who}, "createdAt": z(m), "updatedAt": z(m), "body": body}
 def review(m, body="ok", who="coderabbitai", of=None): return {"author": {"login": who}, "submittedAt": z(m), "body": body, "commit": {"oid": of} if of else None}
 def index(old, new): return DIFF.replace("111..222", f"{old * 7}..{new * 7}")
@@ -269,52 +268,16 @@ class Order(Base):
         prs = [self.adds("db/migrations/0005_x.sql"), pr(2)]; self.assertEqual(self.one(*prs, s=ORDER), [1])
         self.trees[TIP].append("db/migrations/0006_f"); self.assertEqual(self.one(*prs, s=ORDER), [2])
 class Reviews(Base):
-    def next(self, s, m, *prs, **kw): return M.next_review("o/r", list(prs), s, M.ts(z(m)), **kw)[0]
-    def test_g_discovers_only_reviewable(self):
-        self.assertEqual(M.next_review("Sumit1993/rig", [fresh()], {"queue": ["Sumit1993/rig#1"]}, T), (None, []))
-        self.assertEqual(M.holds("sumit1993/rig", pr(reviews=nodes()), S, "me"), [])
-        n, log = M.next_review("prismalens/prismalens", [fresh()], state(), T); self.assertEqual((n, type(log)), (1, list))
-        for p in (pr(), fresh(labels=labels("coderabbit_skip")), fresh(isDraft=True), fresh(headRefName="release-please--x"), fresh(author={"__typename": "Bot", "login": "b"}), fresh(comments=nodes(note(ASK, -30, "me"))),
-                  fresh(comments=nodes(note(ASK, -200, "me"), note(ASK, -90, "me")))):
-            with self.subTest(p=p): self.assertIsNone(self.next(state(), 0, p))
-        s = state(); self.next(s, 0, fresh(isDraft=True)); self.assertEqual(self.next(s, 1, fresh(2), fresh()), 2)  # a draft takes no place
-    def test_skip_applied_after_queueing_frees_the_slot(self):
-        s = {"queue": ["o/r#1", "o/r#2"]}
-        self.assertEqual(self.next(s, 0, fresh(labels=labels(M.SKIP)), fresh(2)), 2)
-        self.assertEqual(s["queue"], [])
-    def test_g_blocked_or_parked_is_not_asked_needs_operator_is(self):
-        for label, asked in (("blocked", 2), ("parked", 2), ("needs-operator", 1)):
-            with self.subTest(label=label):
-                s = {"queue": ["o/r#1", "o/r#2"]}
-                self.assertEqual(self.next(s, 0, fresh(labels=labels(label)), fresh(2)), asked)
-                if asked == 2: self.assertEqual(self.next(s, 40, fresh(), pr(2)), 1)  # label gone
-    def test_g_ten_minutes_after_any_request(self):
-        other = pr(2, comments=nodes(note(ASK, -9, "me")), reviews=nodes(review(-8)))
-        s = state(); self.assertIsNone(self.next(s, 0, fresh(), other)); self.assertEqual(self.next(s, 2, fresh(), other), 1)
-    def test_g_unanswered_asked_once_more_after_an_hour(self):
-        s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p), 1); p["comments"]["nodes"].append(note(ASK, 0, "me"))
-        self.assertIsNone(self.next(s, 59, p)); self.assertEqual(self.next(s, 61, p), 1); p["comments"]["nodes"].append(note(ASK, 61, "me"))
-        for m in (125, 200, 500): self.assertIsNone(self.next(s, m, p))
-    def test_file_limit_is_an_answer_but_not_a_review(self):
-        s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p), 1)
-        p["comments"]["nodes"] += [note(ASK, 0, "me"), note("Review skipped: 2385 files exceed the limit of 100.", 1)]
-        self.assertEqual(self.next(s, 11, p, fresh(2)), 2)
-        self.assertIsNone(self.next(state(), 61, p))
-        self.assertIn("CodeRabbit file limit exceeded", M.holds("o/r", p, S, "me"))
-    def test_g_rate_limit_requeues_in_front_and_waits(self):
-        s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p, fresh(2)), 1)
-        p["comments"]["nodes"] += [note(ASK, 0, "me"), note("Review rate limited. Try again in 12 minutes and 5 seconds.", 11)]
-        self.assertEqual([self.next(s, m, p, fresh(2)) for m in (11, 23, 25)], [None, None, 1])
-class AutomaticReviews(Base):
-    def ask(self, p, minute=0, queue=None):
-        return M.next_review("prismalens/prismalens", [p], queue or state(), M.ts(z(minute)), who="me")[0]
+    def ask(self, p, minute=0):
+        return M.next_review("o/r", [p], M.ts(z(minute)), who="me")
 
-    def test_wait_from_open_or_latest_ready_and_recheck_stale_queue(self):
+    def test_wait_from_open_or_latest_ready(self):
         for p in (fresh(createdAt=z()), fresh(readyEvents=nodes({"createdAt": z()}))):
-            q = {"queue": ["prismalens/prismalens#1"]}
-            self.assertIsNone(self.ask(p, 59, q))
-            self.assertEqual(self.ask(p, 60, q), 1)
-        self.assertIsNone(self.ask(pr(), queue={"queue": ["prismalens/prismalens#1"]}))
+            self.assertIsNone(self.ask(p, 59))
+            self.assertEqual(self.ask(p, 60), 1)
+        self.assertIsNone(M.next_review("Sumit1993/rig", [fresh()], T))
+        self.assertEqual(M.holds("sumit1993/rig", fresh(), S, "me"), ["not cleared"])
+        self.assertEqual(M.next_review("o/r", [fresh(2), fresh()], T), 1)
 
     def test_rate_limit_from_automatic_review_expires_without_an_inflight_request(self):
         p = fresh(createdAt=z(-2), comments=nodes(note("Review rate limited. Retry in 12 minutes.", 0)))
@@ -327,13 +290,11 @@ class AutomaticReviews(Base):
         self.assertEqual(self.ask(p, 35), 1)
 
     def test_delayed_automatic_review_cancels_a_waiting_retry(self):
-        p, q = fresh(), state()
-        self.assertEqual(self.ask(p, 0, q), 1)
+        p = fresh()
         p["comments"]["nodes"] += [note(ASK, 0, "me"), note("Review rate limited. Retry in 20 minutes.", 1)]
-        self.assertIsNone(self.ask(p, 2, q))
+        self.assertIsNone(self.ask(p, 2))
         p["reviews"] = nodes(review(12))
-        self.assertIsNone(self.ask(p, 23, q))
-        self.assertEqual(q["queue"], [])
+        self.assertIsNone(self.ask(p, 23))
 
     def test_bounded_unanswered_retries(self):
         p = fresh(comments=nodes(note(ASK, -61, "me")))
@@ -348,7 +309,9 @@ class AutomaticReviews(Base):
         self.assertIn("not reviewed yet", M.holds("prismalens/prismalens", p, S, "me"))
 
     def test_skip_exclusions_current_reviews_and_file_refusals(self):
-        for p in (fresh(isDraft=True), fresh(title="docs: contact"), fresh(labels=labels(M.SKIP)),
+        for p in (fresh(isDraft=True), fresh(comments=nodes(note("Review skipped: title excluded", -75))),
+                  fresh(author={"__typename": "Bot"}), fresh(headRefName="release-please--x"),
+                  fresh(reviewThreads=nodes({"isResolved": False})), fresh(labels=labels(M.SKIP)),
                   fresh(labels=labels("blocked")), fresh(labels=labels("parked")), fresh(checks=checks(run(None, "CodeRabbit"))),
                   fresh(checks=checks(legacy("PENDING", "CodeRabbit"))), fresh(checks=checks(run("FAILURE"))),
                   fresh(comments=nodes(note("Review skipped: 110 files exceed the limit of 100.", -80))),
@@ -365,24 +328,19 @@ class Tick(Base):
         self.add(pr(1, checks=checks(run("FAILURE", "pr-state"))), fresh(2), p)
         self.assertEqual(M.tick("o/r", False), 0)
         self.assertEqual((self.merged(), self.asked(), [x["state"] for x in self.posted("3" * 40)]), ([1], [2], ["failure"]))
+        self.prs[2]["comments"] = nodes(note(ASK, 0, "me"))
         del self.prs[1]; self.writes.clear(); M.tick("o/r", False); self.assertEqual(self.writes, [])
     def test_h_dry_run_writes_nothing(self):
         p = moved(3, autoMergeRequest={"enabledAt": z()}); self.diffs[p["headRefOid"]] = CHANGED; self.add(pr(1), fresh(2), p)
-        M.tick("o/r", True); self.assertEqual(self.writes, []); self.assertFalse(M.STATE.exists())
-        M.STATE.parent.mkdir(parents=True, exist_ok=True); M.STATE.write_text('{"queue": []}'); M.tick("o/r", True)
-        self.assertEqual((self.writes, M.STATE.read_text()), ([], '{"queue": []}'))
-    def test_h_bad_queue_is_refused_not_reset(self):
-        M.STATE.parent.mkdir(parents=True); self.add(fresh())
-        for text in ("{half", "{}"):
-            M.STATE.write_text(text)
-            self.assertRaises(M.Refused, M.tick, "o/r", False); self.assertEqual(M.STATE.read_text(), text); self.assertEqual(self.asked(), [])
+        M.tick("o/r", True); self.assertEqual(self.writes, [])
 class LimitedTypes(Base):
     def test_draft_backlog_leaves_build_limit_and_ready_counts_independent(self):
         prs = [pr(1, title="feat: a"), fresh(2, title="fix: b"), pr(3, title="untyped"), fresh(4, title="docs: d")]
         prs.append(pr(5, isDraft=True))
-        out = M.load("o/r", prs, {"limited_types": ["feat", "refactor", "perf"], "ready_prs": 5}, "me", [])
+        out = M.load("o/r", prs, {"limited_types": ["feat", "refactor", "perf"], "ready_prs": 5}, "me")
         self.assertIn("ready: 2 (#1, #3) of 5 places", out)
         self.assertIn("build lanes: no limit set", out)
+        self.assertIn("awaiting review: 2 (#2, #4)", out)
 def card(i, status="In Progress", *prs, ticked=0, criteria=0):
     return {"id": i, "title": i, "status": status, "references": [f"https://github.com/o/r/pull/{n}" for n in prs], "openQuestionCount": 0,
         "acceptanceCriteriaCompleted": ticked, "acceptanceCriteriaCount": criteria, "updatedAt": z(), "createdAt": z()}
@@ -432,7 +390,7 @@ class Cards(Base):
     def test_tick_moves_cards_last_and_a_broken_board_stops_nothing(self):
         self.flow(**PLAN); self.add(pr(1), fresh(2)); self.cards = [card("PL-1", "To Do", 2)]
         self.assertEqual((self.tick(), self.edits), (0, [("PL-1", "In Review")])); self.assertEqual(self.before[0], 2)
-        M.STATE.unlink(); self.writes.clear(); self.before.clear(); self.failing = True
+        self.writes.clear(); self.before.clear(); self.failing = True
         self.assertEqual((self.tick(), self.merged(), self.asked(), self.before), (1, [1], [2], [2]))
 def imports(a, b): return f"@@ -1 +1 @@\n-import {{ x }} from \"{a}\";\n+import {{ x }} from \"{b}\";"
 def shifted(name, old, new): return changed(f"{new}/{name}", "renamed", None, f"{old}/{name}", 0)
