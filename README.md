@@ -8,6 +8,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 
 | Piece | One line |
 |---|---|
+| `skills/backlog` | Finds the project board and selects a guide from the installed Backlog.md CLI on demand |
 | `skills/organizer` | Coordinates related work |
 | `skills/pr-watcher` | Tracks pull requests through merge |
 | `skills/feature` | Product and interface design references |
@@ -15,7 +16,7 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
 | `scripts/drift.py` | Counts from session logs whether threads follow the rules; run at the weekly handoff |
 
-The ready-limit hook checks the configured number of ready PRs. The card-context hook supplies board context when a task is mentioned.
+The ready-limit hook checks the configured number of ready PRs. Board work uses the `backlog` skill and the Backlog.md CLI (`npm install -g backlog.md`, tested with 2.0.6). Prompts, resumes and compactions do not inject cards or track assignments. Include the task ID in handoffs.
 
 `dotfiles/AGENTS.md` lists the two roles. Claude imports it and Codex and agy get generated copies.
 
