@@ -30,7 +30,7 @@ def commit(sha, st=None): return {"commit": {"oid": sha, "status": st}}
 def pr(n=1, head=None, **kw):
     """A PR that may merge: reviewed, green, cleared at its head by `me`."""
     head = head or f"{n:x}" * 40
-    return {"number": n, "title": f"t{n}", "state": "OPEN", "isDraft": False, "mergeStateStatus": "CLEAN", "headRefOid": head,
+    return {"createdAt": z(-120), "number": n, "title": f"t{n}", "state": "OPEN", "isDraft": False, "mergeStateStatus": "CLEAN", "headRefOid": head,
         "headRefName": f"feat/{n}", "baseRefName": "main", "changedFiles": 1, "additions": 1, "deletions": 1, "author": {"__typename": "User", "login": "me"},
         "autoMergeRequest": None, "labels": nodes(), "reviews": nodes(review(-60)), "reviewThreads": nodes(),
         "comments": nodes(), "checks": checks(run("SUCCESS")), "commits": nodes(commit(head, status(desc(n)))),
@@ -305,6 +305,60 @@ class Reviews(Base):
         s, p = state(), fresh(); self.assertEqual(self.next(s, 0, p, fresh(2)), 1)
         p["comments"]["nodes"] += [note(ASK, 0, "me"), note("Review rate limited. Try again in 12 minutes and 5 seconds.", 11)]
         self.assertEqual([self.next(s, m, p, fresh(2)) for m in (11, 23, 25)], [None, None, 1])
+class AutomaticReviews(Base):
+    def ask(self, p, minute=0, queue=None):
+        return M.next_review("prismalens/prismalens", [p], queue or state(), M.ts(z(minute)), who="me")[0]
+
+    def test_wait_from_open_or_latest_ready_and_recheck_stale_queue(self):
+        for p in (fresh(createdAt=z()), fresh(readyEvents=nodes({"createdAt": z()}))):
+            q = {"queue": ["prismalens/prismalens#1"]}
+            self.assertIsNone(self.ask(p, 59, q))
+            self.assertEqual(self.ask(p, 60, q), 1)
+        self.assertIsNone(self.ask(pr(), queue={"queue": ["prismalens/prismalens#1"]}))
+
+    def test_rate_limit_from_automatic_review_expires_without_an_inflight_request(self):
+        p = fresh(createdAt=z(-2), comments=nodes(note("Review rate limited. Retry in 12 minutes.", 0)))
+        self.assertIsNone(self.ask(p, 12))
+        self.assertEqual(self.ask(p, 13), 1)
+        p["comments"]["nodes"].append(note(ASK, 13, "me"))
+        self.assertIsNone(self.ask(p, 30))
+        p["comments"]["nodes"].append(note("Review rate limited. Retry in 20 minutes.", 14))
+        self.assertIsNone(self.ask(p, 34))
+        self.assertEqual(self.ask(p, 35), 1)
+
+    def test_delayed_automatic_review_cancels_a_waiting_retry(self):
+        p, q = fresh(), state()
+        self.assertEqual(self.ask(p, 0, q), 1)
+        p["comments"]["nodes"] += [note(ASK, 0, "me"), note("Review rate limited. Retry in 20 minutes.", 1)]
+        self.assertIsNone(self.ask(p, 2, q))
+        p["reviews"] = nodes(review(12))
+        self.assertIsNone(self.ask(p, 23, q))
+        self.assertEqual(q["queue"], [])
+
+    def test_bounded_unanswered_retries(self):
+        p = fresh(comments=nodes(note(ASK, -61, "me")))
+        self.assertEqual(self.ask(p), 1)
+        p["comments"]["nodes"].append(note(ASK, 0, "me"))
+        self.assertIsNone(self.ask(p, 61))
+
+    def test_passing_rate_limit_check_is_not_a_completed_review(self):
+        p = fresh(createdAt=z(-6), checks=checks(run("SUCCESS", "Review rate limited")))
+        self.assertIsNone(self.ask(p))
+        self.assertEqual(self.ask(p, 10), 1)
+        self.assertIn("not reviewed yet", M.holds("prismalens/prismalens", p, S, "me"))
+
+    def test_skip_exclusions_current_reviews_and_file_refusals(self):
+        for p in (fresh(isDraft=True), fresh(title="docs: contact"), fresh(labels=labels(M.SKIP)),
+                  fresh(labels=labels("blocked")), fresh(labels=labels("parked")), fresh(checks=checks(run(None, "CodeRabbit"))),
+                  fresh(checks=checks(legacy("PENDING", "CodeRabbit"))), fresh(checks=checks(run("FAILURE"))),
+                  fresh(comments=nodes(note("Review skipped: 110 files exceed the limit of 100.", -80))),
+                  fresh(comments=nodes(note("No actionable comments", -5))), pr()):
+            with self.subTest(title=p["title"]): self.assertIsNone(self.ask(p))
+
+    def test_explicit_follow_up_does_not_wait_for_an_automatic_push_review(self):
+        p = pr(createdAt=z(-10), commits=nodes(commit("1" * 40, status(desc(again=True), -1))))
+        self.assertEqual(self.ask(p), 1)
+
 class Tick(Base):
     def test_tick_merges_flags_and_asks_once(self):
         self.flow(**S, ignore_checks="^pr-state"); p = moved(3); self.diffs[p["headRefOid"]] = CHANGED

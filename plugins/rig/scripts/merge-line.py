@@ -32,7 +32,8 @@ CLEARED = 'status{context(name:"rig/cleared"){state description createdAt creato
 CHECKS = "statusCheckRollup{contexts(first:100){nodes{...on CheckRun{name conclusion startedAt checkSuite{conclusion}} ...on StatusContext{context state description createdAt}}}}"
 LIGHT = """number title state isDraft headRefOid headRefName baseRefName changedFiles author{__typename login}
  autoMergeRequest{enabledAt} labels(first:30){nodes{name}} """
-FIELDS = LIGHT + """mergeStateStatus stackEntry{stack{baseRefName}} reviews(last:50){nodes{author{login} submittedAt body commit{oid}}}
+FIELDS = LIGHT + """createdAt readyEvents:timelineItems(last:1,itemTypes:[READY_FOR_REVIEW_EVENT]){nodes{...on ReadyForReviewEvent{createdAt}}}
+ mergeStateStatus stackEntry{stack{baseRefName}} reviews(last:50){nodes{author{login} submittedAt body commit{oid}}}
  reviewThreads(first:100){nodes{isResolved}} comments(last:60){nodes{author{login} createdAt updatedAt body}}
  checks:commits(last:1){nodes{commit{%s}}} commits(last:50){nodes{commit{oid %s}}}
  timelineItems(last:20,itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT]){nodes{...on HeadRefForcePushedEvent{beforeCommit{oid %s}}}}
@@ -385,16 +386,46 @@ def over_file_limit(pr, since=None):
                for c in nodes(pr["comments"]))
 
 
-def limited_for(pr, since):
-    """Minutes to wait if CodeRabbit answered the last request with a rate limit, else None."""
-    texts = [c["body"] for c in nodes(pr["comments"]) if login(c) == BOT and ts(c["updatedAt"]) >= since and "## Walkthrough" not in c["body"]]
-    texts += [f"{c.get('name') or c.get('context')} {c.get('description') or ''}" for n in nodes(pr["checks"]) for c in contexts(n["commit"])
-              if (at := c.get("startedAt") or c.get("createdAt")) and ts(at) >= since]
-    for text in texts:
-        if re.search(r"review rate limited|rate limited by coderabbit|rate limit exceeded|review limit reached", text, re.I):
-            h, m = re.search(r"(\d+)\s*hours?", text, re.I), re.search(r"(\d+)\s*minutes?", text, re.I)
-            return max(5, (int(h[1]) * 60 if h else 0) + (int(m[1]) + 1 if m else 0)) if h or m else 15
-    return None
+def retry_after(pr, since):
+    """Use the refusal time, including when the first review started outside Rig."""
+    signals = [(ts(c["updatedAt"]), c["body"]) for c in nodes(pr["comments"])
+               if login(c) == BOT and "## Walkthrough" not in c["body"]]
+    for n in nodes(pr["checks"]):
+        for c in contexts(n["commit"]):
+            name = c.get("name") or c.get("context") or ""
+            at = c.get("startedAt") or c.get("createdAt")
+            if at and ("coderabbit" in name.lower() or name.lower() == "review rate limited"):
+                signals.append((ts(at), name + " " + (c.get("description") or "")))
+    until = []
+    for at, text in signals:
+        if at < since or not re.search(r"review rate limited|rate limited by coderabbit|rate limit exceeded|review limit reached", text, re.I):
+            continue
+        h, m = re.search(r"(\d+)\s*hours?", text, re.I), re.search(r"(\d+)\s*minutes?", text, re.I)
+        minutes = (int(h[1]) * 60 if h else 0) + (int(m[1]) + 1 if m else 0)
+        until.append(at + dt.timedelta(minutes=max(5, minutes or 15)))
+    return max(until, default=None)
+
+
+def automatic_review(repo, clearance):
+    return repo.casefold() == "prismalens/prismalens" and not (clearance and clearance["again"])
+
+
+def fallback_due(pr, requests, t):
+    """Give the automatic review a chance after opening or leaving draft."""
+    ready = max([ts(pr["createdAt"]), *(ts(e["createdAt"]) for e in nodes(pr.get("readyEvents")))])
+    requests = [at for at in requests if at >= ready]
+    since = max([ready, *requests])
+    if over_file_limit(pr, since): return False
+    if any(word in pr["title"].lower() for word in ("wip", "version packages", "docs:", "docs(", "chore(main): release", "-minor-patch group")):
+        return False
+    for n in nodes(pr["checks"]):
+        for c in contexts(n["commit"]):
+            name = c.get("name") or c.get("context")
+            if name == "CodeRabbit" and (c.get("state") == "PENDING" or "name" in c and not c.get("conclusion")):
+                at = c.get("startedAt") or c.get("createdAt")
+                if not at or t - ts(at) < UNANSWERED: return False
+    if until := retry_after(pr, since): return t >= until
+    return len(requests) < 2 and t - since >= UNANSWERED
 
 
 def ready_for_review(pr, ignore=None):
@@ -412,18 +443,24 @@ def next_review(repo, prs, state, t, ignore=None, who=""):
     for pr in prs:  # PR state is the trigger, not a message from whoever built it
         c = clearance(pr, who); since = ts(c["at"]) if c and c["again"] else None
         k, before = f"{repo}#{pr['number']}", [at for at in (ts(x["createdAt"]) for x in nodes(pr["comments"]) if is_request(x)) if not since or at > since]
+        if automatic_review(repo, c):
+            due = not automatic(pr) and ready_for_review(pr, ignore) and needs_review(pr, c) and fallback_due(pr, before, t)
+            if not due and k in q: q.remove(k)
+            if due and k not in q: q.append(k); log.append(f"{k} missing automatic review, queued")
+            continue
         if k in q and SKIP in labels(pr) and not needs_review(pr, c):
-            q.remove(k); log.append(f"{k} marked {SKIP}, dropped")
+            q.remove(k); log.append(f"{k} no longer needs review, dropped")
         if k not in q and not pr["isDraft"] and not automatic(pr) and needs_review(pr, c) \
                 and (not before or len(before) == 1 and t - before[0] > UNANSWERED and not over_file_limit(pr, before[0])): q.append(k); log.append(f"{k} queued")
     fly = state.get("inflight")
     if fly and mine(fly["key"]):
         pr = open_.get(num(fly["key"]))
-        wait = limited_for(pr, ts(fly["at"])) if pr else None
-        if wait is not None:
-            state.update(not_before=(t + dt.timedelta(minutes=wait)).isoformat(), inflight=None)
-            if fly["key"] not in q: q.insert(0, fly["key"])
-            log.append(f"{fly['key']} rate limited, back in front, next try in {wait} min")
+        c = clearance(pr, who) if pr else None
+        until = retry_after(pr, ts(fly["at"])) if pr and needs_review(pr, c) else None
+        if until is not None:
+            state.update(not_before=until.isoformat(), inflight=None)
+            if not automatic_review(repo, c) and fly["key"] not in q: q.insert(0, fly["key"])
+            log.append(f"{fly['key']} rate limited, next try after {until.isoformat()}")
         elif pr and over_file_limit(pr, ts(fly["at"])):
             state["inflight"] = None
             log.append(f"{fly['key']} exceeds the CodeRabbit file limit, review still required")
