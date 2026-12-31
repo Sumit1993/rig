@@ -17,16 +17,7 @@ else
 fi
 echo
 
-echo "=== 2. hook tests"
-if bash plugins/rig/hooks/tests/test-hooks.sh; then
-  echo "PASS: hook tests"
-else
-  echo "FAIL: hook tests"
-  failed_steps+=("hook tests")
-fi
-echo
-
-echo "=== 2.2 builder tests (every harnesses.json target built into a temp dir)"
+echo "=== 2.1 builder tests (every harnesses.json target built into a temp dir)"
 if bash dotfiles/tests/test-builders.sh; then
   echo "PASS: builder tests"
 else
@@ -35,7 +26,7 @@ else
 fi
 echo
 
-echo "=== 2.3 sweep tests"
+echo "=== 2.2 sweep tests"
 if bash plugins/rig/scripts/tests/test-ai-context-sweep.sh; then
   echo "PASS: sweep tests"
 else
@@ -44,7 +35,7 @@ else
 fi
 echo
 
-echo "=== 2.4 merge line tests"
+echo "=== 2.3 merge line tests"
 if python3 plugins/rig/scripts/tests/test_merge_line.py; then
   echo "PASS: merge line tests"
 else
