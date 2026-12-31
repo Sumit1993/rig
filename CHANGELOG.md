@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.35.2](https://github.com/Sumit1993/rig/compare/rig-v0.35.1...rig-v0.35.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **rig:** honor review skips regardless of churn and retire the test line cap ([3082f1b](https://github.com/Sumit1993/rig/commit/3082f1b444fa5fa6eff1cf1eeecfffed53cbb8fd))
+
+
+### Code Refactoring
+
+* **hooks:** remove stash and review thread restrictions ([665e49a](https://github.com/Sumit1993/rig/commit/665e49a0fb5928fcc6dfbc054bda61d51636a4d8))
+* **rig:** keep two roles and remove mandatory workflow instructions ([24470da](https://github.com/Sumit1993/rig/commit/24470da4975ec8e65a2d1c30cdb0352e6a5573c9))
+* **rig:** keep two roles and remove workflow and size gates ([114d67f](https://github.com/Sumit1993/rig/commit/114d67f9b2635625341710d6b7a83906aca950a0))
+
 ## [0.35.1](https://github.com/Sumit1993/rig/compare/rig-v0.35.0...rig-v0.35.1) (2026-12-30)
 
 
