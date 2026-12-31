@@ -7,17 +7,46 @@ metadata:
   upstream_version: "b4260d887cf22bd26617cdf86847138577d46414"
   upstream_latest_seen: "b4260d887cf22bd26617cdf86847138577d46414"
   patched: "true"
-  patch_note: "Check for superseded work and limit branch updates to the requested scope."
+  patch_note: "Remove the dependency on the unused comment skill."
 ---
 
 # Modernize
 
-Fetch the PR head and intended base. Record the original remote head SHA. Use an isolated worktree if the current checkout has edits or is in use. Read the goal, review feedback and diff. Check new base commits and related PRs for changed APIs, moved ownership, removed features or a solution that already shipped.
+Modernize the idea, not just the branch. A clean rebase does not prove the PR
+still belongs.
 
-Choose a disposition before publishing.
+## Guardrails
 
-- **Modernize** if the original approach still fits. Rebase onto the fetched base, resolve conflicts in favor of the intended behavior and current invariants, compare the old and new series with `git range-diff`, inspect the final diff and run focused checks. When authorized to update the PR, push only its head branch with an explicit lease against the recorded remote SHA. Stop if the head moved.
-- **Rework** if the goal survives but the design no longer fits. Explain the smallest necessary rewrite and proceed only within the authorized scope.
-- **Superseded** if newer work covers the goal. Show the evidence. Leave the PR untouched.
+- Use a disposable worktree if the active checkout is dirty or in use.
+- Modernizing authorizes rebasing and updating the PR branch with
+  `--force-with-lease` against the pre-rebase head SHA only. Never merge,
+  close, retarget, or post unasked PR comments.
 
-Give the disposition, PR link, evidence, verification and any remaining decision. Do not close, retarget, merge or post comments as part of a rebase.
+## Check intent and drift
+
+Fetch latest base and PR head, record the pre-rebase head SHA, and read the
+PR's goal, reviews, and full diff. Inspect commits and merged/open PRs on the
+base branch since divergence for conceptual conflicts:
+
+- Was the problem already solved or replaced?
+- Did APIs, types, schemas, or ownership boundaries change?
+- Was the touched code deleted, moved, or intentionally simplified?
+- Would landing this restore old behavior or create two ways to do the same
+  thing?
+
+## Choose a disposition before pushing
+
+- **MODERNIZE:** Goal and shape still fit. Rebase onto fetched base, resolve
+  conflicts to preserve intent and newer invariants (reassess if a conflict
+  reveals an architecture clash), inspect `git range-diff` and final diff, run
+  focused checks, and push with `--force-with-lease`.
+- **REWORK:** Goal still holds, but a mechanical rebase keeps the wrong design.
+  Explain the smallest rewrite and stop before pushing unless rework was asked.
+- **CLOSE:** Superseded, obsolete, or not worth the cost. Cite concrete
+  evidence and stop. Do not rebase or close without permission.
+
+## Report
+
+Lead with `MODERNIZE`, `REWORK`, or `CLOSE` and the reason. Include clickable
+PR link, meaningful base-branch changes or conceptual conflicts, rebase/push
+and check results, and the remaining decision or unverified gaps.

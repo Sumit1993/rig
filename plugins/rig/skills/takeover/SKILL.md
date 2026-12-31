@@ -7,15 +7,42 @@ metadata:
   upstream_version: "b4260d887cf22bd26617cdf86847138577d46414"
   upstream_latest_seen: "b4260d887cf22bd26617cdf86847138577d46414"
   patched: "true"
-  patch_note: "Preserve scope and authorship without automatically publishing or merging inherited work."
+  patch_note: "Remove the dependency on the unused comment skill."
 ---
 
 # Takeover
 
-Read the source thread or PR, the original goal, subsequent corrections, unresolved reviews and relevant decisions. Compare the handoff with the actual branch, remote head and uncommitted work. Check whether the previous owner is still active before making overlapping edits.
+Take responsibility for finishing the original goal while preserving the
+original contributors' credit. Do not defend an implementation just because
+another agent already built it.
 
-Follow the requested continuation strategy. Keep an existing PR in place when appropriate. For a replacement, carry the original commits onto a separate branch, then commit your fixes separately. Preserve authors, co-author trailers and verified contributor credit through squash merges. Link the original work. Never overwrite another contributor's changes or close their PR without authorization.
+Read the source PR, branch, or thread, including review findings and the user's
+later corrections. Resolve the handoff to the actual code and current head,
+and account for uncommitted work. Treat the handoff as context, not proof.
 
-If the base has moved, consult `modernize` before updating the branch. Reproduce the original problem and verify the inherited solution independently. Check for concurrent updates before publication. Use `file-pr` or `babysit-pr` only for requested handoff steps.
+For a replacement PR, import the original commits onto a new branch and add
+your fixes separately. Honor an explicitly requested in-place or stacked
+continuation instead. Do not overwrite unrelated work or change the original
+PR without authorization.
 
-Summarize what you inherited, what you changed, how you verified it, contributor credit and remaining decisions.
+Preserve Git authorship and existing co-author trailers. Credit the original
+contributors in the PR description and link the original PR when there is one.
+If the work will be squashed, preserve human author/co-author credit in the
+merge commit too, using verified identities rather than guessed emails. Model
+attribution is not a substitute for contributor credit.
+
+Use `modernize` to update the continuation against its intended base and
+current architecture. Rework what is necessary to finish the same goal, not
+unrelated features. Simplify the implementation without dropping intended
+behavior or surfaces. Recheck the source PR too: it may have improved while
+you were working.
+
+Independently verify the original failure and realistic workflows, following
+repository guidance and permissions. Green mocked tests do not prove the user
+experience works. State what remains unverified.
+
+When the requested finish includes a PR, use `file-pr` to file or update it,
+then `babysit-pr` rather than stopping at creation. Merge or close the original PR only when authorized.
+
+Report what you inherited, what you changed, how you verified it, how credit
+was preserved, and any remaining decision.

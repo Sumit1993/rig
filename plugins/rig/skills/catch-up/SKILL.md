@@ -7,13 +7,36 @@ metadata:
   upstream_version: "b4260d887cf22bd26617cdf86847138577d46414"
   upstream_latest_seen: "b4260d887cf22bd26617cdf86847138577d46414"
   patched: "true"
-  patch_note: "Read-only briefing with no implicit permission to change state."
+  patch_note: "Keep the assessment and briefing read-only. Omit close, comment, cleanup and rebase steps."
 ---
 
-# Catch up
+# Catch Up
 
-Read only. Never change a branch, PR, issue, card, watch or thread state. Do not contact anyone.
+Get the user back into flow on an old thread with minimal cognitive load.
+Read only. Leave branches, PRs, issues, watches and thread state untouched.
 
-Recover the original goal and latest user corrections from the requested thread or handoff. Check relevant live evidence such as the board, working tree, linked PR, current checks, outstanding feedback and newer work on the base. Note anything inaccessible. If the work has been superseded, cite the evidence.
+## 1. Check if the work is still needed
 
-Give a briefing the user can scan in 15 seconds. Use one short line each for the goal, current state with links, remaining blockers and the single recommended next step. Omit the commit-by-commit history.
+Verify against live GitHub and the current default
+branch:
+
+- Was our PR already merged or closed?
+- Does the problem still exist on the default branch (not fixed, removed, or
+  obsoleted by newer architecture)?
+- Is a core teammate already further along (merged fix or further-along open
+  PR)?
+- Is it still significant enough to deserve the user's attention?
+
+Choose **DROP** only when the evidence is clear. Choose **CONTINUE** when the
+work is still needed or when dropping is a borderline call.
+
+## 2. Recommend DROP or CONTINUE
+
+**ELI5:** Leave the thread unsettled and summarize in plain English so the
+user can scan it in 15 seconds (no commit logs or diff play-by-play):
+- **What this is:** one sentence on the problem and why it still matters.
+- **Where it's at:** PR/issue link, what's built, rebase/rework status, and
+  live CI/review state.
+- **What's left:** 1–3 bullets on actual blockers or remaining work.
+- **Next step:** one concrete action or single decision, recommendation
+  first.

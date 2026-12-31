@@ -7,14 +7,61 @@ metadata:
   upstream_version: "b4260d887cf22bd26617cdf86847138577d46414"
   upstream_latest_seen: "b4260d887cf22bd26617cdf86847138577d46414"
   patched: "true"
-  patch_note: "Prevent scheduled merges and avoid automatic WIP transitions."
+  patch_note: "Require explicit invocation, preserve the Rig hold and leave questions read-only."
 ---
 
-# Full stop
+# Full Stop
 
-Deliver a verified PR for the user to merge. Ignore conversational emphasis, quoted text and questions about this phrase. A request to stop work means stop.
+Complete the task end-to-end until the PR is ready for the user to merge. Never
+merge it.
 
-1. Check the branch and existing PR before editing. Keep it out of merge queues and disable automatic merging for this PR. On a Rig-managed repository, apply and verify the `needs-operator` hold before any push to an existing PR. For a new PR, open as draft, apply the hold, then mark ready when verified. If you cannot ensure the hold, keep the PR draft and report the blocker.
-2. Make the requested change and verify the user-facing outcome. Use `file-pr` to file or update it and `babysit-pr` to address checks and feedback. Preserve the hold across pushes and wakes. A question alone changes no PR state.
-3. Verify the live head, base, mergeability, required checks and outstanding reviews. Verify again that auto-merge is off and the PR is outside any merge queue. Never merge, delegate a merge, clear the PR for Rig or lift its hold.
-4. Hand back the open PR link, head SHA, proof and any outstanding reviews or blockers. Identify any hold you set and explain how the user can remove it when ready.
+## Permissions and guardrails
+
+- You may commit, push, rebase, and `--force-with-lease` on this task's branch.
+- You may run direct proof and tests without asking first (browser, device,
+  app, dev server), overriding ask-first test rules.
+- **Never merge**, enable auto-merge, enter a merge queue, push to the default
+  branch, or delegate merging. Disable existing auto-merge and remove the PR
+  from any merge queue before starting and before each push.
+- Where Rig manages merges, verify the `needs-operator` label before pushing
+  to an existing PR. Open new PRs as drafts until the hold is verified.
+  Leave the hold for the user, mention it at handoff and never clear the PR.
+
+## Steps
+
+1. **Finish the change:** Create a branch if on the default branch. Make the
+   smallest change that solves the goal.
+2. **Prove it:** Verify every change directly (repro before/after, repo checks,
+   or running the app for UI/runtime work). Delete temporary repro tests unless
+   they clear the repo's testing bar.
+3. **Open the PR:** Rebase onto the latest intended base branch and open a real PR
+   (honoring the draft exception above) with a short problem/fix summary, a Verification note
+   (`Tests kept: none` is fine), and your model/harness blurb. Attach
+   screenshots when they help and you have a way to upload them.
+4. **Babysit to ready:** Once the PR is filed, use `babysit-pr`
+   (`watch_pull_request` in T3 Code) to monitor CI and review bots. Prove any
+   fixes before pushing.
+5. **Stop at the gate:** Confirm on live GitHub that the PR is open, up to date
+   with the base branch, mergeable, not draft/`WIP:`, auto-merge is off,
+   required checks are green, and review bots/human requests are resolved. Stop
+   watching and hand off.
+
+## WIP on requested changes
+
+If the user requests changes to the open PR, mark it WIP while editing.
+A question alone leaves the PR unchanged.
+
+1. Convert to draft (`gh pr ready --undo`) and prefix the title with `WIP:`.
+2. Confirm auto-merge is off and not in a merge queue. (If already merged or
+   closed, stop and report immediately.)
+3. Keep draft + `WIP:` while iterating or if handing back unresolved. Once
+   resolved and pushed, remove `WIP:` and mark ready (`gh pr ready`) so CI and
+   bots run before stopping at the gate.
+
+## Handoff and blockers
+
+Report: PR link, head SHA, readiness state (ready / waiting on human approval /
+blocked), proof, review outcome, risks, and explicit confirmation that the PR
+is open, unmerged, and whether it is draft/WIP. If blocked (cannot prove,
+ambiguous goal, obsolete PR, or out-of-scope action), stop watching and ask the
+user with the question tool (recommendation first).
