@@ -14,7 +14,7 @@ rig_overlay_names() { rig_overlays "$1" | paste -sd+ - | sed 's/+/ + /g'; }
 
 rig_src_skills() { for d in "$RIG_SRC"/skills/*/SKILL.md; do basename "$(dirname "$d")"; done; }
 rig_src_hooks() { for f in "$RIG_SRC"/hooks/*.sh; do basename "$f"; done; }
-rig_src_agents() { for f in "$RIG_SRC"/agents/*.md; do basename "$f" .md; done; }
+rig_src_agents() { for f in "$RIG_SRC"/agents/*.md; do if [ -f "$f" ]; then basename "$f" .md; fi; done; }
 rig_src_runtime() {
   (cd "$RIG_SRC" && find scripts hooks/lib data -maxdepth 1 -type f 2>/dev/null | sort)
 }

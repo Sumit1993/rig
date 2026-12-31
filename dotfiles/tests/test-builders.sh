@@ -12,7 +12,12 @@ jq '.targets |= with_entries(.value.skills -= ["tweet"])' "$RIG_MANIFEST" > "$T/
 bash "$D/build-codex-plugin.sh" "$T/codex" codex >/dev/null 2>"$T/err" &
 bash "$D/build-agy-plugin.sh" "$T/agy" >/dev/null 2>&1 &
 bash "$D/build-claude-plugin.sh" "$T/cw" claude-windows >/dev/null 2>&1 &
-RIG_MANIFEST="$T/pointer.json" bash "$D/build-codex-plugin.sh" "$T/pointer" codex >/dev/null 2>"$T/pointer.out" &
+(
+  cp -R "$RIG_SRC" "$T/source"
+  RIG_SRC="$T/source"
+  echo 'rig:pr-watcher' >> "$RIG_SRC/skills/organizer/SKILL.md"
+  RIG_MANIFEST="$T/pointer.json" rig_check_target codex
+) >/dev/null 2>"$T/pointer.out" &
 wait
 for pair in codex:"$T/codex" agy:"$T/agy" claude-windows:"$T/cw/plugins/rig"; do
   t=${pair%%:*}; dir=${pair#*:}
@@ -21,7 +26,7 @@ done
 check "codex hooks are exactly the manifest's" '[ "$(ls "$T/codex/hooks"/*.sh | xargs -n1 basename | sort | tr "\n" " ")" = "$(listed codex hooks)" ]'
 check "a pointer to a skill the target lacks fails the build" 'grep -q "names skill pr-watcher" "$T/pointer.out"'
 check "a skill in no target fails the manifest" '! (RIG_MANIFEST="$T/unlisted.json"; rig_check_manifest) >/dev/null 2>&1'
-for t in codex agy; do check "$t doctrine builds" 'rig_doctrine "$t" "$D" | grep -q "^# Stance"'; done
+for t in codex agy; do check "$t doctrine builds" 'rig_doctrine "$t" "$D" | grep -q "organizer.*pr-watcher"'; done
 echo '{"tool_name":"Bash","cwd":"/tmp","tool_input":{"command":"git stash"}}' | HOME="$T" CLAUDE_PLUGIN_ROOT="$T/codex" "$T/codex/hooks/safe-stash.sh" >/dev/null 2>&1; rc=$?
 check "the built stash guard refuses a bare git stash" '[ "$rc" = 2 ]'
 [ "$fails" -eq 0 ] && echo "all builder tests passed"; exit "$fails"
