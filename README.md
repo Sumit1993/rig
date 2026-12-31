@@ -8,30 +8,27 @@ Plugin `rig`, path-independent via `${CLAUDE_PLUGIN_ROOT}`:
 
 | Piece | One line |
 |---|---|
-| `skills/organizer` | Role: keeps the plan and the building in line with the operator's decisions: cards, order, lanes, models; supervising the product stays the operator's |
-| `skills/feature` | The door for a new feature or a UI change: define, why, facts and states, ways in, worst cases, playing page, the operator's look, build, real use; one file per step; research and frontend gate in `references/` |
-| `skills/lane` | Role: designs or builds one job to a pushed draft PR with proof; issue detail in `references/` |
-| `skills/pr-watcher` | Role: takes a finished PR to merged: ready places, clearing, red checks, the merge gate; reviews, merging, gates and batching in `references/` |
-| `skills/judge` | Role: the adversary seat tries to break a proposal before it is built; "council" puts several providers on it |
-| `skills/hill-climb` | Lanes fix a product until judges score every category at the bar: bar from a survey, requirements as data, climb mode, multi-judge checkpoints, distribution pass |
-| `skills/rig-skill` | Before writing rig prose: subtract first, where a rule goes, prose over scripts, wiring |
+| `skills/organizer` | Coordinates related work |
+| `skills/pr-watcher` | Tracks pull requests through merge |
+| `skills/feature` | Product and interface design references |
+| `skills/hill-climb` | Product comparisons |
 | `skills/tweet` | Draft tweet options for @Desolatte from the session, voice and dedup from n8n |
 | `scripts/drift.py` | Counts from session logs whether threads follow the rules; run at the weekly handoff |
-| `agents/planner` | The planner seat: specs and advice on Opus 5.6 at effort medium |
-The plugin guards thread resolution, stashes and ready limits. `dispatch` checks for an explicit model and effort. It checks card holds and dependencies and reserves top-level launches in `~/ai-context/state/rig/launches/`. `card-context` gates nothing: for a board card a message names it adds a short assignment from `backlog --json` (status, holds, blockers, open criteria and questions, restrictions and pointers to decisions on it and its parents, the next step), at most 5,000 characters, the own card first. After that only what changed, a reworded decision with its new words; the whole again after a compaction. The thread's card is the first one a brief or a work order hands it, on any message; while it can't be read, that is said once. It reads `plan` in `flow.json`, and keeps only card ids and hashes in `~/ai-context/state/rig/cards/`.
 
-`dotfiles/AGENTS.md` loads on every turn in every project, so it carries routing and rules only. Procedures load on demand. Claude imports the shared file from this checkout through `~/.claude/CLAUDE.md`. Machine-local rules stay below the marker. Codex and agy get generated copies. agy also keeps its `GEMINI.md` work orders.
+The ready-limit hook checks the configured number of ready PRs. The card-context hook supplies board context when a task is mentioned.
+
+`dotfiles/AGENTS.md` lists the two roles. Claude imports it and Codex and agy get generated copies.
 
 Dotfiles, what a plugin cannot carry: `AGENTS.md`, `harnesses.json`, `settings.fragment.json` (registers this repo as a marketplace and enables the plugin), `GEMINI.md`, `install.sh`, `install-windows.sh`, `external-skills.json` with `install-external-skills.sh`, the `build-*-plugin.sh` builders and `dedupe.sh`.
 
-One source, several harnesses. `dotfiles/harnesses.json` declares what each target gets: `claude` (Claude Code on WSL or native Windows, the whole plugin from the marketplace), `codex` (WSL CLI), `claude-windows` and `agy` (lane-first). Per target it lists skills, hooks, agents, runtime files and the doctrine overlay. The builders read it, and a build fails on an artifact no target names, on a shipped skill that points at a skill the target lacks, and on a missing runtime file. `install.sh --check` reports drift per target, including Codex hooks still waiting for trust in `/hooks`. `dotfiles/tests/test-builders.sh` covers the builders.
+One source, several harnesses. `dotfiles/harnesses.json` declares what each target gets: `claude` (Claude Code on WSL or native Windows, the whole plugin from the marketplace), `codex` (WSL CLI), `claude-windows` and `agy`. Per target it lists skills, hooks, agents, runtime files and the doctrine overlay. The builders read it, and a build fails on an artifact no target names, on a shipped skill that points at a skill the target lacks, and on a missing runtime file. `install.sh --check` reports drift per target, including Codex hooks still waiting for trust in `/hooks`. `dotfiles/tests/test-builders.sh` covers the builders.
 
 ## The merge line
 
 A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits it, and a change needs no restart:
 
 ```json
-{"build_lanes": 0, "ready_prs": 0, "limited_types": ["feat", "refactor", "perf"], "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "review_over": 0, "ordered_paths": [], "plan": "<board folder>"}
+{"build_lanes": 0, "ready_prs": 0, "limited_types": ["feat", "refactor", "perf"], "merge_method": "squash", "auto_merge": false, "ignore_checks": "", "ordered_paths": [], "plan": "<board folder>"}
 ```
 
 - `ready-limit` refuses to open or ready one pull request more than `ready_prs`. It counts before the pull request opens, so two lanes at the same moment can still pass together.
@@ -43,14 +40,10 @@ A project opts in with `~/ai-context/<repo>/flow.json`. Only the operator edits 
 - Use `branch:name@sha` references to pin handoffs. Optional `--lanes FILE` reads a JSON array of `threadId`, `status` and optional `branch` for linked threads. `--installed SHA` checks commit ancestry against that build and the default branch. Cherry-picked changes need separate verification.
 - `merge-line.py load` reports ready places, draft hold labels, the review queue and the configured build limit separately. Drafts consume no ready places.
 - `plan` is the folder of a [Backlog.md](https://github.com/MrLesk/Backlog.md) board (`npm i -g backlog.md`) with the columns To Do, In Progress, In Review and Done. `tick` moves a card that links a pull request: ready is In Review, merged with every check ticked is Done, merged with checks open goes back to In Progress. `load` adds what the board needs from a person, and Done cards whose pull request is still open.
-- Above `review_over` changed lines the `coderabbit_skip` label does not count.
+- Use `coderabbit_skip` for mechanical changes regardless of line count. An explicit re-review still requires a review.
 - A new numbered entry in an `ordered_paths` folder, such as a migration, must sort after the newest on the base branch, and is always reviewed.
 - Nothing holds `build_lanes` but the organizer.
 - Without the file, neither limit applies.
-
-### Model level
-
-`best`, `balanced` (the default) or `saving`, one word in `~/ai-context/models`; a project's `flow.json` overrides it with `"models"`. `echo saving > ~/ai-context/models` flips it for the next thread launched. The table is in `plugins/rig/skills/organizer/references/models.md`.
 
 ## Guard observation
 
@@ -60,10 +53,7 @@ Hooks that block or rewrite tool calls report their firing to `mage observe`. Th
 
 | Hook file | Guard id |
 |---|---|
-| `plugins/rig/hooks/safe-stash.sh` | `rig/guard/safe-stash` |
-| `plugins/rig/hooks/no-thread-resolve.sh` | `rig/guard/no-thread-resolve` |
 | `plugins/rig/hooks/ready-limit.sh` | `rig/guard/ready-limit` |
-| `plugins/rig/hooks/dispatch.sh` | `rig/guard/dispatch` |
 
 ### Header convention and reporting
 
@@ -132,13 +122,5 @@ To retire a group or roll back to an older installer, move both group folders ou
 
 If an install is interrupted, confirm no installer is running before removing a stale `.rig-lock-<name>` directory in the affected root. Check `.rig-stage.*/old` for a displaced managed copy and `~/.local/share/rig/external-backups/` for a displaced personal copy. Restore a missing destination before retrying.
 
-Rule of thumb: if upstream ships a plugin, subscribe to it. Vendor a skill only when you patch it, and say so in the table. pstack is the exception: subscribing pulls 44 skills, about 20 of them one-idea `principle-*` files restating `AGENTS.md`, so one skill and one agent are vendored and patched.
 
 Run `plugins/rig/scripts/ai-context-sweep.sh` (`--delete`) to list or prune `~/ai-context` candidates whose issues have closed.
-
-
-## The adversary seat
-
-Any agent loads `judge` for adversarial scrutiny of an idea, plan, spec, approach or disputed decision before it is built. The seat looks for the strongest credible counterexample, challenges whether the checks prove the outcome, researches primary sources and withdraws objections disproven by evidence. The planner seat stays the planner/adjudicator. A verdict never grants merge permission.
-
-GPT-6.2 Sol holds the seat at effort `high`, or GPT-6.2 Astra at `medium` for a big change; when neither is reachable, a fresh Opus 5.6 delegate holds it under the same contract, never the author's own context. The delegate's task is `review-contract.md` followed by the proposal. It returns one JSON object with a verdict and an objection ledger whose IDs persist across rebuttal rounds (`judge` §3).

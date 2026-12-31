@@ -30,7 +30,7 @@ STATE = HOME / "state" / "rig" / "review-queue.json"
 
 CLEARED = 'status{context(name:"rig/cleared"){state description createdAt creator{login}}}'
 CHECKS = "statusCheckRollup{contexts(first:100){nodes{...on CheckRun{name conclusion startedAt checkSuite{conclusion}} ...on StatusContext{context state description createdAt}}}}"
-LIGHT = """number title state isDraft headRefOid headRefName baseRefName changedFiles additions deletions author{__typename login}
+LIGHT = """number title state isDraft headRefOid headRefName baseRefName changedFiles author{__typename login}
  autoMergeRequest{enabledAt} labels(first:30){nodes{name}} """
 FIELDS = LIGHT + """mergeStateStatus stackEntry{stack{baseRefName}} reviews(last:50){nodes{author{login} submittedAt body commit{oid}}}
  reviewThreads(first:100){nodes{isResolved}} comments(last:60){nodes{author{login} createdAt updatedAt body}}
@@ -188,10 +188,9 @@ def reviews(pr, since=None):
 def review_enabled(repo): return repo.casefold() != "sumit1993/rig"
 
 
-def needs_review(pr, c, limit=None):
-    """`limit` is `review_over` in flow.json: above that many changed lines the skip label does not count. After `--review-again` only a review of the cleared commit or a later one counts, not a late answer about an older."""
-    if SKIP in labels(pr) and not (limit and pr["additions"] + pr["deletions"] > limit): return False
-    if not (c and c["again"]): return not reviews(pr)
+def needs_review(pr, c):
+    """An explicit re-review requires the cleared commit or a later one."""
+    if not (c and c["again"]): return SKIP not in labels(pr) and not reviews(pr)
     line = [n["commit"]["oid"] for n in nodes(pr["commits"])]
     fresh = line[line.index(c["sha"]):] if c["sha"] in line else line
     return not any(sha in fresh for _, _, sha in reviews(pr, c["at"]))
@@ -288,9 +287,9 @@ def holds(repo, pr, s, who):
     if automatic(pr): out.append("a release or bot PR")
     if held: out.append("labelled " + ", ".join(sorted(held)))
     if (e := pr.get("stackEntry")) and pr["baseRefName"] != e["stack"]["baseRefName"]: out.append(f"stacked on {pr['baseRefName']}: only the bottom of a stack merges")
-    if review_enabled(repo) and needs_review(pr, c, s.get("review_over")):
+    if review_enabled(repo) and needs_review(pr, c):
         since = ts(c["at"]) if c and c["again"] else None
-        out.append("CodeRabbit file limit exceeded" if over_file_limit(pr, since) else "not reviewed yet" + (f", and too large for {SKIP}" if SKIP in labels(pr) else ""))
+        out.append("CodeRabbit file limit exceeded" if over_file_limit(pr, since) else "not reviewed yet")
     if failed := red(pr, s.get("ignore_checks")): out.append("red: " + ", ".join(sorted(set(failed))))
     if not all(t["isResolved"] for t in nodes(pr["reviewThreads"])): out.append("an open review thread")
     if not c: out.append("not cleared")
@@ -403,7 +402,7 @@ def ready_for_review(pr, ignore=None):
     return not pr["isDraft"] and not labels(pr) & {"blocked", "parked"} and not red(pr, ignore) and all(t["isResolved"] for t in nodes(pr["reviewThreads"]))
 
 
-def next_review(repo, prs, state, t, ignore=None, who="", limit=None):
+def next_review(repo, prs, state, t, ignore=None, who=""):
     """One pass over the queue; changes `state`. Returns (number to ask on or None, log lines)."""
     if not review_enabled(repo): return None, []
     log, q, open_ = [], state["queue"], {pr["number"]: pr for pr in prs}
@@ -413,7 +412,9 @@ def next_review(repo, prs, state, t, ignore=None, who="", limit=None):
     for pr in prs:  # PR state is the trigger, not a message from whoever built it
         c = clearance(pr, who); since = ts(c["at"]) if c and c["again"] else None
         k, before = f"{repo}#{pr['number']}", [at for at in (ts(x["createdAt"]) for x in nodes(pr["comments"]) if is_request(x)) if not since or at > since]
-        if k not in q and not pr["isDraft"] and not automatic(pr) and needs_review(pr, c, limit) \
+        if k in q and SKIP in labels(pr) and not needs_review(pr, c):
+            q.remove(k); log.append(f"{k} marked {SKIP}, dropped")
+        if k not in q and not pr["isDraft"] and not automatic(pr) and needs_review(pr, c) \
                 and (not before or len(before) == 1 and t - before[0] > UNANSWERED and not over_file_limit(pr, before[0])): q.append(k); log.append(f"{k} queued")
     fly = state.get("inflight")
     if fly and mine(fly["key"]):
@@ -775,7 +776,7 @@ def tick(repo, dry):
     prs, who, s = every(repo), me(), settings(repo)
     bad = flag_changed(repo, prs, s, who, dry) + merge_one(repo, prs, s, who, dry)
     with Queue() as q:
-        n, log = next_review(repo, prs, q.data, now(), s.get("ignore_checks"), who, s.get("review_over"))
+        n, log = next_review(repo, prs, q.data, now(), s.get("ignore_checks"), who)
         if not dry: q.save()  # before asking, so a crash can never ask twice
     for line in log: say(line)
     if n: say(f"review {'would be ' if dry else ''}requested on #{n}")

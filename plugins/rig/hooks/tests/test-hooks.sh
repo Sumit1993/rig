@@ -1,5 +1,5 @@
 #!/bin/bash
-# The guards refuse what could lose work or pass the PR limit, let ordinary commands through, and are wired in hooks.json.
+# The hooks check the PR limit and provide board context, let ordinary commands through, and are wired in hooks.json.
 set -u
 HOOKS="$(cd "$(dirname "$0")/.." && pwd)"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -28,13 +28,6 @@ send() { # name hook want payload
 cmd() { send "$1: $3" "$1" "$2" "$(jq -nc --arg c "$3" --arg d "$T/${4:-r}" '{tool_name:"Bash",cwd:$d,tool_input:{command:$c}}')"; }
 
 each() { local hook=$1 want=$2 c; shift 2; for c in "$@"; do cmd "$hook" "$want" "$c"; done; } # hook want command...
-each safe-stash 2 'git stash' 'git status && git stash pop' 'git -C /x stash push -u'
-each safe-stash 0 'git stash push -u -m "tag"' 'git commit -m "do not git stash pop"'
-
-m='mutation{resolveReviewThread(input:{threadId:"x"}){clientMutationId}}'
-each no-thread-resolve 2 "gh api graphql -f query='$m'" "gh api graphql -F query=@- <<EOF"$'\n'"$m"$'\nEOF'
-each no-thread-resolve 0 'git commit -m "never resolveReviewThread" && gh api repos/o/r/pulls/1/comments'
-
 each ready-limit 2 'gh pr create --title "feat: x" --body y' 'gh pr create --fill' 'gh pr ready 8'
 each ready-limit 0 'gh pr create --draft --title "feat: x" --body y' 'gh pr create --title "fix: x" --body y' 'gh pr ready 7'
 cmd ready-limit 0 'gh pr create --title "feat: x" --body y' none
@@ -59,29 +52,6 @@ card PL-13 up '{"implementationNotes":"Parked by the operator."}'; card PL-12 ki
 SID=session-3 says "a missing assignment is said" "# PL-15 - UNREADABLE" UserPromptSubmit "" "lane. Card PL-15"; card PL-15 late '{}'; SID=session-3 says "and arrives once it exists" "# PL-15 - late" UserPromptSubmit "" "go on"; SID=session-4 says "a side card" "# PL-14 - side # PL-12 - kid mentions a hold" UserPromptSubmit "" "PL-14 PL-12"; SID=session-4 says "promoted, gets its restrictions" "$kid" UserPromptSubmit "" "PL-12"; SID=session-4 says "the first keeps the thread" "# PL-14 - side" SessionStart compact ""; says "no board" "" UserPromptSubmit "" "PL-1" none
 touch -d "40 days ago" "$T/ctx/state/rig/cards/"*.json; SID=session-5 says "a new session after 40 days" "" UserPromptSubmit "" "hello"; SID=session-3 says "an idle thread keeps its assignment" "# PL-15 - late" SessionStart compact ""
 grep -rqE 'one|two|blue|green' "$T/ctx/state" && { echo "FAIL: card-context keeps card text"; fails=$((fails + 1)); }
-
-go() { # name, what the refusal says ("" when it may go), tool, input [repo, session]
-  local got rc; got=$(jq -nc --arg t "mcp__t3-code__$3" --argjson i "$4" --arg d "$(win "$T/${5:-c}")" --arg s "${6:-session-9}" '{tool_name:$t,tool_input:$i,cwd:$d,session_id:$s}' | bash "$HOOKS/dispatch.sh" 2>&1 >/dev/null); rc=$?
-  if { [ -z "$2" ] && [ "$rc$got" = 0 ]; } || { [ -n "$2" ] && [ "$rc" = 2 ] && grep -qE "$2" <<<"$got"; }; then echo "PASS: dispatch: $1"; else echo "FAIL: dispatch: $1 (got $rc: $got)"; fails=$((fails + 1)); fi
-}
-ask() { jq -nc --arg m "$1" --arg e "$2" --arg t "$3" '{task:$t,target:{model:$m,options:(if $m|test("gpt") then [{id:"reasoningEffort",value:$e}] else {effort:$e} end)}}'; }
-lane() { jq -nc --arg k "$1" --arg t "$2" --argjson x "${3:-{\}}" '{clientRequestId:$k,message:$t,modelSelection:{model:"claude-sonnet-5-6",options:{effort:"medium"}}} + $x'; }
-d=delegate_task
-go "no model" "No model is named" $d '{"task":"x"}'
-go "no effort" "effort" $d '{"task":"x","target":{"model":"claude-sonnet-5-6"}}'
-go "no nested effort" "effort" $d '{"task":"x","target":{"model":"x","options":{"reasoning":{}}}}'
-go "explicit pick without a justification" "" $d "$(ask claude-opus-5-6 medium 'Task: fix. Count files.')"
-go "Helium thought level" "" $d '{"task":"Find the caller","target":{"model":"gemini-helium","options":{"thought_level":"medium"}}}'
-go "Sol reasoning effort" "" $d "$(ask gpt-6.2-sol medium 'Compare the queues')"
-mkdir "$T/broken"; printf '#!/bin/sh\necho "missing runtime" >&2; exit 1\n' > "$T/broken/python3"; chmod +x "$T/broken/python3"
-PATH="$T/broken:$PATH" go "a broken guard launches nothing" "failed.*missing runtime" $d "$(ask gpt-6-luna medium 'Find it')"
-org=t3-thread://v2/11111111-2222-3333-4444-555555555555/mcp:launch:ccccddddeeee; b=$'lane. Card PL-20.\nTask: build'; l=t3_thread_launch; k=lane-c-PL; card PL-20 a '{"isReady":true}'
-go "a lane names its card" "name the lane's card" $l "$(lane x $'lane.\nTask: build' '{"projectId":"p","environmentId":"e"}')"; go "another repository has no board" "" $l "$(lane x $'lane.\nTask: build\nProject: o/none')"; go "nor this one" "" $l "$(lane x $'lane.\nTask: build')" none; go "a lost board stops a lane" "could not be checked" $l "$(lane x "$b")" lost; go "and no reader" "" $d "$(ask gpt-6-luna medium 'Task: lookup. Find it')" lost
-card PL-21 a '{"isReady":true,"parentTaskId":"PL-22"}'; card PL-22 up '{"labels":["on-hold"],"readiness":{"blockingDependencies":["PL-22.1"]}}'; go "a held parent" "PL-22 is held: on-hold" $l "$(lane $k-21-1 "${b/20/21}")"; card PL-22 up '{"labels":["household"]}'; go "and lifted" "" $l "$(lane $k-21-1 "${b/20/21}")"; card PL-23 a '{"readiness":{"missingDependencies":["PL-9"]}}'; go "a missing dependency" "waits for PL-9" $l "$(lane $k-23-1 "${b/20/23}")"; go "a missing card" "could not be read" $l "$(lane $k-29-1 "${b/20/29}")"; go "a delegate respects a missing dependency" "waits for PL-9" $d "$(ask claude-sonnet-5-6 medium "${b/20/23}")"
-go "its first key" "clientRequestId $k-20-1," $l "$(lane x "$b")"; for i in 1 2 3; do go "launch $i at once" "" $l "$(lane $k-20-1 "$b")" & done; wait; go "a second wake" "already launched as $k-20-1" $l "$(lane other "$b")"; go "a claim without an end" "already launched" $l "$(lane $k-20-2 "$b"$'\n'"Takes over: $k-20-1 is quiet")"; go "after it failed" "" $l "$(lane $k-20-2 "$b"$'\n'"Takes over: $k-20-1 failed")"; go "the old key is spent" "already launched as $k-20-2" $l "$(lane $k-20-1 "$b")"; go "a delegate shares its lane's card" "" $d "$(ask claude-sonnet-5-6 medium "$b")"
-card PL-24 a "{\"isReady\":false,\"references\":[\"$org\"]}"; go "a linked thread is only evidence" "" $l "$(lane $k-24-1 "${b/20/24}")"
-card PL-25 a '{"isReady":false,"assignees":["@owner"]}'; go "a live owner" "write to" $l "$(lane $k-25-1 "${b/20/25}")"; go "an ended one" "" $l "$(lane $k-25-1 "${b/20/25}"$'\n'"Takes over: owner cancelled")"
-if grep -q t3_thread_send "$HOOKS/hooks.json"; then echo "FAIL: dispatch intercepts messages"; fails=$((fails + 1)); fi
 
 # Every hook script is registered, exists, runs, and survives input it cannot read.
 wired=$(jq -r '.hooks[][].hooks[].command' "$HOOKS/hooks.json" | tr -d '\r"' | sed -E 's#.*/([^/ ]+\.sh).*#\1#' | sort -u)

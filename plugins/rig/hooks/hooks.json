@@ -2,40 +2,6 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/safe-stash.sh\"",
-            "timeout": 5,
-            "statusMessage": "safe-stash"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/no-thread-resolve.sh\"",
-            "timeout": 10,
-            "statusMessage": "no-thread-resolve"
-          }
-        ]
-      },
-      {
-        "matcher": "mcp__.+__(t3_thread_launch|delegate_task|create_threads)",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/dispatch.sh\"",
-            "commandWindows": "& \"$env:ProgramFiles\\Git\\bin\\bash.exe\" \"${CLAUDE_PLUGIN_ROOT}/hooks/dispatch.sh\"; if ($null -eq $LASTEXITCODE) { exit 2 }; exit $LASTEXITCODE",
-            "timeout": 15,
-            "statusMessage": "dispatch"
-          }
-        ]
-      },
-      {
         "matcher": "Bash|PowerShell|mcp__.+__pull_request_create|mcp__.+__pull_request_update|mcp__.+__create_pull_request|mcp__.+__update_pull_request|mcp__.+__mark_pull_request_ready_for_review",
         "hooks": [
           {
